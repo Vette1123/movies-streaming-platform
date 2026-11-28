@@ -7,8 +7,8 @@
 // PostHog cannot see any of them: a blocked or certificate-less site sends no
 // events at all.
 //
-// Every alert goes to SUPPORT_EMAIL (config/support.ts), which Email Routing
-// forwards to the owner's inbox, so no personal address lives in the repo.
+// Every alert goes to support@reely.space (ALERT_EMAIL below), which Email
+// Routing forwards to the owner's inbox.
 //
 // Idempotent: a policy whose alert_type already exists is left alone, so a
 // filter or address changed in the dashboard is not overwritten.
@@ -28,8 +28,9 @@ loadLocalEnv()
 const TOKEN = process.env.CLOUDFLARE_API_TOKEN
 const ZONE_NAME = process.env.CF_ZONE_NAME || 'reely.space'
 const DRY_RUN = process.env.DRY_RUN === '1'
-// Kept in sync with SUPPORT_EMAIL in config/support.ts (a .ts module, which
-// this plain-node script cannot import).
+// The routed address, on purpose: SUPPORT_EMAIL in config/support.ts became the
+// owner's inbox on 2026-11-28, but support@reely.space still forwards, and
+// these policies already exist with it (the script never rewrites one).
 const ALERT_EMAIL = 'support@reely.space'
 
 // [alert_type, name]. Only types the Free plan offers; the ones left out are
