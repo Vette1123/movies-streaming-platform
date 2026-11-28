@@ -71,17 +71,13 @@ export const SUPPORT_PRICES = { monthly: 5, yearly: 50, lifetime: 99 } as const
  * page. There is no ticket system behind it — it is one mailbox, read by the
  * person who wrote the code.
  *
- * Receiving is all this address does. It is Cloudflare Email Routing forwarding
- * to a real mailbox, and the domain still SENDS nothing: SPF ends `-all`, the
- * wildcard DKIM selector is a null policy and DMARC is `p=reject`, so nothing
- * can be forged as coming from `@reely.space`. All three govern sending only,
- * which is why inbound works and a reply has to leave from somewhere else.
- *
- * Do not "fix" that by loosening SPF, and re-run `pnpm dns:harden` after any
- * Email Routing change — the wizard resets the qualifier to `~all` behind you.
- * See lessons/2026-08-16-email-routing-support-address.md.
+ * The owner's own inbox, the same one as `PRO_EMAIL` (owner, 2026-11-28: "direct
+ * one"). It used to be support@reely.space, which Email Routing forwarded to a
+ * different inbox than the one the Pro mail and its Gmail filters live in. That
+ * address still forwards, so a link already out there is not lost, and the
+ * Cloudflare account alerts still go to it (scripts/cf-alerts.mjs).
  */
-export const SUPPORT_EMAIL = 'support@reely.space'
+export const SUPPORT_EMAIL = PRO_EMAIL
 
 /** A pre-addressed mail, so nobody has to explain which site they mean. */
 export const supportMailto = (subject: string): string =>
