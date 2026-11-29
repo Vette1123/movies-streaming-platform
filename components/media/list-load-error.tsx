@@ -3,6 +3,7 @@
 import { CloudOff, RotateCw } from 'lucide-react'
 
 import { trackRetryClicked } from '@/lib/analytics'
+import { allowCheckAgain } from '@/lib/challenge-hop'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 
@@ -30,6 +31,7 @@ export const ListLoadError = ({ isEmpty, onRetry }: ListLoadErrorProps) => {
       surface: 'list_load',
       scope: isEmpty ? 'page' : 'next_page',
     })
+    allowCheckAgain()
     onRetry()
   }
 

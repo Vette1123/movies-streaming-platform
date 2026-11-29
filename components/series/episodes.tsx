@@ -9,6 +9,7 @@ import {
   trackWatchHistoryAdded,
   trackWatchHistoryUpdated,
 } from '@/lib/analytics'
+import { allowCheckAgain } from '@/lib/challenge-hop'
 import { syncWatchStats } from '@/lib/person'
 import {
   playbackKey,
@@ -312,7 +313,14 @@ export const Episodes = ({
           <Tv className="size-6 opacity-60" aria-hidden />
           <span>Couldn’t load this season.</span>
           {onRetry ? (
-            <Button size="sm" variant="secondary" onClick={() => onRetry()}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                allowCheckAgain()
+                onRetry()
+              }}
+            >
               Try again
             </Button>
           ) : null}

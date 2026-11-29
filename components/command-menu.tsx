@@ -30,6 +30,7 @@ import {
 } from '@/lib/analytics'
 import { searchMediaApi } from '@/lib/api-client'
 import { COMPANION_APPS, openStoreListing, storesLabel } from '@/lib/apps'
+import { allowCheckAgain } from '@/lib/challenge-hop'
 import { SEARCH_DEBOUNCE } from '@/lib/constants'
 import { mediaDetailHref, resolveMediaType } from '@/lib/media'
 import { tintBackground } from '@/lib/monogram'
@@ -276,7 +277,9 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
 
   // Fire once each time the palette opens (button click or ⌘K).
   React.useEffect(() => {
-    if (open) trackSearchOpened()
+    if (!open) return
+    trackSearchOpened()
+    allowCheckAgain()
   }, [open])
 
   const runSearch = React.useCallback(
@@ -659,7 +662,10 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
                       <Button
                         size="sm"
                         variant="secondary"
-                        onClick={() => submitSearch(trimmedQuery)}
+                        onClick={() => {
+                          allowCheckAgain()
+                          submitSearch(trimmedQuery)
+                        }}
                       >
                         Try again
                       </Button>

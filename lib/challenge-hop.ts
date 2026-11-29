@@ -90,7 +90,7 @@ export const SHOWN_CHECK_TIMEOUT_MS = 60_000
 
 /** How the pass ended, for the caller's analytics. Counts only. */
 export interface PassOutcome {
-  how: 'hidden' | 'shown' | 'hop' | 'dismissed'
+  how: 'hidden' | 'shown' | 'hop' | 'dismissed' | 'abandoned'
   ok: boolean
   ms: number
 }
@@ -117,12 +117,50 @@ const HIDDEN_STYLE =
 // The visible card. Centred (a modal, not anchored to a trigger), sized to
 // Cloudflare's widget, never wider than the screen.
 const SHOWN_STYLE =
-  'position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:16px;background:rgb(0 0 0 / 0.6)'
+  'position:fixed;inset:0;z-index:2147483646;pointer-events:auto;display:flex;align-items:center;justify-content:center;padding:16px;background:rgb(0 0 0 / 0.6)'
 
 const CARD_STYLE =
   'width:min(360px,100%);border-radius:16px;overflow:hidden;background:#0b0b0f;color:#f4f4f5;box-shadow:0 24px 64px rgb(0 0 0 / 0.5);font:14px/1.45 system-ui,sans-serif'
 
 let pending: Promise<boolean> | null = null
+
+// "Not now" holds until the visitor asks for something again (allowCheckAgain).
+let dismissed = false
+
+/**
+ * The visitor asked: a "Try again" press, or search opened. 2026-11-29: "Not
+ * now" used to hold for the whole visit, so 17 people in 9 days pressed "Try
+ * again" or searched again and got an instant 403 with no way to pass.
+ */
+export function allowCheckAgain() {
+  dismissed = false
+}
+
+// Who is waiting on the check. A request whose page is gone, or that was
+// aborted, no longer needs an answer.
+let waiters: Array<() => boolean> = []
+
+/** Events the card keeps from an open Radix modal (search, a sheet). */
+const KEPT_EVENTS = ['pointerdown', 'focusin', 'mousedown', 'touchstart']
+
+/**
+ * An open modal dismisses itself on a press outside it and pulls focus back,
+ * which closes search under the visitor and takes focus off the check. Its
+ * listeners are on `document`: stop the card's own events before they get
+ * there, and the `focusout` of a field losing focus to the card. Returns the
+ * undo.
+ */
+function shieldFromModals(wrap: HTMLElement): () => void {
+  for (const type of KEPT_EVENTS) {
+    wrap.addEventListener(type, (event) => event.stopPropagation())
+  }
+  const onFocusOut = (event: FocusEvent) => {
+    const to = event.relatedTarget
+    if (to instanceof Node && wrap.contains(to)) event.stopPropagation()
+  }
+  window.addEventListener('focusout', onFocusOut, true)
+  return () => window.removeEventListener('focusout', onFocusOut, true)
+}
 
 /**
  * Solves the challenge in a same-origin frame, so the page never moves.
@@ -152,17 +190,26 @@ function solveInPlace(report: (o: PassOutcome) => void): Promise<boolean> {
     wrap.appendChild(card)
 
     let shown = false
+    let unshield = () => {}
     let timer = setTimeout(() => show(), SILENT_PASS_TIMEOUT_MS)
     const finish = (ok: boolean, how: PassOutcome['how']) => {
       clearTimeout(timer)
+      unshield()
       wrap.remove()
       pending = null
+      waiters = []
       report({ how, ok, ms: Date.now() - started })
       resolve(ok)
     }
 
     function show() {
+      // Nobody on this page is waiting: do not put a dialog over it.
+      if (!waiters.some((stillWanted) => stillWanted())) {
+        finish(false, 'abandoned')
+        return
+      }
       shown = true
+      unshield = shieldFromModals(wrap)
       wrap.removeAttribute('aria-hidden')
       wrap.setAttribute('role', 'dialog')
       wrap.setAttribute('aria-modal', 'true')
@@ -241,21 +288,27 @@ export function installChallengeHop(
       requestUrl(input),
       window.location.origin
     )
-  let dismissed = false
   window.fetch = async (input, init) => {
     const res = await original(input, init)
     if (!challenged(res, input) || dismissed) return res
+    let abandoned = false
     if (isReplayable(input, init)) {
+      const page = window.location.pathname
+      const stillWanted = () =>
+        window.location.pathname === page && !init?.signal?.aborted
+      waiters.push(stillWanted)
       const passed = await solveInPlace((o) => {
         if (o.how === 'dismissed') dismissed = true
         report(o)
       })
+      abandoned = !passed && !stillWanted()
       if (passed) {
         const retry = await original(input, init)
         if (!challenged(retry, input)) return retry
       }
     }
-    if (!dismissed) hopVisibly(report)
+    // Moving the page for a request nobody waits for would lose their place.
+    if (!dismissed && !abandoned) hopVisibly(report)
     return res
   }
 }

@@ -19,6 +19,7 @@ import { useInView } from 'react-intersection-observer'
 
 import { trackFeatureUsed, trackRetryClicked } from '@/lib/analytics'
 import { getReelsApi } from '@/lib/api-client'
+import { allowCheckAgain } from '@/lib/challenge-hop'
 import { QUERY_KEYS } from '@/lib/queryKeys'
 import { getImageURL, getPosterImageURL } from '@/lib/utils'
 import { useShare } from '@/hooks/use-share'
@@ -531,6 +532,7 @@ export default function ReelsPage() {
         <Button
           onClick={() => {
             trackRetryClicked({ surface: 'reels' })
+            allowCheckAgain()
             void refetch()
           }}
           className="gap-2 rounded-full"

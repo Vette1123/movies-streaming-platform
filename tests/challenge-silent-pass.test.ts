@@ -36,6 +36,8 @@ interface FakeEl {
   setAttribute: (k: string, v: string) => void
   removeAttribute: (k: string) => void
   remove: () => void
+  addEventListener: (type: string, fn: (e: unknown) => void) => void
+  listeners: Map<string, (e: unknown) => void>
 }
 
 const fakeEl = (tag: string): FakeEl => {
@@ -57,6 +59,8 @@ const fakeEl = (tag: string): FakeEl => {
     setAttribute: (k, v) => void el.attrs.set(k, v),
     removeAttribute: (k) => void el.attrs.delete(k),
     remove: () => {},
+    listeners: new Map(),
+    addEventListener: (type, fn) => void el.listeners.set(type, fn),
   }
   return el
 }
@@ -79,6 +83,8 @@ function installFakeBrowser({ solvesAt }: { solvesAt?: number }) {
     passed ? new Response('[]', { status: 200 }) : challengedResponse()
   )
   vi.stubGlobal('window', {
+    addEventListener: () => {},
+    removeEventListener: () => {},
     fetch: network,
     location: {
       origin: ORIGIN,
@@ -195,6 +201,78 @@ describe('the challenge is passed without leaving the page', () => {
     expect(browser.frames).toHaveLength(1)
     expect(browser.assign).not.toHaveBeenCalled()
     expect(seen.map((o) => o.how)).toEqual(['dismissed'])
+  })
+
+  // 2026-11-29: "Not now" held for the visit, so "Try again" was a dead button.
+  it('"Try again" after "Not now" asks for the check again', async () => {
+    const browser = installFakeBrowser({})
+    const mod = await import('@/lib/challenge-hop')
+    mod.installChallengeHop()
+    const pending = window.fetch('/api/filter')
+    await vi.advanceTimersByTimeAsync(SILENT_PASS_TIMEOUT_MS + 100)
+    findAll(browser.wraps[0], 'button')[0].onclick?.()
+    await pending
+    mod.allowCheckAgain()
+    void window.fetch('/api/filter')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(browser.frames).toHaveLength(2)
+  })
+
+  // 2026-11-29: the match-night deck's check opened on /disclaimer.
+  it('never opens over a page the visitor moved to, and never hops it', async () => {
+    const browser = installFakeBrowser({})
+    const { seen, report } = outcomes()
+    const { installChallengeHop } = await import('@/lib/challenge-hop')
+    installChallengeHop(report)
+    const pending = window.fetch('/api/popular')
+    await vi.advanceTimersByTimeAsync(100)
+    window.location.pathname = '/disclaimer'
+    await vi.advanceTimersByTimeAsync(SILENT_PASS_TIMEOUT_MS)
+    expect((await pending).status).toBe(403)
+    expect(browser.wraps[0].attrs.get('role')).toBeUndefined()
+    expect(browser.assign).not.toHaveBeenCalled()
+    expect(seen.map((o) => o.how)).toEqual(['abandoned'])
+  })
+
+  it('still opens when the new page is waiting on the same check', async () => {
+    const browser = installFakeBrowser({})
+    const { installChallengeHop } = await import('@/lib/challenge-hop')
+    installChallengeHop()
+    void window.fetch('/api/popular')
+    await vi.advanceTimersByTimeAsync(100)
+    window.location.pathname = '/tv-shows'
+    void window.fetch('/api/filter')
+    await vi.advanceTimersByTimeAsync(SILENT_PASS_TIMEOUT_MS)
+    expect(browser.wraps[0].attrs.get('role')).toBe('dialog')
+  })
+
+  it('drops an aborted search instead of asking for it', async () => {
+    const browser = installFakeBrowser({})
+    const { installChallengeHop } = await import('@/lib/challenge-hop')
+    installChallengeHop()
+    const controller = new AbortController()
+    void window.fetch('/api/search?q=du', { signal: controller.signal })
+    await vi.advanceTimersByTimeAsync(100)
+    controller.abort()
+    await vi.advanceTimersByTimeAsync(SILENT_PASS_TIMEOUT_MS)
+    expect(browser.wraps[0].attrs.get('role')).toBeUndefined()
+  })
+
+  // Radix sets pointer-events:none on body while search is open, and closes on
+  // an outside press: the box could not be ticked, and the press lost search.
+  it('stays usable over an open modal', async () => {
+    const browser = installFakeBrowser({})
+    const { installChallengeHop } = await import('@/lib/challenge-hop')
+    installChallengeHop()
+    void window.fetch('/api/search?q=dune')
+    await vi.advanceTimersByTimeAsync(SILENT_PASS_TIMEOUT_MS + 100)
+    const [wrap] = browser.wraps
+    expect(wrap.style.cssText).toContain('pointer-events:auto')
+    for (const type of ['pointerdown', 'focusin']) {
+      const stopPropagation = vi.fn()
+      wrap.listeners.get(type)?.({ stopPropagation })
+      expect(stopPropagation).toHaveBeenCalled()
+    }
   })
 
   it('hops visibly only after the shown check also runs out', async () => {
