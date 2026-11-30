@@ -8,6 +8,7 @@ import {
   detailIds,
   markGone,
   mergeLedger,
+  newestProbe,
   nextProbe,
 } from '../scripts/lib/sitemap-ledger.mjs'
 
@@ -87,6 +88,15 @@ describe('titles TMDB has deleted', () => {
     expect(nextProbe([1, 2, 3, 4, 5], 4, 3)).toEqual([5, 1, 2])
     expect(nextProbe([1, 2, 3], 0, 10)).toEqual([1, 2, 3])
     expect(nextProbe([], 0, 10)).toEqual([])
+  })
+
+  // /movies/1823449, 2026-11-30: deleted at #45,451 while the cursor was at
+  // #19,500, so it would have stayed advertised for 17 more days.
+  it('probes the newest ids whatever the cursor says, never one twice', () => {
+    expect(newestProbe([1, 2, 3, 4, 5], [1, 2], 2)).toEqual([4, 5])
+    expect(newestProbe([1, 2, 3, 4, 5], [5, 1], 2)).toEqual([4])
+    expect(newestProbe([1, 2], [], 10)).toEqual([1, 2])
+    expect(newestProbe([1, 2], [], 0)).toEqual([])
   })
 })
 

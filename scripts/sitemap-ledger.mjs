@@ -10,7 +10,12 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { liveSitemapUrls } from './lib/indexnow.mjs'
-import { markGone, mergeLedger, nextProbe } from './lib/sitemap-ledger.mjs'
+import {
+  markGone,
+  mergeLedger,
+  newestProbe,
+  nextProbe,
+} from './lib/sitemap-ledger.mjs'
 import { loadLocalEnv } from './load-env.mjs'
 
 loadLocalEnv()
@@ -50,6 +55,8 @@ const PROBE = probeAt === -1 ? 0 : Number(process.argv[probeAt + 1])
 // More than this share of a slice gone means a broken base URL or key, not
 // deleted titles (the 2026-11-16 baseline is well under 1%).
 const MAX_GONE_SHARE = 0.2
+// The newest ids are asked about on every probe run; see newestProbe.
+const NEWEST = 1500
 
 async function tmdbGone(type, id) {
   const res = await fetch(
@@ -85,10 +92,13 @@ if (PROBE > 0) {
   for (const type of ['movie', 'tv']) {
     const cursor = after.probe[type] % Math.max(after[type].length, 1)
     const ids = nextProbe(after[type], cursor, PROBE)
-    const gone = await probe(type, ids)
-    if (gone.length > ids.length * MAX_GONE_SHARE) {
+    const newest = newestProbe(after[type], ids, NEWEST)
+    const rotated = await probe(type, ids)
+    const gone = [...rotated, ...(await probe(type, newest))]
+    const asked = ids.length + newest.length
+    if (gone.length > asked * MAX_GONE_SHARE) {
       console.error(
-        `[sitemap-ledger] ${gone.length} of ${ids.length} ${type} ids answered 404 — past ${MAX_GONE_SHARE * 100}%, so the TMDB config is suspect; nothing dropped`
+        `[sitemap-ledger] ${gone.length} of ${asked} ${type} ids answered 404 — past ${MAX_GONE_SHARE * 100}%, so the TMDB config is suspect; nothing dropped`
       )
       process.exit(1)
     }
@@ -96,10 +106,11 @@ if (PROBE > 0) {
     after.probe = {
       ...after.probe,
       [type]:
-        (cursor + ids.length - gone.length) % Math.max(after[type].length, 1),
+        (cursor + ids.length - rotated.length) %
+        Math.max(after[type].length, 1),
     }
     console.log(
-      `[sitemap-ledger] probed ${ids.length} ${type} ids from #${cursor}; gone: ${gone.length ? gone.join(', ') : 'none'}`
+      `[sitemap-ledger] probed ${ids.length} ${type} ids from #${cursor} and the newest ${newest.length}; gone: ${gone.length ? gone.join(', ') : 'none'}`
     )
   }
 }
