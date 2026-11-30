@@ -78,3 +78,13 @@ export function nextProbe(ids, cursor, n) {
   const count = Math.min(n, ids.length)
   return Array.from({ length: count }, (_, i) => ids[(cursor + i) % ids.length])
 }
+
+/**
+ * The `n` newest ids, minus those already in `slice`. TMDB deletes young
+ * entries (duplicates, spam), and they sit at the end of the sorted ledger,
+ * where the rotating cursor comes round once a month.
+ */
+export function newestProbe(ids, slice, n) {
+  const seen = new Set(slice)
+  return ids.slice(Math.max(ids.length - n, 0)).filter((id) => !seen.has(id))
+}
