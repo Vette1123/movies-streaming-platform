@@ -1,3 +1,8 @@
 # Its own root, so an install here never touches the site's lockfile.
 packages: []
 minimumReleaseAge: 0
+
+# @remotion/renderer 4.0.548 pins ws 8.21.0 exactly; ws <8.23.0 has GHSA-37g9-w4hg-h9qr (high).
+# ponytail: drop once @remotion/renderer depends on ws >=8.23.0 (npm view @remotion/renderer dependencies.ws).
+overrides:
+  'ws@<8.23.0': ^8.23.1
