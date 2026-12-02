@@ -53,6 +53,7 @@ import { blockedTitleEntry } from '@/lib/blocked-titles'
 import { CHALLENGE_HOP_PATH, safeReturnPath } from '@/lib/challenge-hop'
 import { loadDirectory } from '@/lib/community/routes'
 import { smartQuery } from '@/lib/filter-query'
+import { heroPreloads } from '@/lib/hero-preload'
 import { isImdbId } from '@/lib/imdb-id'
 import { jsonLdText, tailTitleJsonLd } from '@/lib/json-ld'
 import {
@@ -1103,7 +1104,7 @@ async function notFoundAsset(env, url) {
 // top-level array in one script, which is what schema.org and Google's parser
 // both take — and one script is one HTMLRewriter append instead of N.
 const headBlock = (meta, ogType, jsonLd) =>
-  `${preloadLink(meta.preload)}${metaTags(meta, ogType)}<script type="application/ld+json">${jsonLdText(jsonLd)}</script>`
+  `${preloadLink(meta.preload)}${heroImageLinks(meta.heroArt)}${metaTags(meta, ogType)}<script type="application/ld+json">${jsonLdText(jsonLd)}</script>`
 
 /**
  * Start the shell's data request from the HTML, not from hydration.
@@ -1121,6 +1122,24 @@ const preloadLink = (path) =>
   path
     ? `<link rel="preload" as="fetch" href="${escapeHtml(path)}" crossorigin="anonymous">`
     : ''
+
+/**
+ * Start the hero's backdrop download from the HTML, not from hydration.
+ *
+ * The shell mounts the hero <img> only after the JS has booted and the payload
+ * has arrived, so on a phone the picture's request began 2-4s into the load and
+ * the page read as black until then. These are the links a prerendered detail
+ * page gets from preloadHeroImage, built by the same lib/hero-preload.ts, so
+ * the preload and the <img> offer one srcset and the browser fetches once.
+ * tests/fallback-preload.test.ts
+ */
+const heroImageLinks = (art) =>
+  heroPreloads(art)
+    .map(({ href, imageSrcSet, imageSizes, media }) => {
+      const mediaAttr = media ? ` media="${escapeHtml(media)}"` : ''
+      return `<link rel="preload" as="image" href="${escapeHtml(href)}" imagesrcset="${escapeHtml(imageSrcSet)}" imagesizes="${escapeHtml(imageSizes)}" fetchpriority="high"${mediaAttr}>`
+    })
+    .join('')
 
 /**
  * The trail a prerendered detail page publishes, for the tail pages too.
@@ -1435,6 +1454,7 @@ async function handleDetailFallback(match, request, env, ctx, url) {
     ...buildMeta(type, id, details, siteUrlOf(url)),
     // The path app/media-fallback fetches, byte for byte.
     preload: `/api/media/${type}/${id}`,
+    heroArt: details,
   }
   const { detail } = meta
   // The same entity the prerendered pages describe, from the same fields. A

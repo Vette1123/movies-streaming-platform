@@ -31,3 +31,25 @@ describe('tail page data preload', () => {
     expect(shell(name)).toContain(`\`${path}\``)
   })
 })
+
+// The hero <img> of a tail page mounts only after hydration, so its download
+// began 2-4s into a phone load and the page read as black until then
+// (2026-12-02). The Worker preloads the same candidate set the hero offers.
+describe('tail page hero image preload', () => {
+  it('writes the hero links into the head block both render paths share', () => {
+    expect(worker).toMatch(
+      /\$\{preloadLink\(meta\.preload\)\}\$\{heroImageLinks\(meta\.heroArt\)\}/
+    )
+  })
+
+  it('hands the summary to the head block for a media tail page', () => {
+    expect(worker).toContain('heroArt: details,')
+  })
+
+  it('builds the links from the module the hero preload also uses', () => {
+    expect(worker).toContain("from '@/lib/hero-preload'")
+    expect(readFileSync('components/header/hero-image.tsx', 'utf8')).toContain(
+      "from '@/lib/hero-preload'"
+    )
+  })
+})

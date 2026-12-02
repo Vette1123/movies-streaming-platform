@@ -4,17 +4,11 @@ import { preload } from 'react-dom'
 import { MovieDetails } from '@/types/movie-details'
 import { Movie } from '@/types/movie-result'
 import { SeriesDetails } from '@/types/series-details'
-import { wsrvPortraitSrcSet, wsrvSrcSet } from '@/lib/image-loader'
-import {
-  COVER_BACKDROP_SIZES,
-  COVER_POSTER_SIZES,
-  LANDSCAPE_ART_MEDIA,
-  PORTRAIT_ART_MEDIA,
-  PORTRAIT_ART_SIZES,
-} from '@/lib/image-sizes'
+import { heroPreloads } from '@/lib/hero-preload'
+import { COVER_BACKDROP_SIZES, COVER_POSTER_SIZES } from '@/lib/image-sizes'
 import { getMediaTitle } from '@/lib/media'
 import { getImageURL } from '@/lib/utils'
-import { BlurredImage, HERO_QUALITY } from '@/components/blurred-image'
+import { BlurredImage } from '@/components/blurred-image'
 
 export type HeroImageMedia = (Movie | MovieDetails) & SeriesDetails
 
@@ -30,28 +24,11 @@ export type HeroImageMedia = (Movie | MovieDetails) & SeriesDetails
 export function preloadHeroImage(
   media?: { backdrop_path?: string | null; poster_path?: string | null } | null
 ) {
-  const path = media?.backdrop_path || media?.poster_path
-  if (!path) return
-  const src = getImageURL(path)
-  const imageSrcSet = wsrvSrcSet(src, HERO_QUALITY)
-  if (!imageSrcSet) return
-  const isBackdrop = Boolean(media?.backdrop_path)
-  preload(src, {
-    as: 'image',
-    imageSrcSet,
-    imageSizes: isBackdrop ? COVER_BACKDROP_SIZES : COVER_POSTER_SIZES,
-    fetchPriority: 'high',
-    ...(isBackdrop ? { media: LANDSCAPE_ART_MEDIA } : {}),
-  })
-  if (!isBackdrop) return
-  preload(src, {
-    as: 'image',
-    imageSrcSet: wsrvPortraitSrcSet(src, HERO_QUALITY),
-    imageSizes: PORTRAIT_ART_SIZES,
-    fetchPriority: 'high',
-    media: PORTRAIT_ART_MEDIA,
-  })
+  for (const { href, ...rest } of heroPreloads(media)) {
+    preload(href, { as: 'image', fetchPriority: 'high', ...rest })
+  }
 }
+
 interface HeroImageProps {
   movie?: HeroImageMedia
   // The one image on the page that is worth fetching eagerly (the LCP). Every
