@@ -255,3 +255,4 @@ with the work, not after.
 | 2026-12-02 | [Sweep: clean, Bing 5xx is history](2026-12-02-sweep.md) | Bing's 5xx counter had 0 at the edge; genre verdicts predate the 11-26 intro; the daily index task only serves mohamedgado.com. |
 | 2026-12-02 | [The daily index task serves this site](2026-12-02-daily-index-task-serves-this-site.md) | A shared quota with a fixed order starves the tail; every site gets a floor (2 of 10). |
 | 2026-12-02 | [Next 16.5.0](2026-12-02-next-16-5.md) | Additive release, no code change; a local TMDB 429 is the IP, and a red vitest run must be saved before the rerun so a flake can be named. |
+| 2026-12-02 | [Dependency refresh](2026-12-02-deps-refresh.md) | Overrides hide pinned packages from update --latest; oxlint 1.96 bans `void x`, use the _ prefix |
