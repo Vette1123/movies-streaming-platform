@@ -253,3 +253,4 @@ with the work, not after.
 | 2026-11-28 | [The contact address is the owner's inbox](2026-11-28-contact-is-the-owner-inbox.md) | support@ forwarded to Yahoo, not the Gmail the Pro mail lives in; SUPPORT_EMAIL is now PRO_EMAIL, and the routed address still forwards. |
 | 2026-11-30 | [The newest ids die first](2026-11-30-newest-ids-die-first.md) | The sitemap probe walked ids in order, so deleted new titles stayed advertised for weeks; it now asks about the newest 1,500 daily. |
 | 2026-12-02 | [Sweep: clean, Bing 5xx is history](2026-12-02-sweep.md) | Bing's 5xx counter had 0 at the edge; genre verdicts predate the 11-26 intro; the daily index task only serves mohamedgado.com. |
+| 2026-12-02 | [The daily index task serves this site](2026-12-02-daily-index-task-serves-this-site.md) | A shared quota with a fixed order starves the tail; every site gets a floor (2 of 10). |
