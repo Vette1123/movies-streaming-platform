@@ -30,3 +30,9 @@ The image preload alone left the pre-hydration paint near-black. The Worker now 
 - Mistake: a Lighthouse mobile run from this PC (headless Chrome) was served Cloudflare's "Performing security verification" page, so its filmstrip, FCP 4.6 s and the 9.7 s "hero" frame measured the challenge, not the site. Check the filmstrip frames before quoting any number. Not bypassed. Substitute: fetch the live HTML in a real Chrome tab and render it in an iframe with scripts stripped, which is exactly the paint before hydration.
 - Evidence: before, that frame is the slate skeleton (luma near the floor); after, the title's backdrop shows through behind the bars.
 - Rule: a metric from a tool that can be challenged needs its screenshots read first.
+
+## Part 3: soft, not blocky (`1d0c91a`)
+
+A 96px image stretched to a phone screen showed visible blocks. `heroBackingCss` now adds `filter:blur(24px);transform:scale(1.15)`: the blur reads as a soft backdrop and the over-scale pushes the blur's faded edge outside the skeleton's overflow-hidden box. Pinned in `tests/hero-preload.test.ts` (red before, green after).
+
+- Rule: a tiny placeholder image always ships with its blur; the two are one decision.
