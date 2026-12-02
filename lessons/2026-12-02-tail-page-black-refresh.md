@@ -21,3 +21,12 @@ Fix: `lib/hero-preload.ts` returns the hero's preload links as data (landscape s
 - Anything the client mounts after hydration and that is the first thing on screen gets a Worker-head preload built from the same module the component uses.
 - A preload only helps if its `imagesrcset`/`imagesizes`/`media` equal the `<img>`'s; one module, one test.
 - Left undone: the skeleton itself is still dark until hydration (an element in `<body>` from the Worker risks React #418, see 2026-11-09).
+
+## Part 2: the skeleton itself
+
+The image preload alone left the pre-hydration paint near-black. The Worker now also writes `<style>[data-hero-backing]{background-image:url(<wsrv w=96 q=40>)...}</style>` into the head (`heroBackingCss` in `lib/hero-preload.ts`), and `MediaFallbackSkeleton`'s backing div carries the hook. Head only, nothing in `<body>`, so the #418 guard is untouched. A ~96px image is a few KB, so a phone does not pay for a second large download; the full-size candidate is the preload.
+
+- Worker-written head links, scripts and styles survive hydration (checked live: the rule is still in `document.head` after the real hero mounts). The skeleton div is unmounted when the payload lands, so nothing leaks, and with no art there is no rule and the old slate stays.
+- Mistake: a Lighthouse mobile run from this PC (headless Chrome) was served Cloudflare's "Performing security verification" page, so its filmstrip, FCP 4.6 s and the 9.7 s "hero" frame measured the challenge, not the site. Check the filmstrip frames before quoting any number. Not bypassed. Substitute: fetch the live HTML in a real Chrome tab and render it in an iframe with scripts stripped, which is exactly the paint before hydration.
+- Evidence: before, that frame is the slate skeleton (luma near the floor); after, the title's backdrop shows through behind the bars.
+- Rule: a metric from a tool that can be challenged needs its screenshots read first.
