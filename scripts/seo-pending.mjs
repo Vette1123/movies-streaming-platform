@@ -4,6 +4,7 @@
 //   pnpm seo:pending                      inspect the next 60 sitemap URLs, list not-indexed + picks
 //   pnpm seo:pending --inspect 200        spend more of the URL Inspection quota this run
 //   pnpm seo:pending --requested <url>…   log URLs you requested in Search Console
+//   pnpm seo:pending --urls               only today's pick URLs on stdout (the daily GSC task reads this)
 //
 // Request Indexing itself has no API: work the picks in Search Console > URL inspection, then
 // log them with --requested so they are not offered again for 14 days. Commit the ledger.
@@ -32,6 +33,9 @@ loadLocalEnv()
 const LEDGER = 'scripts/seo-pending-ledger.json'
 const today = new Date().toISOString().slice(0, 10)
 const args = process.argv.slice(2)
+// --urls: stdout is the pick list and nothing else; status goes to stderr.
+const urlsOnly = args.includes('--urls')
+const say = urlsOnly ? console.error : console.log
 
 const readLedger = () => {
   try {
@@ -119,7 +123,7 @@ for (const url of batch) {
     }
   )
   if (res.status === 429) {
-    console.log(
+    say(
       `seo:pending: inspection quota reached after ${spent} calls; the rest waits for tomorrow`
     )
     break
@@ -136,6 +140,10 @@ writeLedger(ledger)
 const known = urls.filter((u) => ledger.inspected[u])
 const pending = notIndexed(urls, ledger)
 const todays = picks(urls, ledger, today)
+if (urlsOnly) {
+  for (const { url } of todays) console.log(url)
+  process.exit(0)
+}
 console.log(
   `seo:pending: ${urls.length} sitemap URLs, ${known.length} inspected (${spent} today), ${known.length - pending.length} indexed, ${pending.length} not`
 )
