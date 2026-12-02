@@ -77,7 +77,10 @@ export function heroBackingCss(
     width: HERO_BACKING_WIDTH,
     quality: HERO_BACKING_QUALITY,
   })
-  return `[${HERO_BACKING_ATTR}]{background-image:url("${url}");background-size:cover;background-position:center}`
+  // 96px stretched to a screen is blocky; the blur makes it read as a soft
+  // backdrop, and the over-scale keeps the blur's faded edge outside the
+  // skeleton's overflow-hidden box.
+  return `[${HERO_BACKING_ATTR}]{background-image:url("${url}");background-size:cover;background-position:center;filter:blur(24px);transform:scale(1.15)}`
 }
 
 const HERO_BACKING_WIDTH = 96

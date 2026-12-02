@@ -57,6 +57,13 @@ describe('heroBackingCss', () => {
     expect(css).toContain('background-size:cover')
   })
 
+  it('blurs the 96px stand-in so it reads soft, not pixelated', () => {
+    const css = heroBackingCss({ backdrop_path: '/b.jpg' })
+    expect(css).toMatch(/filter:blur\(\d+px\)/)
+    // Scaled past the box so the blur's faded edge stays clipped off screen.
+    expect(css).toMatch(/transform:scale\(1\.\d+\)/)
+  })
+
   it('no art, no rule', () => {
     expect(heroBackingCss({})).toBe('')
     expect(heroBackingCss(null)).toBe('')
