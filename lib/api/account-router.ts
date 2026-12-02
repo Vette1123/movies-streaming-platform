@@ -80,10 +80,8 @@ export async function routeAccountApi(
   pathname: string,
   request: Request,
   env: WorkerEnv,
-  ctx: WaitUntilContext
+  _ctx: WaitUntilContext
 ): Promise<Response | null> {
-  void ctx
-
   // The calendar feed carries its own credential in the URL, because the thing
   // polling it is Google Calendar or Apple Calendar — no cookies, no session, no
   // way to sign in. Handled before the method table for the same reason as the

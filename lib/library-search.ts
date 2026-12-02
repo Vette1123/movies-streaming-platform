@@ -113,11 +113,7 @@ export function withAdded(
   // with the season/episode fields dropped: a show goes on the watchlist as a
   // show, never as episode four.
   return [
-    ...fresh.map(({ season, episode, ...item }) => {
-      void season
-      void episode
-      return item
-    }),
+    ...fresh.map(({ season: _season, episode: _episode, ...item }) => item),
     ...rows,
   ]
 }

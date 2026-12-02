@@ -1,5 +1,5 @@
 overrides:
-  "@types/react": 19.3.0
+  "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
   # One sharp for the whole tree. The build scripts use sharp directly to
   # squeeze the pre-rendered PNGs in public/, and adding it as a devDependency
@@ -9,7 +9,7 @@ overrides:
   # "colourspace: parameter space not set" out of libvips. Pinning every copy
   # to one version @vercel/og is happy with removes the ambiguity. Bump this
   # together with the sharp devDependency.
-  sharp: 0.35.5
+  sharp: 0.35.6
   # Dependabot, 2026-11-06. Both transitive and dev/build-only, both stuck on
   # a vulnerable line by a parent that has not moved. Scoped to the vulnerable
   # range, so a parent that upgrades on its own is left alone; delete each line

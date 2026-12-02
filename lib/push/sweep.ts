@@ -196,7 +196,7 @@ export function movieState(
  * request, which is the trade: D1 bills rows scanned, and this is the cheapest
  * place in the system to spend them.
  */
-async function refreshCandidates(db: D1Database, now: number): Promise<void> {
+async function refreshCandidates(db: D1Database, _now: number): Promise<void> {
   const rows = await db
     .prepare(
       `SELECT DISTINCT item_key FROM sync_items
@@ -215,7 +215,6 @@ async function refreshCandidates(db: D1Database, now: number): Promise<void> {
      ON CONFLICT(media_key) DO NOTHING`
   )
   await db.batch(keys.map((key) => statement.bind(key)))
-  void now
 }
 
 /** Where a media_key points on the site. */
