@@ -1,4 +1,4 @@
-import { wsrvPortraitSrcSet, wsrvSrcSet } from '@/lib/image-loader'
+import imageLoader, { wsrvPortraitSrcSet, wsrvSrcSet } from '@/lib/image-loader'
 import {
   COVER_BACKDROP_SIZES,
   COVER_POSTER_SIZES,
@@ -54,3 +54,31 @@ export function heroPreloads(
     },
   ]
 }
+
+/** Hook the tail-page skeleton's backing layer carries (app/media-fallback). */
+export const HERO_BACKING_ATTR = 'data-hero-backing'
+
+/**
+ * A few-KB stand-in for the hero, as a rule for the skeleton's backing layer.
+ *
+ * The tail shell's skeleton is near-black until hydration (2-4 s on a phone),
+ * which reads as a dead page. The Worker writes this into <head> so the first
+ * paint already shows the title's own backdrop, scaled up soft; the real hero
+ * fades in over it. Tiny on purpose: the full-size candidate is already being
+ * fetched by the preload, and a phone should not pay for a second large one.
+ */
+export function heroBackingCss(
+  media?: { backdrop_path?: string | null; poster_path?: string | null } | null
+): string {
+  const path = media?.backdrop_path || media?.poster_path
+  if (!path) return ''
+  const url = imageLoader({
+    src: getImageURL(path),
+    width: HERO_BACKING_WIDTH,
+    quality: HERO_BACKING_QUALITY,
+  })
+  return `[${HERO_BACKING_ATTR}]{background-image:url("${url}");background-size:cover;background-position:center}`
+}
+
+const HERO_BACKING_WIDTH = 96
+const HERO_BACKING_QUALITY = 40

@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { MultiMovieDetailsRequestProps } from '@/types/movie-details'
 import { MultiSeriesDetailsRequestProps } from '@/types/series-details'
 import { getJson } from '@/lib/api-client'
+import { HERO_BACKING_ATTR } from '@/lib/hero-preload'
 import { getMediaHeroImageUrl } from '@/lib/media'
 import { mediaDescription } from '@/lib/seo-description'
 import { mediaDocHeading, mediaHeading } from '@/lib/seo-title'
@@ -159,7 +160,11 @@ function MediaFallbackSkeleton() {
       className="relative isolate w-full overflow-hidden"
       style={{ height: '100svh' }}
     >
-      <div className="absolute inset-0 bg-slate-900" aria-hidden />
+      <div
+        {...{ [HERO_BACKING_ATTR]: '' }}
+        className="absolute inset-0 bg-slate-900"
+        aria-hidden
+      />
       <div
         aria-hidden
         className="absolute inset-0 bg-linear-to-t from-background via-background/55 via-40% to-black/30"

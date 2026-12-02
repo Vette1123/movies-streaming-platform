@@ -53,7 +53,7 @@ import { blockedTitleEntry } from '@/lib/blocked-titles'
 import { CHALLENGE_HOP_PATH, safeReturnPath } from '@/lib/challenge-hop'
 import { loadDirectory } from '@/lib/community/routes'
 import { smartQuery } from '@/lib/filter-query'
-import { heroPreloads } from '@/lib/hero-preload'
+import { heroBackingCss, heroPreloads } from '@/lib/hero-preload'
 import { isImdbId } from '@/lib/imdb-id'
 import { jsonLdText, tailTitleJsonLd } from '@/lib/json-ld'
 import {
@@ -1104,7 +1104,7 @@ async function notFoundAsset(env, url) {
 // top-level array in one script, which is what schema.org and Google's parser
 // both take — and one script is one HTMLRewriter append instead of N.
 const headBlock = (meta, ogType, jsonLd) =>
-  `${preloadLink(meta.preload)}${heroImageLinks(meta.heroArt)}${metaTags(meta, ogType)}<script type="application/ld+json">${jsonLdText(jsonLd)}</script>`
+  `${preloadLink(meta.preload)}${heroImageLinks(meta.heroArt)}${heroBackingStyle(meta.heroArt)}${metaTags(meta, ogType)}<script type="application/ld+json">${jsonLdText(jsonLd)}</script>`
 
 /**
  * Start the shell's data request from the HTML, not from hydration.
@@ -1140,6 +1140,19 @@ const heroImageLinks = (art) =>
       return `<link rel="preload" as="image" href="${escapeHtml(href)}" imagesrcset="${escapeHtml(imageSrcSet)}" imagesizes="${escapeHtml(imageSizes)}" fetchpriority="high"${mediaAttr}>`
     })
     .join('')
+
+/**
+ * Paint the skeleton's backing layer with the title's own backdrop.
+ *
+ * Head only, never <body> (the #418 lesson on SEO_BLOCK). The Worker's head
+ * links and scripts survive hydration, so this rule does too: the skeleton
+ * keeps the picture until the real hero replaces it, and with no art there is
+ * no rule and the skeleton keeps its slate. tests/fallback-preload.test.ts
+ */
+const heroBackingStyle = (art) => {
+  const css = heroBackingCss(art)
+  return css ? `<style>${css}</style>` : ''
+}
 
 /**
  * The trail a prerendered detail page publishes, for the tail pages too.

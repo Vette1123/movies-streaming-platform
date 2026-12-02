@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { HERO_PRELOAD_QUALITY, heroPreloads } from '@/lib/hero-preload'
+import {
+  HERO_BACKING_ATTR,
+  HERO_PRELOAD_QUALITY,
+  heroBackingCss,
+  heroPreloads,
+} from '@/lib/hero-preload'
 import { wsrvPortraitSrcSet, wsrvSrcSet } from '@/lib/image-loader'
 import {
   COVER_BACKDROP_SIZES,
@@ -37,5 +42,23 @@ describe('heroPreloads', () => {
   it('no art, no links', () => {
     expect(heroPreloads({})).toEqual([])
     expect(heroPreloads(null)).toEqual([])
+  })
+})
+
+describe('heroBackingCss', () => {
+  it('is a small wsrv image on the skeleton hook', () => {
+    const css = heroBackingCss({ backdrop_path: '/b.jpg' })
+    expect(
+      css.startsWith(
+        '[' + HERO_BACKING_ATTR + ']{background-image:url("https://wsrv.nl/'
+      )
+    ).toBe(true)
+    expect(css).toMatch(/&w=96&/)
+    expect(css).toContain('background-size:cover')
+  })
+
+  it('no art, no rule', () => {
+    expect(heroBackingCss({})).toBe('')
+    expect(heroBackingCss(null)).toBe('')
   })
 })

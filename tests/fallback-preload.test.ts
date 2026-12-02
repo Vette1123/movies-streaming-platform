@@ -53,3 +53,17 @@ describe('tail page hero image preload', () => {
     )
   })
 })
+
+// The skeleton was near-black until hydration (2-4 s on a phone): the page read
+// as dead. The Worker's head paints its backing layer with the backdrop.
+describe('tail page skeleton backdrop', () => {
+  it('writes the backing rule into the shared head block', () => {
+    expect(worker).toMatch(/\$\{heroBackingStyle\(meta\.heroArt\)\}/)
+    expect(worker).toContain('<style>${css}</style>')
+  })
+
+  it('targets the hook the shell skeleton carries, and nothing in <body>', () => {
+    expect(shell('media-fallback')).toContain('HERO_BACKING_ATTR')
+    expect(worker).not.toMatch(/heroBacking[^\n]*(afterBegin|prepend)/)
+  })
+})
