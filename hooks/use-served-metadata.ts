@@ -125,46 +125,107 @@ const dedupeJsonLd = () => {
     })
 }
 
+/** What the head reads now, for the parts a late metadata write replaces. */
+export interface HeadSnapshot {
+  documentTitle: string
+  ogTitles: string[]
+  canonicals: string[]
+}
+
+/**
+ * True when something wrote over the served head after we did.
+ *
+ * Next's metadata outlet commits after hydration, on its own schedule. When the
+ * data comes back first (a payload inlined for a rendering crawler, or a warm
+ * query cache) our writes land first and Next's land on top: the generic title,
+ * a second og:title and description (2026-12-03, measured in workerd).
+ */
+export function headIsStale(
+  head: HeadSnapshot,
+  want: { canonical: string; documentTitle?: string; ogTitle?: string }
+): boolean {
+  if (head.canonicals.some((href) => href !== want.canonical)) return true
+  if (want.documentTitle && head.documentTitle !== want.documentTitle)
+    return true
+  return Boolean(
+    want.ogTitle && head.ogTitles.some((content) => content !== want.ogTitle)
+  )
+}
+
+const snapshot = (): HeadSnapshot => ({
+  documentTitle: document.title,
+  ogTitles: [
+    ...document.head.querySelectorAll('meta[property="og:title"]'),
+  ].map((meta) => meta.getAttribute('content') ?? ''),
+  canonicals: [...document.head.querySelectorAll('link[rel="canonical"]')].map(
+    (link) => link.getAttribute('href') ?? ''
+  ),
+})
+
 export function useServedMetadata(meta: ServedMetadata | null): void {
   const { title, docHeading, description, image, ogType, indexable } =
     meta ?? {}
 
   useEffect(() => {
-    // The canonical needs nothing but the URL, so it goes back on the first
-    // effect rather than waiting for the data. Until it does, the head says
-    // what the shell's metadata says — canonical: the homepage — and a renderer
-    // that snapshots before the fetch lands, or never gets it, files the page
-    // as a duplicate of `/`.
     const canonical = canonicalOf()
-    upsert(
-      'link[rel="canonical"]',
-      () => {
-        const link = document.createElement('link')
-        link.setAttribute('rel', 'canonical')
-        return link
-      },
-      'href',
-      canonical
-    )
-    property('og:url', canonical)
+    const want = {
+      canonical,
+      documentTitle: title ? docTitle(docHeading || title) : undefined,
+      ogTitle: title,
+    }
+    apply()
+    // Re-apply whenever a later write leaves the head stale. Our own writes
+    // leave it current, so this settles after one pass instead of looping.
+    const observer = new MutationObserver(() => {
+      if (headIsStale(snapshot(), want)) apply()
+    })
+    observer.observe(document.head, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+    })
+    return () => observer.disconnect()
 
-    if (!title) return
-    const heading = title
+    function apply() {
+      // The canonical needs nothing but the URL, so it goes back on the first
+      // effect rather than waiting for the data. Until it does, the head says
+      // what the shell's metadata says — canonical: the homepage — and a renderer
+      // that snapshots before the fetch lands, or never gets it, files the page
+      // as a duplicate of `/`.
+      upsert(
+        'link[rel="canonical"]',
+        () => {
+          const link = document.createElement('link')
+          link.setAttribute('rel', 'canonical')
+          return link
+        },
+        'href',
+        canonical
+      )
+      property('og:url', canonical)
 
-    // The tab and the SERP title carry the site name; og:title and
-    // twitter:title below do not — that is what the prerendered pages do.
-    document.title = docTitle(docHeading || heading)
-    named('robots', indexable === false ? 'noindex, nofollow' : 'index, follow')
-    named('description', description)
+      if (!title) return
+      const heading = title
 
-    property('og:title', heading)
-    property('og:description', description)
-    property('og:type', ogType || 'website')
-    property('og:site_name', siteConfig.name)
-    property('og:image', image)
-    named('twitter:title', heading)
-    named('twitter:description', description)
-    named('twitter:image', image)
-    dedupeJsonLd()
+      // The tab and the SERP title carry the site name; og:title and
+      // twitter:title below do not — that is what the prerendered pages do.
+      document.title = docTitle(docHeading || heading)
+      named(
+        'robots',
+        indexable === false ? 'noindex, nofollow' : 'index, follow'
+      )
+      named('description', description)
+
+      property('og:title', heading)
+      property('og:description', description)
+      property('og:type', ogType || 'website')
+      property('og:site_name', siteConfig.name)
+      property('og:image', image)
+      named('twitter:title', heading)
+      named('twitter:description', description)
+      named('twitter:image', image)
+      dedupeJsonLd()
+    }
   }, [description, docHeading, image, indexable, ogType, title])
 }
