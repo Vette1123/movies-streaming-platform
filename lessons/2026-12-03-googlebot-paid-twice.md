@@ -34,6 +34,9 @@
   build's HTML (navigation `transferSize: 0`), and a hand-placed file in `out/` did not
   reach wrangler's asset manifest after a restart. Check `transferSize` first, and serve
   a hand-made variant from a plain static server.
+- `gh pr create --fill` on a two-commit branch titles the PR with the branch name, so the
+  squash landed on main as "worktree sweep 2026 12 03 (#273)", without a type. Pass
+  `--title "fix(…): …"` whenever the branch has more than one commit.
 
 ## What worked
 
