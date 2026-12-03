@@ -7,6 +7,7 @@ import { MultiMovieDetailsRequestProps } from '@/types/movie-details'
 import { MultiSeriesDetailsRequestProps } from '@/types/series-details'
 import { getJson } from '@/lib/api-client'
 import { HERO_BACKING_ATTR } from '@/lib/hero-preload'
+import { readInlinePayload } from '@/lib/inline-payload'
 import { getMediaHeroImageUrl } from '@/lib/media'
 import { mediaDescription } from '@/lib/seo-description'
 import { mediaDocHeading, mediaHeading } from '@/lib/seo-title'
@@ -87,7 +88,13 @@ export default function MediaFallbackPage() {
     queryKey: ['media-fallback', target?.type, target?.id],
     enabled: Boolean(target),
     staleTime: 60 * 60 * 1000,
-    queryFn: () => getJson<Payload>(`/api/media/${target!.type}/${target!.id}`),
+    // A rendering crawler gets the payload inlined by the Worker, so its render
+    // costs one invocation instead of two (lib/inline-payload.ts). Read in the
+    // query, after mount: the exported shell hydrates as the skeleton either way.
+    queryFn: () => {
+      const path = `/api/media/${target!.type}/${target!.id}`
+      return readInlinePayload<Payload>(path) ?? getJson<Payload>(path)
+    },
   })
 
   // What the Worker wrote into the head is gone by the time this runs —

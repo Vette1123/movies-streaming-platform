@@ -55,6 +55,7 @@ import { loadDirectory } from '@/lib/community/routes'
 import { smartQuery } from '@/lib/filter-query'
 import { heroBackingCss, heroPreloads } from '@/lib/hero-preload'
 import { isImdbId } from '@/lib/imdb-id'
+import { inlinesPayload, payloadScript } from '@/lib/inline-payload'
 import { jsonLdText, tailTitleJsonLd } from '@/lib/json-ld'
 import {
   handleLibraryHls,
@@ -437,6 +438,38 @@ async function loadSummary(type, id) {
     return await getMediaSummary(type, id)
   } catch (error) {
     return nullIfNotFound(error)
+  }
+}
+
+/**
+ * /api/media/<type>/<id>: the full detail payload. One cache entry, shared by
+ * the route and by the tail page that inlines it for a rendering crawler
+ * (lib/inline-payload.ts). The key is the path alone, so a query string
+ * appended to the route cannot make it miss: it is the most expensive answer
+ * the Worker serves.
+ */
+const mediaPayload = (request, ctx, origin, type, id) =>
+  cached(
+    request,
+    ctx,
+    async () => {
+      const data = await loadDetails(type, id)
+      if (!data) return json({ error: 'not found' }, { status: 404 })
+      return json(data)
+    },
+    `${origin}/api/media/${type}/${id}`
+  )
+
+/** The payload as an inline script, or '' to let the shell fetch it. */
+async function inlineMediaPayload(request, ctx, origin, type, id) {
+  try {
+    const response = await mediaPayload(request, ctx, origin, type, id)
+    if (!response.ok) return ''
+    return payloadScript(`/api/media/${type}/${id}`, await response.text())
+  } catch {
+    // An upstream failure costs the inline, never the page: the summary has
+    // already answered, and the shell can still fetch.
+    return ''
   }
 }
 
@@ -908,19 +941,7 @@ async function handleApi(pathname, url, request, ctx, env) {
   const media = pathname.match(/^\/api\/media\/(movie|tv)\/(\d+)$/)
   if (media) {
     const [, type, id] = media
-    return cached(
-      request,
-      ctx,
-      async () => {
-        const data = await loadDetails(type, id)
-        if (!data) return json({ error: 'not found' }, { status: 404 })
-        return json(data)
-      },
-      // No parameters, so the key is the path — which also drops any query
-      // string appended to it. This is the route it matters most on: it is the
-      // most expensive one the Worker serves.
-      apiKey(url, {})
-    )
+    return mediaPayload(request, ctx, url.origin, type, id)
   }
 
   // Powers the collection fallback shell.
@@ -1104,7 +1125,7 @@ async function notFoundAsset(env, url) {
 // top-level array in one script, which is what schema.org and Google's parser
 // both take — and one script is one HTMLRewriter append instead of N.
 const headBlock = (meta, ogType, jsonLd) =>
-  `${preloadLink(meta.preload)}${heroImageLinks(meta.heroArt)}${heroBackingStyle(meta.heroArt)}${metaTags(meta, ogType)}<script type="application/ld+json">${jsonLdText(jsonLd)}</script>`
+  `${preloadLink(meta.preload)}${heroImageLinks(meta.heroArt)}${heroBackingStyle(meta.heroArt)}${metaTags(meta, ogType)}<script type="application/ld+json">${jsonLdText(jsonLd)}</script>${meta.payload ?? ''}`
 
 /**
  * Start the shell's data request from the HTML, not from hydration.
@@ -1449,24 +1470,32 @@ async function handleDetailFallback(match, request, env, ctx, url) {
   //
   // Assembling the page from the pre-split shell afterwards is a handful of
   // string concatenations, so it is cheaper to redo than to store.
-  const details = await cachedJson(
-    request,
-    ctx,
-    // The SUMMARY, not the full detail payload. This path only writes meta
-    // tags; it used to pull `append_to_response=credits,similar,
-    // recommendations,videos` (98KB for a movie) and read six fields out of
-    // it. See services/media-summary.ts. The shell fetches the full payload
-    // from /api/media/:id once it boots, which is where that cost belongs.
-    () => loadSummary(type, id),
-    `${url.origin}/__summary/${type}/${id}`
-  )
+  const inline = inlinesPayload(request.headers.get('User-Agent'))
+  const [details, payload] = await Promise.all([
+    cachedJson(
+      request,
+      ctx,
+      // The SUMMARY, not the full detail payload. This path only writes meta
+      // tags; it used to pull `append_to_response=credits,similar,
+      // recommendations,videos` (98KB for a movie) and read six fields out of
+      // it. See services/media-summary.ts. The shell fetches the full payload
+      // from /api/media/:id once it boots, which is where that cost belongs —
+      // except for a crawler that renders, which gets it inlined: one
+      // invocation instead of two (lib/inline-payload.ts).
+      () => loadSummary(type, id),
+      `${url.origin}/__summary/${type}/${id}`
+    ),
+    inline ? inlineMediaPayload(request, ctx, url.origin, type, id) : '',
+  ])
 
   if (!details) return notFoundAsset(env, url)
 
   const meta = {
     ...buildMeta(type, id, details, siteUrlOf(url)),
-    // The path app/media-fallback fetches, byte for byte.
-    preload: `/api/media/${type}/${id}`,
+    // The path app/media-fallback fetches, byte for byte. None when the
+    // payload is inlined: the shell will not ask.
+    preload: payload ? null : `/api/media/${type}/${id}`,
+    payload,
     heroArt: details,
   }
   const { detail } = meta

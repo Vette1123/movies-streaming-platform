@@ -23,11 +23,11 @@ describe('tail page data preload', () => {
   })
 
   it.each([
-    ['media-fallback', 'preload: `/api/media/${type}/${id}`'],
+    ['media-fallback', 'preload: payload ? null : `/api/media/${type}/${id}`'],
     ['collection-fallback', 'preload: `/api/collection/${id}`'],
   ])('%s: the Worker preloads exactly what the shell fetches', (name, line) => {
     expect(worker).toContain(line)
-    const path = /preload: `([^`]+)`/.exec(line)![1]
+    const path = /preload: [^`]*`([^`]+)`/.exec(line)![1]
     expect(shell(name)).toContain(`\`${path}\``)
   })
 })
