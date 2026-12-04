@@ -56,9 +56,12 @@
   account-wide, projected from 3 hours, mailed through `ALERT_EMAIL` at 50% of either
   free limit, repeated every 6 hours while high, and once on recovery. `cf:health
   --quota` also grades log events now, as the GitHub backstop.
-- `CF_USAGE_TOKEN` is the `.env.local` token, because this token cannot mint a narrower
-  one (`/tokens/permission_groups` 403). ponytail: swap for a read-only token (Account
-  Analytics + Workers Observability read) from the dashboard.
+- The `.env.local` token cannot mint a narrower one (`/tokens/permission_groups` 403),
+  so `CF_USAGE_TOKEN` started as that broad token. Once the owner signed in as
+  Boogado66, the dashboard session created `reely-usage-watch` (Account Analytics Read
+  - Workers Observability Read, which is enough for the telemetry query) and PUT it
+    into the secret from the page, so the value never left the browser. The 10:00 UTC tick
+    read both counts with it (`wrangler tail`, which head sampling does not thin).
 
 ## What worked
 
