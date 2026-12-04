@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { siteConfig } from '@/config/site'
 import { proMailto, SUPPORT_EMAIL, supportMailto } from '@/config/support'
+import { isAppRoute } from '@/lib/app-route'
 import { COMPANION_APPS } from '@/lib/apps'
 import { cn } from '@/lib/utils'
 import { AppPromo } from '@/components/app-promo'
@@ -132,12 +133,18 @@ export function Footer() {
                     targets, not links inside a sentence, so WCAG 2.2's inline
                     exception does not cover them. The credits below ARE in a
                     sentence, which is why they keep the plain class. */}
-                <Link
-                  href={href}
-                  className={cn(linkClass, 'inline-block py-1')}
-                >
-                  {label}
-                </Link>
+                {isAppRoute(href) ? (
+                  <Link
+                    href={href}
+                    className={cn(linkClass, 'inline-block py-1')}
+                  >
+                    {label}
+                  </Link>
+                ) : (
+                  <a href={href} className={cn(linkClass, 'inline-block py-1')}>
+                    {label}
+                  </a>
+                )}
               </li>
             ))}
           </ul>

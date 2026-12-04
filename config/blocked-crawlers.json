@@ -10,10 +10,11 @@
     "AspiegelBot",
     "DataForSeoBot",
     "BLEXBot",
-    "PetalBot"
+    "PetalBot",
+    "Barkrowler"
   ],
 
-  "_aiTraining": "Crawlers that bulk-copy the web into datasets, or ignore robots.txt, and send nobody back. Since 2026-11-12 the crawlers behind the big assistants are NOT here: GPTBot, ClaudeBot and meta-externalagent are how ChatGPT, Claude and Meta AI come to know the site, and Google-Extended and Applebot-Extended are robots.txt switches for Gemini and Apple Intelligence that cost no crawl at all. ShapBot (Parallel Web Systems, a web-search API sold to other people's agents): 8,574 requests on 2026-11-24, and 13 of the day's 16 eyeball 503s, which were TMDB backing off under its tail-page crawl. Those and the AI search crawlers are config/ai-crawlers.json; tests/robots.test.ts fails if one lands back in here.",
+  "_aiTraining": "Crawlers that bulk-copy the web into datasets, or ignore robots.txt, and send nobody back. GPTBot stays out of this list (config/ai-crawlers.json). ClaudeBot and meta-externalagent were wanted from 2026-11-12 and are refused again since 2026-12-04: on that morning, with the account at 90% of its daily Workers Logs allowance, meta-externalagent and ClaudeBot together took ~10,000 Worker invocations in under 9 hours, meta-externalagent also fetched /movies/null-style junk lifted from page JS, and neither sends visitors. Their search siblings, meta-webindexer and Claude-SearchBot, stay allowed, so Meta AI and Claude can still cite the site. ExaSearchBot (Exa, a search API sold to other people's agents) is refused for ShapBot's reason. Barkrowler (Babbar) is an SEO-tool crawler like the seoTools list. Google-Extended and Applebot-Extended are not here either: they are Google-Extended and Applebot-Extended are robots.txt switches for Gemini and Apple Intelligence that cost no crawl at all. ShapBot (Parallel Web Systems, a web-search API sold to other people's agents): 8,574 requests on 2026-11-24, and 13 of the day's 16 eyeball 503s, which were TMDB backing off under its tail-page crawl. Those and the AI search crawlers are config/ai-crawlers.json; tests/robots.test.ts fails if one lands back in here.",
   "aiTraining": [
     "anthropic-ai",
     "CCBot",
@@ -23,7 +24,10 @@
     "cohere-ai",
     "Diffbot",
     "omgili",
-    "ShapBot"
+    "ShapBot",
+    "ClaudeBot",
+    "meta-externalagent",
+    "ExaSearchBot"
   ],
 
   "_noReferral": "Search crawlers that are real search crawlers and still cost more than they return. Every entry here is a measured decision, not a category judgement, and each is reversible the day it sends traffic. Amzn-SearchBot: 8,033 requests/day on 2026-08-31, the single largest consumer of the invocation budget, feeding Alexa and Amazon search, no measurable referral, and Amazon documents that its crawlers ignore Crawl-delay. YandexBot: 304 requests per 40 minutes on 2026-09-01 (~11,000/day, 11% of the whole free-plan cap) against an English-language catalogue, and Yandex dropped Crawl-delay support in 2018 so there is no rate setting to reach for. Baiduspider: same shape, same language mismatch.",

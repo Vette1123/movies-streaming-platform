@@ -11,6 +11,6 @@
     "MistralAI-User",
     "meta-webindexer"
   ],
-  "_knowledge": "The crawlers behind what an assistant knows without searching. Google-Extended and Applebot-Extended are not here because they are robots.txt switches, not crawlers: Googlebot and Applebot do the fetching, and those are already allowed.",
-  "knowledge": ["GPTBot", "ClaudeBot", "meta-externalagent"]
+  "_knowledge": "The crawlers behind what an assistant knows without searching. Google-Extended and Applebot-Extended are not here because they are robots.txt switches, not crawlers: Googlebot and Applebot do the fetching, and those are already allowed. ClaudeBot and meta-externalagent were here from 2026-11-12 to 2026-12-04 and moved to config/blocked-crawlers.json (aiTraining) when they took ~10,000 Worker invocations in one morning; meta-webindexer and Claude-SearchBot, in `search`, are how Meta AI and Claude cite the site.",
+  "knowledge": ["GPTBot"]
 }

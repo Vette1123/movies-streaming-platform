@@ -18,6 +18,9 @@
 //
 // A 5xx is always a fire: the WAF answers before the origin, so a 5xx means
 // the site itself failed.
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /**
  * The extensions the WAF refuses, whoever asks. Mirrors the rules in
@@ -41,13 +44,39 @@ const WAF_PROBE_EXTENSIONS = [
  */
 const WAF_DEAD_IMAGE_EXTENSIONS = ['.jpg', '.jpeg']
 
+/**
+ * The /api/ prefixes a verified crawler may still call: the fallback shells'
+ * data (config/crawler-api-allow.json, which robots.ts allows too) and the
+ * machine-called routes cf-waf-setup.mjs exempts (NOT_MACHINE_PATH). Every
+ * other /api/ path is a 403 to a verified crawler, by design (2026-12-04).
+ */
+const CRAWLER_API_OPEN = [
+  ...JSON.parse(
+    fs.readFileSync(
+      path.join(
+        path.dirname(fileURLToPath(import.meta.url)),
+        '../../config/crawler-api-allow.json'
+      ),
+      'utf8'
+    )
+  ),
+  '/api/calendar/',
+  '/api/og/',
+  '/api/library/ingest',
+]
+
+const isCrawlerOffLimitsApi = (lower) =>
+  lower.startsWith('/api/') &&
+  !CRAWLER_API_OPEN.some((prefix) => lower.startsWith(prefix))
+
 /** True for a path the WAF refuses on purpose. */
-export const isWafRefusedPath = (path) => {
-  if (!path) return false
-  const lower = path.toLowerCase()
+export const isWafRefusedPath = (requestPath) => {
+  if (!requestPath) return false
+  const lower = requestPath.toLowerCase()
   return (
     WAF_PROBE_EXTENSIONS.some((extension) => lower.endsWith(extension)) ||
-    WAF_DEAD_IMAGE_EXTENSIONS.some((extension) => lower.endsWith(extension))
+    WAF_DEAD_IMAGE_EXTENSIONS.some((extension) => lower.endsWith(extension)) ||
+    isCrawlerOffLimitsApi(lower)
   )
 }
 

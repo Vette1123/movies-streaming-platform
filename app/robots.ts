@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 
 import aiCrawlers from '@/config/ai-crawlers.json'
 import blockedCrawlers from '@/config/blocked-crawlers.json'
+import crawlerApiAllow from '@/config/crawler-api-allow.json'
 import { siteConfig } from '@/config/site'
 
 const baseUrl = siteConfig.websiteURL
@@ -46,10 +47,9 @@ const CRAWL_ALLOW = [
   // canonical tag", user-declared canonical https://www.reely.space/. Each is
   // longer than `/api/`, so each wins the conflict on its own; everything else
   // under /api/ stays blocked. One cached Worker invocation per render.
-  '/api/media/',
-  '/api/collection/',
-  '/api/list/',
-  '/api/profile/',
+  // scripts/cf-waf-setup.mjs reads the same file: a verified bot outside it
+  // gets a 403 on /api/ instead of a Worker invocation.
+  ...crawlerApiAllow,
 ]
 
 // One list rather than the same nine lines copied into each rule block.
@@ -109,7 +109,8 @@ export default function robots(): MetadataRoute.Robots {
         disallow: CRAWL_DISALLOW,
         crawlDelay: 10,
       },
-      // The AI knowledge crawlers (GPTBot, ClaudeBot, meta-externalagent) are
+      // The AI knowledge crawler (GPTBot; ClaudeBot and meta-externalagent are
+      // refused since 2026-12-04, see config/blocked-crawlers.json) is
       // wanted for the pages and not for the JSON. On 2026-11-19 GPTBot alone
       // took ~7,800 Worker invocations, 4,400 of them /api/media/ payloads it
       // gets no citation from: the tail page's HTML already carries the title,
