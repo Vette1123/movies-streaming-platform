@@ -10,8 +10,9 @@
  * as a whole, and mails at ALARM of either budget. Same channel and same D1
  * row table as the relay watchdog (lib/relay-watch.ts).
  *
- * Reads with the CF_USAGE_TOKEN Worker secret (GraphQL Account Analytics +
- * Workers Observability read). Without it the watch skips: it never guesses.
+ * Reads with the CF_USAGE_TOKEN Worker secret: the `reely-usage-watch` user
+ * token, Account Analytics Read + Workers Observability Read on this account
+ * and nothing else. Without it the watch skips: it never guesses.
  */
 import { readOpsRow, writeOpsRow } from './ops-health'
 import { ALERT_FROM, type MailBinding } from './relay-watch'
