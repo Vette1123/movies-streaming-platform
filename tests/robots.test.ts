@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import aiCrawlers from '@/config/ai-crawlers.json'
 import blockedCrawlers from '@/config/blocked-crawlers.json'
+import crawlerNoApi from '@/config/crawler-no-api.json'
 import robots from '@/app/robots'
 
 /**
@@ -141,4 +142,17 @@ describe('refused crawlers', () => {
       expect(blocked).toContain(userAgent)
     }
   )
+})
+
+// 2026-12-04: Claude-SearchBot called ~4,000 distinct /api/media/ ids a day and
+// fetched no page. Pages stay open to it; /api/ does not, shell data included.
+describe('crawlers refused on /api/', () => {
+  it.each(crawlerNoApi.userAgents)('%s: pages yes, /api/media no', (ua) => {
+    expect(allowedFor(ua, '/movies/16619')).toBe(true)
+    expect(allowedFor(ua, '/api/media/movie/16619')).toBe(false)
+  })
+
+  it('Googlebot keeps the shell data', () => {
+    expect(allowedFor('Googlebot', '/api/media/movie/16619')).toBe(true)
+  })
 })

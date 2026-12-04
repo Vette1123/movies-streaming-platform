@@ -3,6 +3,7 @@ import type { MetadataRoute } from 'next'
 import aiCrawlers from '@/config/ai-crawlers.json'
 import blockedCrawlers from '@/config/blocked-crawlers.json'
 import crawlerApiAllow from '@/config/crawler-api-allow.json'
+import crawlerNoApi from '@/config/crawler-no-api.json'
 import { siteConfig } from '@/config/site'
 
 const baseUrl = siteConfig.websiteURL
@@ -106,6 +107,15 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: ['Bingbot', 'DuckDuckBot'],
         allow: CRAWL_ALLOW,
+        disallow: CRAWL_DISALLOW,
+        crawlDelay: 10,
+      },
+      // Welcome on pages, refused on /api/: Claude-SearchBot called ~4,000
+      // distinct /api/media/ ids a day and fetched no page. Same shape as the
+      // knowledge group below. config/crawler-no-api.json; the WAF enforces it.
+      {
+        userAgent: crawlerNoApi.userAgents,
+        allow: CRAWL_ALLOW.filter((p) => !p.startsWith('/api/')),
         disallow: CRAWL_DISALLOW,
         crawlDelay: 10,
       },

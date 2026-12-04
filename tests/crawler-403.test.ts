@@ -122,3 +122,45 @@ describe('isCrawlerFire', () => {
     ).toBe(false)
   })
 })
+
+// 2026-12-04: Claude-SearchBot took 3,864 /api/media/ invocations in 24h, every
+// id distinct, and fetched no page. config/crawler-no-api.json refuses it on
+// every /api/ path (shell data included); that 403 is the site working.
+describe('crawlers refused on /api/', () => {
+  const CLAUDE_SEARCH =
+    'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-SearchBot/1.0; +searchbot@anthropic.com)'
+
+  it('is not a fire when the named crawler is refused on /api/media', () => {
+    expect(
+      isCrawlerFire({
+        userAgent: CLAUDE_SEARCH,
+        path: '/api/media/movie/550',
+        status: 403,
+      })
+    ).toBe(false)
+  })
+
+  it('still a fire on a page, and for Googlebot on the same API path', () => {
+    expect(
+      isCrawlerFire({
+        userAgent: CLAUDE_SEARCH,
+        path: '/movies/550',
+        status: 403,
+      })
+    ).toBe(true)
+    expect(
+      isCrawlerFire({
+        userAgent: GOOGLEBOT,
+        path: '/api/media/movie/550',
+        status: 403,
+      })
+    ).toBe(true)
+  })
+
+  it('the WAF rule names the same list as robots.txt', async () => {
+    const { readFileSync } = await import('node:fs')
+    const waf = readFileSync('scripts/cf-waf-setup.mjs', 'utf8')
+    expect(waf).toContain('CRAWLER_NO_API_EXPR')
+    expect(waf).toMatch(/or \(\$\{CRAWLER_NO_API_EXPR\}\)/)
+  })
+})
