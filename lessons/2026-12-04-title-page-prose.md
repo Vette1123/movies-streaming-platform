@@ -13,6 +13,16 @@
   no new file or route. Titles and JSON-LD untouched.
 - Rendered by `DetailsExtraInfoLayout` (shared by both content components) in server HTML.
   Verified in dev: /movies/550 and /tv-shows/1399 carry the prose in the first response.
+- Production, same day: /movies/550 (prerendered, `cf-cache-status: HIT`) has it in the HTML.
+  Tail id /movies/48311 (Worker fallback) renders it in the browser from sparse data ("4.8 out
+  of 10 ... across 92 votes, which makes it poorly received") but NOT in the server HTML: the
+  Worker builds its crawler block from the cheap summary, which leaves out credits on purpose.
+  Left that way: Googlebot renders and gets the payload inlined, and the no-JS block already
+  carries intro, overview, facts and related links. Adding credits to the summary would bring
+  back the 98KB append the summary exists to avoid.
+- Scripted `fetch()` of tail ids from a page answers 403 (scraper rule, not the 120/10s rate
+  limit) and earned the browser a managed challenge that cleared itself. Check tail pages by
+  navigating, one at a time.
 
 ## Mistakes
 
