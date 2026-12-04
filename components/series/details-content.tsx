@@ -5,6 +5,7 @@ import { MediaType } from '@/types/media'
 import { SeriesDetails } from '@/types/series-details'
 import { RatingTile } from '@/lib/ratings'
 import { recommendedHeading, similarHeading } from '@/lib/seo-title'
+import { seriesProse } from '@/lib/title-prose'
 import { cn } from '@/lib/utils'
 import { List } from '@/components/list'
 import { SliderHorizontalListLoader } from '@/components/loaders/slider-horizontal-list-loader'
@@ -82,7 +83,16 @@ export const SeriesDetailsContent = ({
           <DetailsPoster path={series.poster_path} alt={series.name} />
           <section className="flex min-w-0 flex-1 flex-col gap-4">
             <RatingsStrip tiles={ratings ?? []} />
-            <SeriesDetailsExtraInfo series={series} director={director} />
+            <SeriesDetailsExtraInfo
+              series={series}
+              director={director}
+              prose={seriesProse(
+                series,
+                seriesCredits,
+                recommendedSeries,
+                similarSeries
+              )}
+            />
             <DetailsCredits
               movieCredits={seriesCredits}
               movieCrew={seriesCrew}

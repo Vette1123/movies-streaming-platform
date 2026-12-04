@@ -5,6 +5,7 @@ import { MovieDetails } from '@/types/movie-details'
 import { Movie } from '@/types/movie-result'
 import { RatingTile } from '@/lib/ratings'
 import { recommendedHeading, similarHeading } from '@/lib/seo-title'
+import { movieProse } from '@/lib/title-prose'
 import { cn } from '@/lib/utils'
 import { Breadcrumb } from '@/components/ui/breadcrumb'
 import { List } from '@/components/list'
@@ -60,7 +61,16 @@ export const MoviesDetailsContent = ({
           <DetailsPoster path={movie.poster_path} alt={movie.title} />
           <section className="flex min-w-0 flex-1 flex-col gap-4">
             <RatingsStrip tiles={ratings ?? []} />
-            <DetailsExtraInfo movie={movie} director={director} />
+            <DetailsExtraInfo
+              movie={movie}
+              director={director}
+              prose={movieProse(
+                movie,
+                movieCredits,
+                recommendedMovies,
+                similarMovies
+              )}
+            />
             <DetailsCredits
               movieCredits={movieCredits}
               movieCrew={movieCrew}

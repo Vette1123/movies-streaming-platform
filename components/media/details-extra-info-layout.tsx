@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { MovieGenre } from '@/types/movie-genre'
 import { personSearchHref } from '@/lib/constants'
 import { aboutHeading } from '@/lib/seo-title'
+import type { TitleProse } from '@/lib/title-prose'
 import { cn } from '@/lib/utils'
 import { Icons } from '@/components/icons'
 import { filledInfoRows } from '@/components/media/extra-info'
@@ -24,6 +25,8 @@ interface DetailsExtraInfoLayoutProps {
   genres?: MovieGenre[]
   mediaType: 'movie' | 'tv'
   extraInfo: ExtraInfoRow[]
+  /** Server-written sentences about the title (lib/title-prose.ts). */
+  prose?: TitleProse
 }
 
 // Shared body for the movie and series "extra info" detail panels — the two were
@@ -39,6 +42,7 @@ export const DetailsExtraInfoLayout = ({
   genres,
   mediaType,
   extraInfo,
+  prose,
 }: DetailsExtraInfoLayoutProps) => {
   return (
     <section aria-labelledby="details-about">
@@ -51,6 +55,31 @@ export const DetailsExtraInfoLayout = ({
       <p className="max-w-[68ch] text-sm leading-relaxed text-foreground/90 sm:text-base lg:text-lg">
         {overview?.trim() || 'No synopsis yet.'}
       </p>
+      {prose && prose.paragraphs.length > 0 && (
+        <div className="mt-4 max-w-[68ch] space-y-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+          {prose.paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+          {prose.related.length > 0 && (
+            <p>
+              {prose.relatedLead}{' '}
+              {prose.related.map((link, index) => (
+                <React.Fragment key={link.href}>
+                  {index > 0 &&
+                    (index === prose.related.length - 1 ? ' or ' : ', ')}
+                  <Link
+                    href={link.href}
+                    className="font-medium text-foreground underline underline-offset-4 transition-colors hover:text-cyan-200"
+                  >
+                    {link.text}
+                  </Link>
+                </React.Fragment>
+              ))}
+              .
+            </p>
+          )}
+        </div>
+      )}
       <GenreChips genres={genres} mediaType={mediaType} className="mt-5" />
       {/* A definition list: these are labelled facts, and a screen reader
           announces them as pairs. Label column sized to its longest label
