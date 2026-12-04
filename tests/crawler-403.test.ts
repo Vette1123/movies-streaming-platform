@@ -36,6 +36,19 @@ describe('isWafRefusedPath', () => {
     expect(isWafRefusedPath('/config/settings.ini')).toBe(false)
     expect(isWafRefusedPath('/movies/550')).toBe(false)
   })
+
+  // 2026-12-04: meta-webindexer ran the client's /api/ calls while rendering,
+  // against robots.txt. The WAF now refuses a verified crawler on any /api/
+  // path outside the fallback-shell data and the machine-called prefixes.
+  it('knows the /api/ paths a crawler is refused', () => {
+    expect(isWafRefusedPath('/api/stream/health')).toBe(true)
+    expect(isWafRefusedPath('/api/season-details?id=1')).toBe(true)
+    expect(isWafRefusedPath('/api/media/movie/550')).toBe(false)
+    expect(isWafRefusedPath('/api/profile/someone')).toBe(false)
+    expect(isWafRefusedPath('/api/og/mosaic')).toBe(false)
+    expect(isWafRefusedPath('/api/calendar/abc.ics')).toBe(false)
+    expect(isWafRefusedPath('/api/library/ingest')).toBe(false)
+  })
 })
 
 describe('isSpoofedCrawlerUserAgent', () => {

@@ -96,9 +96,10 @@ describe('AI crawlers', () => {
 
   // 2026-11-20: Meta AI search fetches pages as meta-webindexer, not
   // meta-externalagent, and took a 403 on every Worker-rendered detail page.
-  it('lets Meta AI search index the site, not only learn from it', () => {
+  // 2026-12-04: the training crawlers were refused again; the search ones stay.
+  it('lets Meta AI and Claude search cite the site', () => {
     expect(wanted).toEqual(
-      expect.arrayContaining(['meta-webindexer', 'meta-externalagent'])
+      expect.arrayContaining(['meta-webindexer', 'Claude-SearchBot'])
     )
   })
 
@@ -124,4 +125,20 @@ describe('refused crawlers', () => {
     expect(allowedFor('ShapBot', '/movies/16619')).toBe(false)
     expect(blockedCrawlers.aiTraining).toContain('ShapBot')
   })
+
+  // 2026-12-04: Cloudflare mailed "Observability usage at 90% of the daily
+  // limit". After Googlebot, the morning's largest callers were
+  // meta-externalagent (7,230), ClaudeBot (~3,250), Barkrowler (986) and
+  // ExaSearchBot (189), none of which sends a visitor.
+  it.each(['meta-externalagent', 'ClaudeBot', 'Barkrowler', 'ExaSearchBot'])(
+    'refuses %s in robots.txt and on the WAF block list',
+    (userAgent) => {
+      expect(allowedFor(userAgent, '/movies/16619')).toBe(false)
+      const blocked = [
+        ...blockedCrawlers.seoTools,
+        ...blockedCrawlers.aiTraining,
+      ]
+      expect(blocked).toContain(userAgent)
+    }
+  )
 })

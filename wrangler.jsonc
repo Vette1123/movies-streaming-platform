@@ -33,8 +33,15 @@
     // a crawler receives. See handleListsDirectory.
     "run_worker_first": ["/api/*", "/lists"],
   },
+  // Half the invocations are logged. Workers Logs bills and caps EVENTS, one
+  // per invocation here, and the account's daily allowance is 200,000. On
+  // 2026-12-03 Googlebot pushed the Worker to 118,369 invocations and
+  // Cloudflare mailed "Observability usage at 90% of the daily limit". At 0.5
+  // even the 100,000/day request cap can only log 50,000. CPU percentiles
+  // (scripts/cf-cpu.mjs) are unbiased by sampling; raw log COUNTS are halved.
   "observability": {
     "enabled": true,
+    "head_sampling_rate": 0.5,
   },
   // `wrangler dev` otherwise takes its Host from the first route above, so a
   // local request arrives at the Worker as http://reely.space/… — and the OAuth

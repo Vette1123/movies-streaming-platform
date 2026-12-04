@@ -294,24 +294,6 @@ const BLOCKED_CRAWLER_UAS = [
   ...blockedCrawlers.noReferral,
 ]
 
-// One rule, two refusals, because the free plan allows FIVE custom rules in the
-// http_request_firewall_custom phase and no more. A sixth is not "ignored": the
-// PUT is rejected whole with `50001: exceeded the maximum number of rules in the
-// phase: 6 out of 5`, so the ruleset stays exactly as it was and every other
-// change in the same run — a challenge escalated to a block, a new token — never
-// lands either. This shipped as a sixth rule on 2026-09-01 and cost half a day
-// of Yandex and Amzn-SearchBot crawling that the code said was blocked.
-//
-// The two halves belong together anyway: both are `block`, and both have to sit
-// AHEAD of ALLOW_RULE, which skips the whole `waf` product for `cf.client.bot` —
-// Cloudflare verifies Googlebot-Image (the dead-image half) and Amazon's and
-// Yandex's crawlers (this half) alike.
-const BLOCK_RULE_FIRST = {
-  description: `${TAG} block dead extensions and crawlers robots.txt disallows`,
-  expression: `(${DEAD_EXTENSION_EXPR}) or (${orExpr(BLOCKED_CRAWLER_UAS)})`,
-  action: 'block',
-}
-
 /**
  * Our own CI, reading our own site. The deploy's IndexNow diff fetches ~1,000
  * live pages from GitHub Actions, which is Azure — AS8075, refused by the
@@ -414,6 +396,44 @@ const NOT_MACHINE_PATH =
   `not starts_with(http.request.uri.path, "${CALENDAR_PREFIX}")` +
   ` and not starts_with(http.request.uri.path, "${OG_CARD_PREFIX}")` +
   ` and not starts_with(http.request.uri.path, "${LIBRARY_INGEST_PREFIX}")`
+
+// The third refusal: a verified crawler on an /api/ path robots.txt refuses it.
+// meta-webindexer renders detail pages with JS and runs the client's own calls
+// — /api/stream/health and /api/season-details, ~5,000 Worker invocations on
+// 2026-12-03/04 — though robots.txt disallows /api/. Googlebot and bingbot obey
+// that line, so this never reaches them; the fallback shells' data
+// (config/crawler-api-allow.json, the same file robots.ts allows) and the
+// machine-called prefixes stay open. scripts/lib/crawler-403.mjs mirrors this,
+// so cf-health does not grade the refusal as an outage.
+const crawlerApiAllow = JSON.parse(
+  fs.readFileSync(path.join(root, 'config/crawler-api-allow.json'), 'utf8')
+)
+const CRAWLER_OFF_API_EXPR =
+  'cf.client.bot and starts_with(http.request.uri.path, "/api/")' +
+  crawlerApiAllow
+    .map((prefix) => ` and not starts_with(http.request.uri.path, "${prefix}")`)
+    .join('') +
+  ` and ${NOT_MACHINE_PATH}`
+
+// One rule, three refusals, because the free plan allows FIVE custom rules in the
+// http_request_firewall_custom phase and no more. A sixth is not "ignored": the
+// PUT is rejected whole with `50001: exceeded the maximum number of rules in the
+// phase: 6 out of 5`, so the ruleset stays exactly as it was and every other
+// change in the same run — a challenge escalated to a block, a new token — never
+// lands either. This shipped as a sixth rule on 2026-09-01 and cost half a day
+// of Yandex and Amzn-SearchBot crawling that the code said was blocked.
+//
+// The two halves belong together anyway: both are `block`, and both have to sit
+// AHEAD of ALLOW_RULE, which skips the whole `waf` product for `cf.client.bot` —
+// Cloudflare verifies Googlebot-Image (the dead-image half) and Amazon's and
+// Yandex's crawlers (this half) alike.
+const BLOCK_RULE_FIRST = {
+  description: `${TAG} block dead extensions and crawlers robots.txt disallows`,
+  expression:
+    `(${DEAD_EXTENSION_EXPR}) or (${orExpr(BLOCKED_CRAWLER_UAS)})` +
+    ` or (${CRAWLER_OFF_API_EXPR})`,
+  action: 'block',
+}
 
 /**
  * Machine-called custom domains in this zone, exempt from the site's WAF.
