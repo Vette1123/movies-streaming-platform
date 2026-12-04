@@ -143,6 +143,60 @@ async function checkQuota() {
     rows.map((r) => `${r.dimensions.scriptName} ${r.sum.requests}`).join(', ') +
       ' — run `pnpm cf:cpu 3` for the route, then check the WAF (scripts/cf-waf-setup.mjs)'
   )
+  await checkLogEvents()
+}
+
+/**
+ * Workers Logs events, account-wide: every Worker's logs count against one
+ * daily allowance, separate from the request cap. On 2026-12-03 Cloudflare
+ * mailed "Observability usage at 90% of the daily limit" after 118,694 events,
+ * and nothing here had looked. Same projection and same 50% alarm as the
+ * invocations line above, so the quota issue opens hours before that email.
+ * wrangler.jsonc samples the site Worker at 0.5; this catches anything else —
+ * an unsampled Worker, or a code path that logs many lines per request.
+ */
+const LOG_EVENTS_PER_DAY = 200_000
+
+async function checkLogEvents() {
+  const res = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/workers/observability/telemetry/query`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        queryId: 'cf-health-log-events',
+        timeframe: { from: Date.parse(SINCE), to: Date.parse(UNTIL) },
+        view: 'calculations',
+        parameters: {
+          calculations: [{ operator: 'count' }],
+          groupBys: [{ type: 'string', value: '$metadata.service' }],
+          limit: 50,
+        },
+      }),
+    }
+  )
+  const body = await res.json().catch(() => null)
+  const aggregates = body?.result?.calculations?.[0]?.aggregates
+  if (!res.ok || !aggregates) {
+    // A token without Workers Observability read must not pass silently:
+    // the whole point of this line is that nobody was watching.
+    grade(
+      false,
+      `Account log events: query failed (${res.status})`,
+      JSON.stringify(body?.errors ?? body).slice(0, 200)
+    )
+    return
+  }
+  const perDay = (sum(aggregates, (a) => a.value) / HOURS) * 24
+  grade(
+    perDay < LOG_EVENTS_PER_DAY * QUOTA_ALARM,
+    `Account log events: ${Math.round(perDay).toLocaleString()}/day projected from ${HOURS}h (${pct(perDay, LOG_EVENTS_PER_DAY).toFixed(0)}% of the Workers Logs allowance, alarm at ${QUOTA_ALARM * 100}%)`,
+    aggregates.map((a) => `${a.groups?.[0]?.value} ${a.value}`).join(', ') +
+      ' — sample the loud Worker (observability.head_sampling_rate) and find who calls it'
+  )
 }
 
 /** Worker CPU, invocation count and kills — the free-plan budget. */

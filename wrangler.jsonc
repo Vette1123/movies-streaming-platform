@@ -127,5 +127,8 @@
     // the client bundle. Unset either one and tier 0 is invisible here,
     // exactly as it is in the player.
     "LIBRARY_HOST": "https://reely-library.boogado66.workers.dev",
+    // lib/usage-watch.ts reads this account's usage (CF_USAGE_TOKEN secret).
+    // Same id as `account_id` above, which is already public in this file.
+    "CF_ACCOUNT_ID": "90d6fc64545d1c449331032979dcbfb5",
   },
 }

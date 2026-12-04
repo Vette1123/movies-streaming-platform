@@ -31,6 +31,8 @@
 
 import { RELAY_2_URL, RELAY_URL } from '@/scripts/lib/relay-selftest.mjs'
 
+import { readOpsRow, writeOpsRow } from './ops-health'
+
 /**
  * Which homes answered. Two booleans make four states, and the two mixed ones
  * are not equal. The primary is relay 1 (relay.reely.space, Netlify): the
@@ -259,24 +261,13 @@ export interface RelayWatchEnv {
 
 /** The stored state, or null when there is none (or it is unreadable). */
 async function readState(db: D1Database): Promise<WatchState | null> {
-  const row = await db
-    .prepare('SELECT state, since, notified_at FROM ops_health WHERE name = ?')
-    .bind(WATCH_NAME)
-    .first<{ state: string; since: number; notified_at: number }>()
+  const row = await readOpsRow(db, WATCH_NAME)
   if (!row || !isChainState(row.state)) return null
-  return { state: row.state, since: row.since, notifiedAt: row.notified_at }
+  return { state: row.state, since: row.since, notifiedAt: row.notifiedAt }
 }
 
-async function writeState(db: D1Database, next: WatchState): Promise<void> {
-  await db
-    .prepare(
-      'INSERT INTO ops_health (name, state, since, notified_at) VALUES (?, ?, ?, ?) ' +
-        'ON CONFLICT(name) DO UPDATE SET state = excluded.state, ' +
-        'since = excluded.since, notified_at = excluded.notified_at'
-    )
-    .bind(WATCH_NAME, next.state, next.since, next.notifiedAt)
-    .run()
-}
+const writeState = (db: D1Database, next: WatchState) =>
+  writeOpsRow(db, WATCH_NAME, next)
 
 export interface WatchResult {
   state: ChainState

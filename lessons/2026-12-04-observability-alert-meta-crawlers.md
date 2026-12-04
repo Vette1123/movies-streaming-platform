@@ -48,6 +48,18 @@
 - This reverses part of the 2026-11-12 "AI knowledge crawlers wanted" decision. It is one
   line to undo in each JSON file if either crawler ever sends visitors.
 
+- **The alarm we had never fired.** `quota-watch.yml` is "hourly" (cron `37 * * * *`),
+  but GitHub ran it about once a day (1 Dec 16:34, 2 Dec 14:05, 3 Dec 16:49), and the
+  one run on 3 Dec fell outside the spike. No `quota` issue was ever opened. A GitHub
+  schedule is a hint, not a clock. The alarm now runs from the Worker's own 5-minute
+  cron (`lib/usage-watch.ts`, the :00 and :30 ticks): invocations and Workers Logs events
+  account-wide, projected from 3 hours, mailed through `ALERT_EMAIL` at 50% of either
+  free limit, repeated every 6 hours while high, and once on recovery. `cf:health
+  --quota` also grades log events now, as the GitHub backstop.
+- `CF_USAGE_TOKEN` is the `.env.local` token, because this token cannot mint a narrower
+  one (`/tokens/permission_groups` 403). ponytail: swap for a read-only token (Account
+  Analytics + Workers Observability read) from the dashboard.
+
 ## What worked
 
 - Workers Logs `calculations` grouped by `$workers.event.request.headers.user-agent`,
@@ -59,5 +71,7 @@
 - A Workers Logs alert is an invocation count. Read invocations per day before blaming
   today's traffic.
 - Log sampling is the guarantee; blocking crawlers is the saving. Ship both.
+- A budget alarm runs on a Cloudflare cron, never only on a GitHub schedule. Check an
+  alarm's run history before trusting that it watches.
 - A crawler that ignores the `/api/` Disallow gets a WAF 403, and `crawler-403.mjs` learns
   the path in the same change.

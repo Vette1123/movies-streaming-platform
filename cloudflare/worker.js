@@ -2101,6 +2101,21 @@ const worker = {
           .then((result) => console.log('relay-watch', JSON.stringify(result)))
           .catch((error) => console.error('relay-watch failed', String(error)))
       )
+      // The free-plan budget alarm (lib/usage-watch.ts), on the :00 and :30
+      // ticks. A Cloudflare cron fires on time; GitHub's "hourly" schedule ran
+      // about once a day and missed the 2026-12-03 spike.
+      const { isUsageTick, runUsageWatch } = await import('@/lib/usage-watch')
+      if (isUsageTick(event.scheduledTime)) {
+        ctx.waitUntil(
+          runUsageWatch(env)
+            .then((result) =>
+              console.log('usage-watch', JSON.stringify(result))
+            )
+            .catch((error) =>
+              console.error('usage-watch failed', String(error))
+            )
+        )
+      }
       return
     }
     const { runSweep } = await import('@/lib/push/sweep')
