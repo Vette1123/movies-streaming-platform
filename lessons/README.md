@@ -259,3 +259,4 @@ with the work, not after.
 | 2026-12-02 | [Dependency refresh](2026-12-02-deps-refresh.md) | Overrides hide pinned packages from update --latest; oxlint 1.96 bans `void x`, use the _ prefix |
 | 2026-12-02 | [Tail pages refreshed to a black screen](2026-12-02-tail-page-black-refresh.md) | The tail shell mounts its hero <img> after hydration, so the backdrop downloaded 2-4s late; the Worker now preloads it with the same srcset the hero offers, from one shared module. |
 | 2026-12-03 | [Googlebot paid twice per tail page](2026-12-03-googlebot-paid-twice.md) | Rendering crawlers get the /api/media payload inlined (one invocation, not two; ~41k/day off a 120%-of-cap day); the fast path raced Next's metadata, so the served head now re-applies when stale. |
+| 2026-12-04 | [Sweep, 4 Dec](2026-12-04-sweep.md) | Impressions fell 1248 → ~190/week with position improving: ranking breadth after the core update, not titles; bare "reely" queries belong to other products. |
