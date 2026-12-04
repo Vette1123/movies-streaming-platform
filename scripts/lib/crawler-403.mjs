@@ -65,6 +65,21 @@ const CRAWLER_API_OPEN = [
   '/api/library/ingest',
 ]
 
+const NO_API_UAS = JSON.parse(
+  fs.readFileSync(
+    path.join(
+      path.dirname(fileURLToPath(import.meta.url)),
+      '../../config/crawler-no-api.json'
+    ),
+    'utf8'
+  )
+).userAgents.map((token) => token.toLowerCase())
+
+/** A crawler refused on every /api/ path (config/crawler-no-api.json). */
+export const isNoApiCrawlerRefusal = (userAgent, requestPath) =>
+  (requestPath ?? '').toLowerCase().startsWith('/api/') &&
+  NO_API_UAS.some((token) => (userAgent ?? '').toLowerCase().includes(token))
+
 const isCrawlerOffLimitsApi = (lower) =>
   lower.startsWith('/api/') &&
   !CRAWLER_API_OPEN.some((prefix) => lower.startsWith(prefix))
@@ -107,6 +122,7 @@ export const isCrawlerFire = ({ userAgent, path, status }) => {
   if (typeof status === 'number' && status >= 500) return true
   if (status !== 403) return false
   if (isWafRefusedPath(path)) return false
+  if (isNoApiCrawlerRefusal(userAgent, path)) return false
   if (isSpoofedCrawlerUserAgent(userAgent)) return false
   return true
 }

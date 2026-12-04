@@ -1,0 +1,4 @@
+{
+  "_comment": "Search crawlers that are welcome on pages and refused on /api/ outright, even the shell-data prefixes in crawler-api-allow.json. One list, three readers: app/robots.ts gives them a group without the /api/ allow, scripts/cf-waf-setup.mjs 403s them on /api/ (robots.txt is a request), scripts/lib/crawler-403.mjs stops cf-health grading that 403 as an outage. Claude-SearchBot, 2026-12-04: 3,864 /api/media/ + 171 /api/collection/ invocations in 24h, every id distinct (cache hit rate zero), and not one page fetch. It reads JSON nobody can cite; the tail page's own HTML already carries the title, h1 and JSON-LD. Substring match on the user-agent. Googlebot, Bingbot and the rendering AI crawlers that fetch pages are NOT here.",
+  "userAgents": ["Claude-SearchBot"]
+}

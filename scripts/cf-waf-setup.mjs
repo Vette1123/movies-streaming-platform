@@ -408,6 +408,9 @@ const NOT_MACHINE_PATH =
 const crawlerApiAllow = JSON.parse(
   fs.readFileSync(path.join(root, 'config/crawler-api-allow.json'), 'utf8')
 )
+const crawlerNoApi = JSON.parse(
+  fs.readFileSync(path.join(root, 'config/crawler-no-api.json'), 'utf8')
+)
 const CRAWLER_OFF_API_EXPR =
   'cf.client.bot and starts_with(http.request.uri.path, "/api/")' +
   crawlerApiAllow
@@ -415,7 +418,15 @@ const CRAWLER_OFF_API_EXPR =
     .join('') +
   ` and ${NOT_MACHINE_PATH}`
 
-// One rule, three refusals, because the free plan allows FIVE custom rules in the
+// The fourth: a named search crawler on ANY /api/ path, shell data included
+// (config/crawler-no-api.json, robots.txt's matching group). Not gated on
+// cf.client.bot: its own user-agent is the whole test.
+const CRAWLER_NO_API_EXPR =
+  `(${orExpr(crawlerNoApi.userAgents)})` +
+  ` and starts_with(http.request.uri.path, "/api/")` +
+  ` and ${NOT_MACHINE_PATH}`
+
+// One rule, four refusals, because the free plan allows FIVE custom rules in the
 // http_request_firewall_custom phase and no more. A sixth is not "ignored": the
 // PUT is rejected whole with `50001: exceeded the maximum number of rules in the
 // phase: 6 out of 5`, so the ruleset stays exactly as it was and every other
@@ -431,7 +442,7 @@ const BLOCK_RULE_FIRST = {
   description: `${TAG} block dead extensions and crawlers robots.txt disallows`,
   expression:
     `(${DEAD_EXTENSION_EXPR}) or (${orExpr(BLOCKED_CRAWLER_UAS)})` +
-    ` or (${CRAWLER_OFF_API_EXPR})`,
+    ` or (${CRAWLER_OFF_API_EXPR}) or (${CRAWLER_NO_API_EXPR})`,
   action: 'block',
 }
 
