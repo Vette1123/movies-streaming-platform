@@ -1,4 +1,4 @@
-import { isNotFoundError } from '@/lib/fetch-client'
+import { isNotFoundError, isTmdbFailure } from '@/lib/fetch-client'
 
 /** TMDB failed for a reason that says nothing about whether the id exists. */
 export class UpstreamUnavailable extends Error {
@@ -22,5 +22,6 @@ export const nullIfNotFound = (error: unknown): null => {
     : new UpstreamUnavailable(error)
 }
 
+/** Wrapped by a loader, or thrown straight out of fetchClient by any route. */
 export const isUpstreamUnavailable = (error: unknown): boolean =>
-  error instanceof UpstreamUnavailable
+  error instanceof UpstreamUnavailable || isTmdbFailure(error)

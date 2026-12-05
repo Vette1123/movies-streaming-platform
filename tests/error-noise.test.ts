@@ -2,7 +2,11 @@ import type { CaptureResult } from 'posthog-js'
 import { describe, expect, it } from 'vitest'
 
 import { ApiError } from '@/lib/api-client'
-import { apiErrorStatus, isExpectedApiStatus } from '@/lib/client-errors'
+import {
+  apiErrorStatus,
+  isExpectedApiStatus,
+  isUpstreamOutageStatus,
+} from '@/lib/client-errors'
 import { shouldDropException } from '@/lib/error-noise'
 
 /**
@@ -139,6 +143,13 @@ describe('api error status', () => {
     expect(isExpectedApiStatus(429)).toBe(false)
     expect(isExpectedApiStatus(500)).toBe(false)
     expect(isExpectedApiStatus(undefined)).toBe(false)
+  })
+
+  it('a 503 is TMDB down (the Worker says so), not our fault, but still retried', () => {
+    expect(isUpstreamOutageStatus(503)).toBe(true)
+    expect(isUpstreamOutageStatus(500)).toBe(false)
+    expect(isUpstreamOutageStatus(undefined)).toBe(false)
+    expect(isExpectedApiStatus(503)).toBe(false)
   })
 
   it('carries the path and status in the message', () => {

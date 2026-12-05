@@ -82,6 +82,14 @@ export const isExpectedApiStatus = (status: number | undefined): boolean =>
   status !== 408 &&
   status !== 429
 
+/**
+ * The Worker answers 503 + Retry-After only when an upstream (TMDB, the relay)
+ * is down, never for its own bug (that is a 500). Still retried, still counted
+ * as an api_error, but not filed as an $exception: there is no code to fix.
+ */
+export const isUpstreamOutageStatus = (status: number | undefined): boolean =>
+  status === 503
+
 /** The status behind a failed `getJson`, or undefined for any other error. */
 export const apiErrorStatus = (error: unknown): number | undefined =>
   error instanceof ApiError ? error.status : undefined
