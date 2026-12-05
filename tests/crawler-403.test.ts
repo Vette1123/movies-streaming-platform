@@ -123,6 +123,64 @@ describe('isCrawlerFire', () => {
   })
 })
 
+// 2026-12-05: meta-webindexer took 13,433 Worker invocations in 24h and ignores
+// Crawl-delay. config/crawler-throttle.json lets a share of its page requests
+// through and refuses the rest; that 403 is the site working. robots.txt and
+// the sitemaps are never throttled, so a 403 there is still a fire.
+describe('throttled crawlers', () => {
+  const META =
+    'meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/web-crawlers)'
+
+  it('is not a fire when the throttled crawler is refused on a page', () => {
+    expect(
+      isCrawlerFire({ userAgent: META, path: '/movies/550', status: 403 })
+    ).toBe(false)
+    expect(
+      isCrawlerFire({
+        userAgent: META,
+        path: '/movies/year/1998/__next.movies.year.$d$year.__PAGE__.txt',
+        status: 403,
+      })
+    ).toBe(false)
+  })
+
+  it('still a fire on robots.txt and sitemaps, and for Googlebot', () => {
+    expect(
+      isCrawlerFire({ userAgent: META, path: '/robots.txt', status: 403 })
+    ).toBe(true)
+    expect(
+      isCrawlerFire({
+        userAgent: META,
+        path: '/sitemaps/movies.xml',
+        status: 403,
+      })
+    ).toBe(true)
+    expect(
+      isCrawlerFire({ userAgent: GOOGLEBOT, path: '/movies/550', status: 403 })
+    ).toBe(true)
+  })
+
+  it('the WAF rule throttles the same list, and spares robots + sitemaps', async () => {
+    const { CRAWLER_THROTTLE_EXPR } =
+      await import('@/scripts/lib/crawler-throttle.mjs')
+    expect(CRAWLER_THROTTLE_EXPR).toContain(
+      '(http.user_agent contains "meta-webindexer")'
+    )
+    expect(CRAWLER_THROTTLE_EXPR).toContain(
+      'hash_in_range(1, 100, cf.random_seed) gt 25'
+    )
+    expect(CRAWLER_THROTTLE_EXPR).toContain(
+      'not starts_with(http.request.uri.path, "/robots.txt")'
+    )
+    expect(CRAWLER_THROTTLE_EXPR).toContain(
+      'not starts_with(http.request.uri.path, "/sitemap")'
+    )
+    expect(CRAWLER_THROTTLE_EXPR).toContain(
+      'http.request.uri.path contains "/__next."'
+    )
+  })
+})
+
 // 2026-12-04: Claude-SearchBot took 3,864 /api/media/ invocations in 24h, every
 // id distinct, and fetched no page. config/crawler-no-api.json refuses it on
 // every /api/ path (shell data included); that 403 is the site working.

@@ -22,6 +22,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { isThrottledCrawlerRefusal } from './crawler-throttle.mjs'
+
 /**
  * The extensions the WAF refuses, whoever asks. Mirrors the rules in
  * scripts/cf-waf-setup.mjs — the two lists have to agree, or the health check
@@ -123,6 +125,7 @@ export const isCrawlerFire = ({ userAgent, path, status }) => {
   if (status !== 403) return false
   if (isWafRefusedPath(path)) return false
   if (isNoApiCrawlerRefusal(userAgent, path)) return false
+  if (isThrottledCrawlerRefusal(userAgent, path)) return false
   if (isSpoofedCrawlerUserAgent(userAgent)) return false
   return true
 }
