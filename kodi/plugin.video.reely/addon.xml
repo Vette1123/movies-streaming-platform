@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.reely" name="Reely" version="0.1.0" provider-name="Reely">
+<addon id="plugin.video.reely" name="Reely" version="0.1.1" provider-name="Reely">
   <requires>
     <import addon="xbmc.python" version="3.0.0"/>
   </requires>

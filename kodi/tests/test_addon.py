@@ -174,6 +174,19 @@ class Plugin(unittest.TestCase):
         self.assertIn('supporters', message)
         self.assertTrue(linked)
 
+    def test_a_title_the_provider_lacks_says_so(self):
+        # The player answers a title nobody carries with 404 (2026-12-05),
+        # not the 502 that means "try again in a minute".
+        routes = {
+            TICKET: {'success': True, 'url': PLAY_PAGE},
+            RESOLVE: refusal(RESOLVE, 404, {'error': 'resolve failed', 'relayTried': True}),
+        }
+        kodi, _, linked = run_plugin('?mode=play&type=movie&id=603&title=M', routes, token='T')
+        self.assertFalse(kodi['xbmcplugin'].setResolvedUrl.call_args.args[1])
+        message = kodi['xbmcgui'].Dialog.return_value.notification.call_args.args[1]
+        self.assertIn('not available', message)
+        self.assertTrue(linked)
+
     def test_a_dead_session_clears_the_token_so_the_tv_can_relink(self):
         routes = {TICKET: refusal(TICKET, 401, {'error': 'Not signed in'})}
         _, _, linked = run_plugin('?mode=play&type=movie&id=603&title=M', routes, token='T')

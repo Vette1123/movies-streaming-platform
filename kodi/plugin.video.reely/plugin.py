@@ -23,6 +23,7 @@ TOKEN_FILE = os.path.join(xbmcvfs.translatePath(ADDON.getAddonInfo('profile')), 
 REASONS = {
     401: 'Your TV link has expired. Link it again from the Reely menu.',
     402: 'The Reely Player is for supporters. See reely.space/support.',
+    404: 'This title is not available on the Reely Player yet.',
     451: 'This title is not available.',
     502: 'This title could not be started. Try again in a minute.',
     503: 'Reely is busy. Try again in a minute.',
