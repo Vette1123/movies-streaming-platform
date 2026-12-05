@@ -62,6 +62,7 @@ import { fileURLToPath } from 'node:url'
 import { AI_CRAWLER_UAS } from './lib/ai-crawlers.mjs'
 import { challengeExpr } from './lib/challenge.mjs'
 import { cloudAsnExpr, trustedBotExpr } from './lib/cloud-asn.mjs'
+import { CRAWLER_THROTTLE_EXPR } from './lib/crawler-throttle.mjs'
 import { loadLocalEnv } from './load-env.mjs'
 
 loadLocalEnv()
@@ -426,7 +427,10 @@ const CRAWLER_NO_API_EXPR =
   ` and starts_with(http.request.uri.path, "/api/")` +
   ` and ${NOT_MACHINE_PATH}`
 
-// One rule, four refusals, because the free plan allows FIVE custom rules in the
+// The fifth: a wanted crawler that ignores Crawl-delay, held to a random share
+// of its requests (config/crawler-throttle.json, scripts/lib/crawler-throttle.mjs).
+
+// One rule, five refusals, because the free plan allows FIVE custom rules in the
 // http_request_firewall_custom phase and no more. A sixth is not "ignored": the
 // PUT is rejected whole with `50001: exceeded the maximum number of rules in the
 // phase: 6 out of 5`, so the ruleset stays exactly as it was and every other
@@ -442,7 +446,8 @@ const BLOCK_RULE_FIRST = {
   description: `${TAG} block dead extensions and crawlers robots.txt disallows`,
   expression:
     `(${DEAD_EXTENSION_EXPR}) or (${orExpr(BLOCKED_CRAWLER_UAS)})` +
-    ` or (${CRAWLER_OFF_API_EXPR}) or (${CRAWLER_NO_API_EXPR})`,
+    ` or (${CRAWLER_OFF_API_EXPR}) or (${CRAWLER_NO_API_EXPR})` +
+    ` or (${CRAWLER_THROTTLE_EXPR})`,
   action: 'block',
 }
 

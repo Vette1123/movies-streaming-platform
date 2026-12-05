@@ -1,0 +1,6 @@
+{
+  "_comment": "Search crawlers that are WANTED (they stay in config/ai-crawlers.json) but crawl faster than the free plan affords and ignore robots.txt's Crawl-delay. The WAF lets passPercent of their page requests through and refuses the rest with a 403 before the Worker runs, at random per request (hash_in_range on cf.random_seed), so every page stays reachable and the crawl just runs slower. Next's client-segment payloads (`/__next.`) are refused outright: a renderer prefetch, never cited. robots.txt and the sitemaps are never throttled. Three readers: scripts/cf-waf-setup.mjs (BLOCK_RULE_FIRST), scripts/lib/crawler-403.mjs (cf-health does not grade the 403 as an outage), tests/crawler-403.test.ts. meta-webindexer, 2026-12-05: 13,433 Worker invocations in 24h (~43% of the Worker), Crawl-delay 10 ignored, 0 referred sessions in 30 days. Owner: limit it, don't block it. Substring match on the user-agent, case-sensitive in the WAF.",
+  "userAgents": ["meta-webindexer"],
+  "passPercent": 25,
+  "neverThrottled": ["/robots.txt", "/sitemap"]
+}
