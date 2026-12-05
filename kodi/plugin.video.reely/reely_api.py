@@ -12,7 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = '0.1.0'
+VERSION = '0.1.1'
 SITE = 'https://www.reely.space'
 IMAGE_BASE = 'https://image.tmdb.org/t/p/'
 USER_AGENT = 'Reely-Kodi/' + VERSION
