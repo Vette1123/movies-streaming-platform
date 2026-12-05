@@ -76,3 +76,34 @@ describe('a transient TMDB failure is never a 404', () => {
     expect(worker).toMatch(/status: 503,\s*headers: \{[^}]*'Retry-After'/)
   })
 })
+
+// 4 Dec: a TMDB blip behind /api/filter came back as a bare 500 and was filed
+// as a PostHog $exception (#282). Only the detail loaders wrapped TMDB errors,
+// so every other /api route skipped the 503 branch of the top-level catch.
+describe('a TMDB outage behind any /api route is a 503, never a 500', () => {
+  it('a TMDB 5xx that outlives the retries is upstream-unavailable as thrown', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(502)))
+    const pending = fetchClient.get('discover/movie').catch((e: unknown) => e)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(isUpstreamUnavailable(await pending)).toBe(true)
+  })
+
+  it('a dropped socket that outlives the retries is upstream-unavailable', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValue(new TypeError('fetch failed'))
+    )
+    const pending = fetchClient.get('discover/movie').catch((e: unknown) => e)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(isUpstreamUnavailable(await pending)).toBe(true)
+  })
+
+  it('a TMDB 404 stays a plain 404, and our own bug stays a 500', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(404)))
+    const notFound = await fetchClient.get('movie/1').catch((e: unknown) => e)
+    expect(isUpstreamUnavailable(notFound)).toBe(false)
+    expect(isUpstreamUnavailable(new TypeError('x is undefined'))).toBe(false)
+  })
+})

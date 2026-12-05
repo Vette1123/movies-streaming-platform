@@ -184,6 +184,27 @@ const tmdbError = (status: number): TmdbError =>
 export const isNotFoundError = (error: unknown): boolean =>
   (error as Partial<TmdbError> | null)?.status === 404
 
+// Stamped on every non-404 failure that leaves this client: a TMDB 5xx/429 past
+// the retries, a timeout, a dropped socket. The Worker's top-level catch reads
+// it (via isUpstreamUnavailable) to answer 503 + Retry-After on EVERY /api
+// route, not only the detail loaders that wrap with nullIfNotFound. Without it
+// a TMDB blip behind /api/filter was a bare 500 (#282).
+const TMDB_FAILURE = Symbol.for('reely.tmdbFailure')
+
+const markTmdbFailure = (error: unknown): void => {
+  if (error && typeof error === 'object' && !isNotFoundError(error)) {
+    try {
+      Object.defineProperty(error, TMDB_FAILURE, { value: true })
+    } catch {
+      // a frozen error object: it stays a plain 500, which is no worse
+    }
+  }
+}
+
+/** The error came out of this client and was not a 404. */
+export const isTmdbFailure = (error: unknown): boolean =>
+  Boolean(error && (error as Record<symbol, unknown>)[TMDB_FAILURE])
+
 export const fetchClient = {
   get: async <T>(
     url: string,
@@ -283,6 +304,7 @@ export const fetchClient = {
       // or a null. Logging it meant each crawler probing a made-up id produced an
       // error event — a permanent error stream that reported nothing wrong.
       if (!isNotFoundError(error)) console.error(error)
+      markTmdbFailure(error)
       throw error
     } finally {
       if (GOVERN) release()
@@ -307,6 +329,7 @@ export const fetchClient = {
       return await res.json()
     } catch (error: any) {
       if (!isNotFoundError(error)) console.error(error)
+      markTmdbFailure(error)
       throw error
     }
   },

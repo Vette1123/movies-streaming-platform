@@ -15,6 +15,7 @@ import {
   isStaleChunkError,
   isStaleDeployError,
   isTransportError,
+  isUpstreamOutageStatus,
   reloadForStaleDeploy,
 } from '@/lib/client-errors'
 
@@ -43,7 +44,8 @@ export const QueryProvider = ({ children }: { children: React.ReactNode }) => {
               expected:
                 stale ||
                 isTransportError(message) ||
-                isExpectedApiStatus(status),
+                isExpectedApiStatus(status) ||
+                isUpstreamOutageStatus(status),
             })
             if (stale) reloadForStaleDeploy()
           },
