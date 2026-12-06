@@ -384,9 +384,9 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/10193": {
-      "date": "2026-12-02",
+      "date": "2026-12-06",
       "indexed": false,
-      "state": "Discovered - currently not indexed"
+      "state": "URL is unknown to Google"
     },
     "https://www.reely.space/movies/10195": {
       "date": "2026-11-24",
@@ -442,6 +442,11 @@
       "date": "2026-12-05",
       "indexed": false,
       "state": "URL is unknown to Google"
+    },
+    "https://www.reely.space/movies/1038392": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/10404": {
       "date": "2026-12-05",
@@ -507,6 +512,16 @@
       "date": "2026-11-24",
       "indexed": true,
       "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/10625": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1062722": {
+      "date": "2026-12-06",
+      "indexed": false,
+      "state": "URL is unknown to Google"
     },
     "https://www.reely.space/movies/1064213": {
       "date": "2026-12-03",
@@ -699,14 +714,14 @@
       "state": "URL is unknown to Google"
     },
     "https://www.reely.space/movies/11324": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "URL is unknown to Google"
     },
     "https://www.reely.space/movies/1137888": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
-      "state": "Discovered - currently not indexed"
+      "state": "URL is unknown to Google"
     },
     "https://www.reely.space/movies/1139087": {
       "date": "2026-12-03",
@@ -714,7 +729,7 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/11423": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "URL is unknown to Google"
     },
@@ -734,7 +749,7 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/1160164": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "URL is unknown to Google"
     },
@@ -749,9 +764,9 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/1168190": {
-      "date": "2026-12-03",
-      "indexed": false,
-      "state": "Discovered - currently not indexed"
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/11688": {
       "date": "2026-12-04",
@@ -759,29 +774,29 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/1170608": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "Excluded by ‘noindex’ tag"
     },
     "https://www.reely.space/movies/118": {
-      "date": "2026-12-03",
-      "indexed": false,
-      "state": "URL is unknown to Google"
-    },
-    "https://www.reely.space/movies/1181678": {
-      "date": "2026-12-03",
-      "indexed": false,
-      "state": "Crawled - currently not indexed"
-    },
-    "https://www.reely.space/movies/1184918": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "Discovered - currently not indexed"
     },
-    "https://www.reely.space/movies/1185344": {
-      "date": "2026-12-03",
+    "https://www.reely.space/movies/1181678": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1184918": {
+      "date": "2026-12-06",
       "indexed": false,
       "state": "URL is unknown to Google"
+    },
+    "https://www.reely.space/movies/1185344": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/1185806": {
       "date": "2026-12-03",
@@ -794,9 +809,9 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/11878": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
-      "state": "URL is unknown to Google"
+      "state": "Discovered - currently not indexed"
     },
     "https://www.reely.space/movies/1195803": {
       "date": "2026-12-03",
@@ -804,7 +819,7 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/1196668": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "URL is unknown to Google"
     },
@@ -834,9 +849,9 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/1204680": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
-      "state": "Discovered - currently not indexed"
+      "state": "URL is unknown to Google"
     },
     "https://www.reely.space/movies/1209723": {
       "date": "2026-12-03",
@@ -844,7 +859,7 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/121": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "URL is unknown to Google"
     },
@@ -859,19 +874,19 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/122": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "URL is unknown to Google"
     },
     "https://www.reely.space/movies/1226863": {
-      "date": "2026-12-03",
-      "indexed": false,
-      "state": "URL is unknown to Google"
-    },
-    "https://www.reely.space/movies/1228710": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "Discovered - currently not indexed"
+    },
+    "https://www.reely.space/movies/1228710": {
+      "date": "2026-12-06",
+      "indexed": false,
+      "state": "URL is unknown to Google"
     },
     "https://www.reely.space/movies/1228834": {
       "date": "2026-12-03",
@@ -889,9 +904,9 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/1233413": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
-      "state": "Discovered - currently not indexed"
+      "state": "URL is unknown to Google"
     },
     "https://www.reely.space/movies/1234139": {
       "date": "2026-12-03",
@@ -899,7 +914,7 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/1234821": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "URL is unknown to Google"
     },
@@ -919,7 +934,7 @@
       "state": "Discovered - currently not indexed"
     },
     "https://www.reely.space/movies/1242898": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "URL is unknown to Google"
     },
@@ -939,12 +954,12 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/12445": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "URL is unknown to Google"
     },
     "https://www.reely.space/movies/1244523": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "Crawled - currently not indexed"
     },
@@ -954,7 +969,7 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/1248832": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "URL is unknown to Google"
     },
@@ -964,7 +979,7 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/12493": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "Crawled - currently not indexed"
     },
@@ -999,7 +1014,7 @@
       "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/1273221": {
-      "date": "2026-12-03",
+      "date": "2026-12-06",
       "indexed": false,
       "state": "Server error (5xx)"
     },
@@ -1183,6 +1198,11 @@
       "indexed": true,
       "state": "Submitted and indexed"
     },
+    "https://www.reely.space/movies/1323244": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
     "https://www.reely.space/movies/1325734": {
       "date": "2026-12-04",
       "indexed": false,
@@ -1298,6 +1318,11 @@
       "indexed": true,
       "state": "Submitted and indexed"
     },
+    "https://www.reely.space/movies/1384758": {
+      "date": "2026-12-06",
+      "indexed": false,
+      "state": "Crawled - currently not indexed"
+    },
     "https://www.reely.space/movies/138843": {
       "date": "2026-12-04",
       "indexed": true,
@@ -1313,10 +1338,155 @@
       "indexed": false,
       "state": "Crawled - currently not indexed"
     },
+    "https://www.reely.space/movies/1397972": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
     "https://www.reely.space/movies/1398": {
       "date": "2026-12-04",
       "indexed": false,
       "state": "URL is unknown to Google"
+    },
+    "https://www.reely.space/movies/14": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1400336": {
+      "date": "2026-12-06",
+      "indexed": false,
+      "state": "URL is unknown to Google"
+    },
+    "https://www.reely.space/movies/1400837": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1400940": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1401459": {
+      "date": "2026-12-06",
+      "indexed": false,
+      "state": "URL is unknown to Google"
+    },
+    "https://www.reely.space/movies/1401586": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1402": {
+      "date": "2026-12-06",
+      "indexed": false,
+      "state": "URL is unknown to Google"
+    },
+    "https://www.reely.space/movies/1402181": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/140607": {
+      "date": "2026-12-06",
+      "indexed": false,
+      "state": "URL is unknown to Google"
+    },
+    "https://www.reely.space/movies/1406492": {
+      "date": "2026-12-06",
+      "indexed": false,
+      "state": "Discovered - currently not indexed"
+    },
+    "https://www.reely.space/movies/141052": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/14160": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1417668": {
+      "date": "2026-12-06",
+      "indexed": false,
+      "state": "URL is unknown to Google"
+    },
+    "https://www.reely.space/movies/1419406": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1421903": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1422": {
+      "date": "2026-12-06",
+      "indexed": false,
+      "state": "Crawled - currently not indexed"
+    },
+    "https://www.reely.space/movies/1422041": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1423191": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1433367": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1437511": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1439930": {
+      "date": "2026-12-06",
+      "indexed": false,
+      "state": "Crawled - currently not indexed"
+    },
+    "https://www.reely.space/movies/1452168": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/14537": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1457866": {
+      "date": "2026-12-06",
+      "indexed": false,
+      "state": "Crawled - currently not indexed"
+    },
+    "https://www.reely.space/movies/1458300": {
+      "date": "2026-12-06",
+      "indexed": false,
+      "state": "Server error (5xx)"
+    },
+    "https://www.reely.space/movies/146233": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/1465063": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
+    },
+    "https://www.reely.space/movies/14696": {
+      "date": "2026-12-06",
+      "indexed": true,
+      "state": "Submitted and indexed"
     },
     "https://www.reely.space/movies/genre/action": {
       "date": "2026-11-23",
