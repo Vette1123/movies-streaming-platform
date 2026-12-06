@@ -14,12 +14,15 @@ export const DAILY_PICKS = 10
 /**
  * Coverage states a Request Indexing can move. Everything else is a decision Google made from
  * the page itself (a redirect, a canonical elsewhere, noindex, a 404), and requesting it again
- * changes nothing.
+ * changes nothing. A 5xx is the exception: the page was crawlable and an outage (TMDB down, a
+ * deploy) dropped it, so once it serves 200 again a request is its fastest way back.
  */
+const SERVER_ERROR = /server error/i
 const REQUESTABLE = [
   /discovered.*not indexed/i,
   /crawled.*not indexed/i,
   /unknown to google/i,
+  SERVER_ERROR,
 ]
 
 const DAY_MS = 86_400_000
@@ -82,11 +85,16 @@ export function notIndexed(urls, ledger) {
     .map((url) => ({ url, state: ledger.inspected[url].state }))
 }
 
-/** Today's picks: requestable, not requested in the cooldown, at most DAILY_PICKS. */
+/**
+ * Today's picks: requestable, not requested in the cooldown, at most DAILY_PICKS. Server
+ * errors go first (stable sort, so sitemap order holds within each group).
+ */
 export function picks(urls, ledger, today) {
+  const rank = ({ state }) => (SERVER_ERROR.test(state) ? 0 : 1)
   return notIndexed(urls, ledger)
     .filter(({ state }) => isRequestable(state))
     .filter(({ url }) => !requestedRecently(ledger, url, today))
+    .sort((a, b) => rank(a) - rank(b))
     .slice(0, DAILY_PICKS)
 }
 

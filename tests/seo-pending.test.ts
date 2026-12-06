@@ -68,6 +68,22 @@ describe('picks', () => {
     expect(out).not.toContain(U(1))
     expect(out[0]).toBe(U(2))
   })
+
+  it('offers a page Google saw fail (5xx) first: it was crawlable, an outage dropped it', () => {
+    const ledger = emptyLedger()
+    const urls = Array.from({ length: 12 }, (_, i) => U(i))
+    for (const url of urls) {
+      ledger.inspected[url] = {
+        date: today,
+        indexed: false,
+        state: 'Discovered - currently not indexed',
+      }
+    }
+    ledger.inspected[U(11)].state = 'Server error (5xx)'
+    const out = picks(urls, ledger, today).map((p: { url: string }) => p.url)
+    expect(out[0]).toBe(U(11))
+    expect(out).toHaveLength(DAILY_PICKS)
+  })
 })
 
 describe('readInspection', () => {
