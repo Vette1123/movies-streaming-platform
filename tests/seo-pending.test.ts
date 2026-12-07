@@ -84,6 +84,36 @@ describe('picks', () => {
     expect(out[0]).toBe(U(11))
     expect(out).toHaveLength(DAILY_PICKS)
   })
+
+  it('offers a page-level verdict from a crawl months old, after 5xx and before the rest', () => {
+    // Reely, 2026-12-07: Dune: Part Three sat at "noindex" from an 2026-08-28 crawl of the old
+    // shell; today the page serves index and a self-canonical.
+    const ledger = emptyLedger()
+    const urls = Array.from({ length: 12 }, (_, i) => U(i))
+    for (const url of urls) {
+      ledger.inspected[url] = {
+        date: today,
+        indexed: false,
+        state: 'Discovered - currently not indexed',
+      }
+    }
+    ledger.inspected[U(9)] = {
+      date: today,
+      indexed: false,
+      state: 'Excluded by ‘noindex’ tag',
+      crawled: '2026-08-28',
+    }
+    ledger.inspected[U(10)] = {
+      date: today,
+      indexed: false,
+      state: 'Alternate page with proper canonical tag',
+      crawled: today,
+    }
+    ledger.inspected[U(11)].state = 'Server error (5xx)'
+    const out = picks(urls, ledger, today).map((p: { url: string }) => p.url)
+    expect(out.slice(0, 2)).toEqual([U(11), U(9)])
+    expect(out).not.toContain(U(10))
+  })
 })
 
 describe('readInspection', () => {
@@ -100,6 +130,15 @@ describe('readInspection', () => {
       indexed: true,
       state: 'Submitted and indexed',
     })
+    const crawled = {
+      inspectionResult: {
+        indexStatusResult: {
+          coverageState: 'Excluded by ‘noindex’ tag',
+          lastCrawlTime: '2026-08-28T08:55:27Z',
+        },
+      },
+    }
+    expect(readInspection(crawled).crawled).toBe('2026-08-28')
     expect(readInspection({})).toEqual({ indexed: false, state: 'unknown' })
   })
 
@@ -109,6 +148,13 @@ describe('readInspection', () => {
     expect(isRequestable('Alternate page with proper canonical tag')).toBe(
       false
     )
+  })
+
+  it('treats any verdict as requestable once its crawl is older than STALE_CRAWL_DAYS', () => {
+    const alt = 'Alternate page with proper canonical tag'
+    expect(isRequestable(alt, '2026-09-09', today)).toBe(true)
+    expect(isRequestable(alt, '2026-11-10', today)).toBe(false)
+    expect(isRequestable(alt, undefined, today)).toBe(false)
   })
 })
 

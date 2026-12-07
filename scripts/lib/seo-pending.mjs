@@ -25,6 +25,15 @@ const REQUESTABLE = [
   SERVER_ERROR,
 ]
 
+/**
+ * A verdict Google made from the page (canonical elsewhere, noindex, duplicate) describes the
+ * page as it was at the crawl. Past this age the page has likely changed under it, so a request
+ * is how Google sees the current one. Reely, 2026-12-07: Dune: Part Three and War for the Planet
+ * of the Apes sat at "noindex", and Rocky at "canonical /", from August crawls of the pre-export
+ * shell; the pages have served index and a self-canonical since.
+ */
+export const STALE_CRAWL_DAYS = 30
+
 const DAY_MS = 86_400_000
 
 /** Whole days from `from` to `to`, both YYYY-MM-DD. */
@@ -33,7 +42,7 @@ export function daysBetween(from, to) {
 }
 
 /**
- * @typedef {{ date: string, indexed: boolean, state: string }} Inspection
+ * @typedef {{ date: string, indexed: boolean, state: string, crawled?: string }} Inspection
  * @typedef {{ requested: Record<string, string>, inspected: Record<string, Inspection> }} Ledger
  * @returns {Ledger}
  */
@@ -71,30 +80,47 @@ export function readInspection(json) {
   return {
     indexed: status.verdict === 'PASS',
     state: status.coverageState ?? 'unknown',
+    crawled: status.lastCrawlTime?.slice(0, 10),
   }
 }
 
-export function isRequestable(state) {
-  return REQUESTABLE.some((pattern) => pattern.test(state))
+const movableState = (state) =>
+  REQUESTABLE.some((pattern) => pattern.test(state))
+
+const isStaleCrawl = (crawled, today) =>
+  !!crawled && !!today && daysBetween(crawled, today) > STALE_CRAWL_DAYS
+
+/** `crawled` and `today` are YYYY-MM-DD; without both, only the state decides. */
+export function isRequestable(state, crawled, today) {
+  return movableState(state) || isStaleCrawl(crawled, today)
 }
 
 /** Every known not-indexed URL, with its state, in sitemap order. */
 export function notIndexed(urls, ledger) {
   return urls
     .filter((url) => ledger.inspected[url] && !ledger.inspected[url].indexed)
-    .map((url) => ({ url, state: ledger.inspected[url].state }))
+    .map((url) => ({
+      url,
+      state: ledger.inspected[url].state,
+      crawled: ledger.inspected[url].crawled,
+    }))
 }
 
 /**
  * Today's picks: requestable, not requested in the cooldown, at most DAILY_PICKS. Server
- * errors go first (stable sort, so sitemap order holds within each group).
+ * errors go first, then stale page-level verdicts, which are the pages people already link
+ * (stable sort, so sitemap order holds within each group).
  */
+const pickRank = ({ state }) => {
+  if (SERVER_ERROR.test(state)) return 0
+  return movableState(state) ? 2 : 1
+}
+
 export function picks(urls, ledger, today) {
-  const rank = ({ state }) => (SERVER_ERROR.test(state) ? 0 : 1)
   return notIndexed(urls, ledger)
-    .filter(({ state }) => isRequestable(state))
+    .filter(({ state, crawled }) => isRequestable(state, crawled, today))
     .filter(({ url }) => !requestedRecently(ledger, url, today))
-    .sort((a, b) => rank(a) - rank(b))
+    .sort((a, b) => pickRank(a) - pickRank(b))
     .slice(0, DAILY_PICKS)
 }
 
