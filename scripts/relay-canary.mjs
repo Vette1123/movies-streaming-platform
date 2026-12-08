@@ -32,7 +32,7 @@ import {
   TITLES,
   selftestPassed,
   selftestReason,
-  vaultRefused,
+  degradedMiss,
 } from './lib/relay-selftest.mjs'
 
 const SITE = process.env.SITE_URL ?? 'https://www.reely.space'
@@ -231,9 +231,10 @@ async function checkTitle({ query }) {
     }
   }
   // A miss is DEGRADATION, not a broken relay, when the vault resolved the
-  // walk and refused only the byte read (vaultRefused). Anything else - a
+  // walk and refused only the byte read (vaultRefused), or the provider does
+  // not carry the title (providerLacks). Anything else - a
   // paused site's page, a 5xx, a timeout - is a hard failure and pages.
-  const degradedOnly = misses.every((m) => vaultRefused(m.stages))
+  const degradedOnly = misses.every((m) => degradedMiss(m.stages))
   return {
     ok: false,
     degradedOnly,
@@ -262,7 +263,7 @@ async function main() {
   const report = [
     ok
       ? degradedTitles
-        ? `## Reely Player: playing${scope} (degraded - vault refuses some titles)`
+        ? `## Reely Player: playing${scope} (degraded - some titles are not carried or refused)`
         : `## Reely Player: playing${scope}`
       : `## Reely Player: BROKEN${scope}`,
     '',
@@ -273,7 +274,7 @@ async function main() {
     '',
     `${failedTitles} of ${titles.length} titles failed` +
       (degradedTitles
-        ? ` - ${degradedTitles} vault-degraded: the walk resolves and the title is carried, the mbVault CDN only refuses this egress's Range read; witnessed hourly, not an outage (lessons 2026-11-18)`
+        ? ` - ${degradedTitles} degraded: the relay and the provider answered, but the title is not carried as a playable file (decoy rungs, 2026-12-08) or the vault refused this egress's Range read (2026-11-18); witnessed hourly, the player hops past it per title, not an outage`
         : '') +
       '. Pages on hard failures across most titles, or when every title fails.',
     ok
