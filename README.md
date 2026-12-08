@@ -125,7 +125,7 @@ Detail pages use TMDB `append_to_response` so a whole page renders on one TMDB r
 | Streaming       | Up to five configurable sources + the self-hosted Reely Player (ArtPlayer) behind a relay Worker   |
 | Analytics       | PostHog (client-side only)                                                                         |
 | Deployment      | Static export on Cloudflare Workers Static Assets + one hand-written Worker, D1 for accounts       |
-| Tooling         | ESLint, Prettier, Vitest, Commitlint, Dependabot                                                   |
+| Tooling         | oxlint, oxfmt, Vitest, Commitlint, Dependabot                                                      |
 
 ## 📖 Getting Started
 
@@ -164,7 +164,7 @@ pnpm waf:apply    # push the Cloudflare WAF + CDN cache rules
 ### Checks before a PR
 
 ```bash
-pnpm lint             # ESLint
+pnpm lint             # oxlint
 pnpm typecheck        # tsc on TypeScript 7
 pnpm test             # Vitest: accounts, billing, sync, lists, offers
 pnpm format:check     # formatting (oxfmt)
@@ -187,6 +187,12 @@ Copy `.env.sample` to `.env.local` and fill in the values you need. Only the TMD
 | `NEXT_PUBLIC_IMDB_RATINGS`                             | `true` to enable IMDb ratings (optional, off by default)  |
 | `NEXT_PUBLIC_POSTHOG_KEY` / `NEXT_PUBLIC_POSTHOG_HOST` | PostHog project credentials (optional)                    |
 | `CLOUDFLARE_API_TOKEN`                                 | Cloudflare scripts (WAF, health); CI holds the deploy one |
+
+## 🤝 Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), then pick a [good first issue](https://github.com/Vette1123/movies-streaming-platform/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+
+[![Contributors](https://img.shields.io/github/contributors/Vette1123/movies-streaming-platform)](https://github.com/Vette1123/movies-streaming-platform/graphs/contributors)
 
 ## 🤝 Sponsors
 

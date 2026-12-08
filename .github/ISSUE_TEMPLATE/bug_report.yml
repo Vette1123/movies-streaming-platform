@@ -1,0 +1,29 @@
+name: Bug report
+description: Something on Reely does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open /movies
+        2. Apply the filter ...
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser, device and page URL
+      placeholder: Chrome 140 on Android, https://www.reely.space/movies
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or console errors
