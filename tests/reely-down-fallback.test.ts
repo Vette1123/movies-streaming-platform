@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { checkRelayHealth } from '@/lib/pro/relay-health'
 import { reelyUpFrom } from '@/hooks/use-reely-up'
 
-import { HEALTH_QUERY, TITLES } from '../scripts/lib/relay-selftest.mjs'
+import {
+  degradedMiss,
+  HEALTH_QUERY,
+  TITLES,
+} from '../scripts/lib/relay-selftest.mjs'
+import { verdict } from '../scripts/relay-canary.mjs'
 
 // 2026-11-13: the provider shut the relay out and every Reely play booted into
 // a dead frame before falling back (~40% of the source's plays failed). These
@@ -71,6 +76,24 @@ describe('checkRelayHealth', () => {
     })
   })
 
+  it('does not take the player away when the provider lacks the probe title', async () => {
+    // 2026-12-08: the vault started answering most titles with decoy rungs,
+    // the relay reads those as "no stream", and the gate walked The Dark
+    // Knight - one of them. The relay and the provider both answered; that one
+    // title is not carried, and the player hops past it per title.
+    const lacks = {
+      provider: 'vidlink',
+      ty: 'movie',
+      id: 155,
+      ok: false,
+      error: 'Error: no stream for this title on vidlink (no playable quality)',
+      totalMs: 827,
+    }
+    expect(await checkRelayHealth(undefined, answering(lacks))).toEqual({
+      up: true,
+    })
+  })
+
   it('is up when only the cold fallback answers, as the player would be', async () => {
     const seen: string[] = []
     const onlyFallback = (async (url: string) => {
@@ -115,6 +138,27 @@ describe('the health gate probe title', () => {
     expect(HEALTH_QUERY).not.toBe(witness!.query)
     // And it is still a title the canary walks, so its breakage is witnessed.
     expect(TITLES.map((title) => title.query)).toContain(HEALTH_QUERY)
+  })
+
+  it('walks a title the vault still carries as a real file (Inception, 2026-12-08)', () => {
+    expect(HEALTH_QUERY).toBe('ty=movie&id=27205')
+  })
+})
+
+describe('the canary', () => {
+  it('reads a title the provider does not carry as degradation, not a broken relay', () => {
+    const lacks = {
+      error: 'Error: no stream for this title on vidlink (no playable quality)',
+    }
+    expect(degradedMiss(lacks)).toBe(true)
+    expect(degradedMiss({ error: 'TypeError: fetch failed' })).toBe(false)
+  })
+
+  it('still pages when every title is a gap: no title can play', () => {
+    const gap = { ok: false, degradedOnly: true }
+    const layers = [{ ok: true }]
+    expect(verdict(layers, [gap, gap, { ok: true }]).ok).toBe(true)
+    expect(verdict(layers, [gap, gap, gap]).ok).toBe(false)
   })
 })
 

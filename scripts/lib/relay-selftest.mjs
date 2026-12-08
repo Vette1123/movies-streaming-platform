@@ -42,10 +42,15 @@ export const RELAY_2_URL = 'https://relay-b.reely.space'
  * it: on 2026-11-25 the gate was pinned to 550, so one refused title answered
  * "relay down" for every title and /api/pro/ticket 503'd the whole player.
  * A gate is a sample - sample the family that plays.
+ *
+ * 2026-12-08: the vault began handing most titles decoy rungs (an .htm page,
+ * a host with no DNS) that the relay reads as "no stream"; The Dark Knight and
+ * Fight Club are two of them, Inception still serves a signed mp4. The gate
+ * walks Inception; the other two witness the gap without paging.
  */
 export const TITLES = [
   { name: 'Fight Club', query: 'ty=movie&id=550', degraded: true },
-  { name: 'The Dark Knight', query: 'ty=movie&id=155' },
+  { name: 'The Dark Knight', query: 'ty=movie&id=155', degraded: true },
   { name: 'Inception', query: 'ty=movie&id=27205' },
 ]
 
@@ -113,6 +118,22 @@ export function vaultRefused(stages) {
  */
 export function relayUp(stages) {
   if (stages?.coolingFor) return true
-  if (vaultRefused(stages)) return true
+  if (degradedMiss(stages)) return true
   return selftestPassed(stages)
+}
+
+/**
+ * The provider answered that it does not carry this title (the relay's 404
+ * "no stream", which since 2026-12-08 is also what a decoy-only title reads
+ * as). Both the relay and the provider answered; the player hops past that
+ * one title. Measured 2026-12-08: the gate walked The Dark Knight, the vault
+ * handed it decoy rungs, and every ticket was refused overnight.
+ */
+export function providerLacks(stages) {
+  return /\bno stream(_urls)?\b/.test(String(stages?.error ?? ''))
+}
+
+/** A per-title miss - degradation the canary witnesses without paging. */
+export function degradedMiss(stages) {
+  return vaultRefused(stages) || providerLacks(stages)
 }
