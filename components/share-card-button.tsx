@@ -147,7 +147,10 @@ export const ShareCardButton = React.memo(function ShareCardButton({
       className={cn(heroActionButtonBase, heroActionButtonIdle, className)}
     >
       {busy ? (
-        <Loader2 className="size-5 animate-spin drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
+        <Loader2
+          className="size-5 animate-spin drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]"
+          aria-hidden
+        />
       ) : (
         <ImageDown className="size-5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
       )}
