@@ -76,6 +76,7 @@ export function LibraryPanel() {
         >
           <RefreshCw
             className={`mr-2 size-4 ${status === 'syncing' ? 'animate-spin' : ''}`}
+            aria-hidden
           />
           Sync now
         </Button>
@@ -97,7 +98,7 @@ function SyncStatus({ status }: { status: string }) {
   if (status === 'syncing') {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <RefreshCw className="size-4 animate-spin" /> Syncing
+        <RefreshCw className="size-4 animate-spin" aria-hidden /> Syncing
       </p>
     )
   }

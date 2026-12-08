@@ -116,7 +116,10 @@ const CommandInput = React.forwardRef<
     cmdk-input-wrapper=""
   >
     {isLoading ? (
-      <Loader className="mr-2 size-4 shrink-0 animate-spin opacity-50" />
+      <Loader
+        className="mr-2 size-4 shrink-0 animate-spin opacity-50"
+        aria-hidden
+      />
     ) : (
       <Search className="mr-2 size-4 shrink-0 opacity-50" />
     )}

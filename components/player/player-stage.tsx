@@ -134,7 +134,10 @@ export function PlayerStage({
             aria-live="polite"
             className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center gap-3"
           >
-            <Loader2 className="size-12 animate-spin text-white/80" />
+            <Loader2
+              className="size-12 animate-spin text-white/80"
+              aria-hidden
+            />
             <p className="px-6 text-center text-sm text-white/70">
               {waiting ? 'Still connecting…' : 'Starting the stream…'}
             </p>

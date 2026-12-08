@@ -171,7 +171,7 @@ export function TastePicker({ candidates }: { candidates: TastePick[] }) {
             onClick={() => suggest.mutate(picked)}
           >
             {suggest.isPending ? (
-              <Loader2 className="mr-2 size-4 animate-spin" />
+              <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
             ) : null}
             Show me what to watch
           </Button>
