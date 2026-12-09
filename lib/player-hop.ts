@@ -81,6 +81,19 @@ export function isViewerChoice(via: 'switcher' | 'stall_auto'): boolean {
   return via === 'switcher'
 }
 
+/**
+ * Dead-boot reasons that are the TITLE's fault rather than the viewer's.
+ *
+ * `no_stream` is the provider not carrying it. `codec_unsupported` is this
+ * browser not being able to decode what the provider does carry — since
+ * 2026-12-09 most films only exist as HEVC 480p, which a machine without an
+ * HEVC decoder filters out of the manifest entirely. Either way the day's
+ * trial bought nothing, so either way it goes back.
+ */
+export function titleUnplayable(reason: string | undefined): boolean {
+  return reason === 'no_stream' || reason === 'codec_unsupported'
+}
+
 export const INCIDENT_STEPS = [
   'stalled',
   'retry',

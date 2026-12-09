@@ -11,6 +11,7 @@ import {
   silentIsFailure,
   skipReportFrom,
   stallNoticeText,
+  titleUnplayable,
 } from '@/lib/player-hop'
 
 const source = (file: string) =>
@@ -145,6 +146,26 @@ describe('stallNoticeText', () => {
 
   it('names the one server before any hop', () => {
     expect(stallNoticeText(false)).toBe('This server is not responding')
+  })
+})
+
+// A day's trial buys one title. When the title could not have played for
+// anybody, that title is not what the trial bought, so it goes back — but only
+// for reasons that belong to the title. Since 2026-12-09 most films exist only
+// as HEVC 480p, which a browser with no HEVC decoder cannot decode, and that is
+// exactly as much "nothing" as a title the provider does not carry.
+describe('titleUnplayable', () => {
+  it('hands the trial back when the provider carries nothing', () => {
+    expect(titleUnplayable('no_stream')).toBe(true)
+  })
+
+  it('hands the trial back when this browser cannot decode the stream', () => {
+    expect(titleUnplayable('codec_unsupported')).toBe(true)
+  })
+
+  it('keeps the trial spent when the dead end was the player\u2019s own', () => {
+    expect(titleUnplayable('stream_error')).toBe(false)
+    expect(titleUnplayable(undefined)).toBe(false)
   })
 })
 

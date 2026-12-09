@@ -23,6 +23,7 @@ import {
   mayLeavePlayer,
   playbackAdvanced,
   skipReportFrom,
+  titleUnplayable,
 } from '@/lib/player-hop'
 import { takeTicket } from '@/lib/pro/ticket-cache'
 import { type SelfHostTarget } from '@/lib/stream-resolver'
@@ -60,13 +61,14 @@ export function ReelyPlayer({
   target: SelfHostTarget
   onReady: () => void
   /**
-   * `noStream`: the boot died because the provider has no stream for this
-   * title (the player's `dead_on_boot` reason), so a free trial spent on it
-   * can be asked back.
+   * `refund`: the boot died for a reason that is the title's, not the
+   * viewer's — the provider does not carry it, or this browser cannot decode
+   * what it carries (see `titleUnplayable`) — so a free trial spent on it can
+   * be asked back.
    */
   onUnavailable: (
     via?: 'switcher' | 'stall_auto',
-    detail?: { noStream: boolean }
+    detail?: { refund: boolean }
   ) => void
   /**
    * The title played to the end. Series pages use it to start the next episode
@@ -159,7 +161,7 @@ export function ReelyPlayer({
     let lastProgress: number | undefined
     let sawPlayback = false
     // The player reports why a boot died just before it says `unavailable`.
-    let noStream = false
+    let deadOnBoot: string | undefined
 
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== playerOrigin) return
@@ -213,12 +215,7 @@ export function ReelyPlayer({
       } else if (data.kind === 'incident') {
         const incident = incidentFrom(data)
         if (incident) trackPlayerIncident(incident)
-        if (
-          incident?.step === 'dead_on_boot' &&
-          incident.hls_details === 'no_stream'
-        ) {
-          noStream = true
-        }
+        if (incident?.step === 'dead_on_boot') deadOnBoot = incident.hls_details
         // Every reconnect failed and the viewer is looking at the choice. It
         // counts as a failure so the one tripwire alert covers it too.
         if (incident?.step === 'stuck') {
@@ -248,12 +245,16 @@ export function ReelyPlayer({
           played,
           viewer_chose: viewerChose,
           moved,
-          no_stream: noStream && !played,
+          // The metric keeps its own meaning: the provider carried nothing.
+          // A browser that cannot decode what it carries is a different number
+          // (see `codec_unsupported` in the incident stream), even though the
+          // trial comes back for both.
+          no_stream: deadOnBoot === 'no_stream' && !played,
         })
         if (moved) {
           failed.current = true
           unavailableRef.current(viewerChose ? 'switcher' : 'stall_auto', {
-            noStream: noStream && !played,
+            refund: !played && titleUnplayable(deadOnBoot),
           })
         }
       }
