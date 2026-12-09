@@ -37,6 +37,7 @@ Never commit `.env.local` or any key. Do not add streaming provider hosts to the
 | `tests/`                            | Vitest tests (`*.test.ts`, node environment)                                   |
 | `cloudflare/`, `db/`, `migrations/` | The Worker, D1 schema and migrations                                           |
 | `scripts/`                          | Maintenance scripts, wired into `package.json`                                 |
+| `docs/scripts.md`                   | Every pnpm script in one table: what it does and whether it needs secrets      |
 
 `CLAUDE.md` and `.claude/rules/` describe the architecture and constraints in more depth (the free Cloudflare plan drives many choices). `FEATURES.md` lists what exists and what is deliberately deferred.
 
