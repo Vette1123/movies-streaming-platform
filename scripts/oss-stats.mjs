@@ -30,7 +30,6 @@ const api = (path, what, extra = []) =>
   JSON.parse(gh(['api', path, ...extra], what))
 
 const since = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10)
-const isBot = (u) => !u || u.type === 'Bot' || /\[bot\]$/.test(u.login ?? '')
 
 const repo = api(`repos/${REPO}`, 'repo')
 let clones = { uniques: 'n/a' }
