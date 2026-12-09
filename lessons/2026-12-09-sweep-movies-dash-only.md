@@ -14,10 +14,17 @@
   `webkit`. With either value the answer is a DASH `index.mpd` with `playlistHeaders` (a cookie) and
   `requiresProxy`, and vidlink's own module rewrites it to `surge.flooderrr.store/sacdn/...&sc=<cookie>`.
   `hls` and `dash` still get the decoys. TV still gets real files under `standard`.
-- To play movies again, the relay must request `dash-hevc` and proxy the `.mpd` and `.m4s` with
-  the cookie, and the player needs a DASH path. The streams are HEVC, so Firefox cannot play them.
-  Until then, movies play through the embed servers that the player falls back to for each title.
-  The diagnosis is on #294.
+- Fixed in `reely-resolver-relay` a50327b. The relay now walks the environments in the order
+  `standard` → `webkit` → `dash-hevc` and stops at the first playable answer (`standard` first
+  because it is the only one that still carries TV episodes as progressive files). Movies come
+  back as HEVC DASH, so the relay translates the `.mpd` into an HLS fMP4 master (`dash.ts`) and
+  proxies the `.m4s` with the cookie, rather than adding dash.js to the player: hls.js already
+  plays it, the controls already work, and ~1 MB of dependency is avoided. The URL ends
+  `master.m3u8`, so the player's existing `isFile` test picks hls.js with no player change.
+- The streams are HEVC, so a browser without HEVC MSE cannot decode them. hls.js fires
+  `MANIFEST_INCOMPATIBLE_CODECS_ERROR` before any `MANIFEST_PARSED`, so the player gates on that
+  error and reports `codec_unsupported`; `titleUnplayable()` then hands the daily trial back and
+  the hero offers another server instead of a dead screen (`a5404b2`, site `3ffd721`).
 - SEO: the two "noindex" and "duplicate" title pages in the pending list (`/movies/281338`,
   `/movies/361743`) are verdicts from crawls in August and April. Live, both serve
   `index, follow` with a self-referencing canonical, and the daily task requests them.
@@ -39,6 +46,10 @@
   settled it.
 - `performance.getEntriesByType('resource')` on the real page named the hosts that played
   (`surge.flooderrr.store /sacdn *.mpd, *.m4s`).
+- `dash.ts` turns the static MPD into an HLS fMP4 master, so hls.js (already there, already
+  tested) plays it without a new player or a new dependency. The translation is pure, so it is
+  pinned against the real MPDs by `dash_test.ts` — 155 → 1827 segments / 9133.2 s, exactly the
+  manifest's own duration.
 
 ## Rules
 
@@ -46,3 +57,6 @@
   (headers, env flags) before reading the body.
 - A decoy-only answer for every title in a class (all movies) is an outage of that class, not a
   set of per-title gaps.
+- A provider whose manifest format the player lacks is a translation problem first. Converting the
+  manifest into a format the player already handles keeps the controls, the error paths and the
+  tests that already exist.
