@@ -35,6 +35,21 @@ describe('relay canary', () => {
     expect(selftestPassed({ ...file, master: {} })).toBe(false)
   })
 
+  it('passes the translated-DASH walk most films answer with now', () => {
+    const dash = {
+      ok: true,
+      master: {
+        isDash: true,
+        tracks: [{ kind: 'video', codecs: 'hev1.1.6.L90.90' }],
+      },
+      segment: { status: 206, bytes: 1024, ms: 90 },
+    }
+    expect(selftestPassed(dash)).toBe(true)
+    expect(selftestPassed({ ...dash, master: { isDash: true } })).toBe(true)
+    expect(selftestPassed({ ...dash, segment: { status: 403 } })).toBe(false)
+    expect(selftestPassed({ ...dash, ok: false })).toBe(false)
+  })
+
   it("names the provider's refusal, the way the Nov 7 outage read", () => {
     const error =
       'Error: no usable stream url (Error: /generate.php -> 403 "invalid or mismatched api token" len=31 server=cloudflare)'
