@@ -127,6 +127,32 @@ describe('shouldDropException', () => {
       )
     ).toBe(true)
   })
+
+  it('drops an empty, stackless error nothing can be learned from', () => {
+    // 2026-12-09 (PostHog 01a25bab, GitHub #319): Edge on iOS, 9 at once, 0.8s
+    // after the stall hop loaded a third-party embed. type "Error", value "",
+    // no stacktrace key at all, synthetic and unhandled.
+    const empty = {
+      event: '$exception',
+      properties: {
+        $exception_list: [
+          {
+            type: 'Error',
+            value: '',
+            mechanism: { handled: false, synthetic: true, type: 'generic' },
+          },
+        ],
+        $exception_types: ['Error'],
+        $exception_values: [''],
+      },
+    } as unknown as CaptureResult
+    expect(shouldDropException(empty)).toBe(true)
+    // Any message, or any frame of ours, keeps it.
+    expect(shouldDropException(exception('Error: boom'))).toBe(false)
+    expect(shouldDropException(exception('', [{ filename: CHUNK }]))).toBe(
+      false
+    )
+  })
 })
 
 describe('api error status', () => {

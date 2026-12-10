@@ -148,6 +148,27 @@ function isForeignException(event: CaptureResult): boolean {
 }
 
 /**
+ * True when no exception on the event carries a message or a single frame.
+ *
+ * A non-Error value thrown or rejected by code that is not ours (2026-12-09:
+ * Edge on iOS, a burst of nine as a third-party embed booted) reaches PostHog
+ * as a synthetic `Error` with value "" and no stacktrace. There is nothing in
+ * it to fix and nothing to find it by. Our own failures always carry one or
+ * the other: a thrown Error has a stack, and captureException passes a message.
+ */
+function isBlankException(event: CaptureResult): boolean {
+  const props = (event.properties ?? {}) as Record<string, unknown>
+  const list = props.$exception_list
+  if (!Array.isArray(list) || list.length === 0) return false
+  return (list as ExceptionItem[]).every((ex) => {
+    const frames = ex?.stacktrace?.frames
+    const hasFrames = Array.isArray(frames) && frames.length > 0
+    const hasMessage = typeof ex?.value === 'string' && ex.value.trim() !== ''
+    return !hasFrames && !hasMessage
+  })
+}
+
+/**
  * Stale-bundle and transport failures reach Error Tracking by a second route:
  * PostHog autocaptures them as unhandled window errors / rejections, which never
  * pass through the react-query reporter that already classifies them as expected
@@ -168,6 +189,7 @@ export function shouldDropException(event: CaptureResult): boolean {
   return (
     isNoiseException(messages) ||
     isUnactionableFailure(messages) ||
-    isForeignException(event)
+    isForeignException(event) ||
+    isBlankException(event)
   )
 }
