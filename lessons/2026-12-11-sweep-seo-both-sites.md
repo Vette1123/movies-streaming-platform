@@ -1,6 +1,7 @@
 # Sweep, 11 Dec: SEO on Reely and the downloader, three contributor PRs
 
 ## What
+
 - Reely: `seo:verify` 71/71 live, `seo:daily` OK (9 sitemaps read by Google with 0 errors,
   Bing 0 crawl issues, Bing submit throttled as usual), `cf:health 72` 0 kills in 57.7k
   invocations, 0 failed search-crawler requests, eyeball 5xx 0.004%.
@@ -16,6 +17,7 @@
   typecheck, lint, format.
 
 ## Mistakes
+
 - Ran eight network scripts at once (verify, daily, gsc, pending in both repos). Three
   failed: an oauth2.googleapis.com connect timeout, an ECONNRESET, and the downloader's
   "live sitemap unreadable". All three passed when rerun one at a time. Nearly "fixed" the
@@ -24,6 +26,7 @@
 - The ledger commit left out `[skip ci]`, so it set off one extra deploy.
 
 ## Rules
+
 - Run the search-engine scripts one at a time. A parallel batch fails on its own network
   contention.
 - Before blaming the WAF for a script's 403, probe with the script's own User-Agent. curl's UA
