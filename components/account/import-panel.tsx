@@ -215,7 +215,7 @@ export function ImportPanel() {
           onClick={() => fileInput.current?.click()}
         >
           {phase === 'working' ? (
-            <Loader2 className="mr-2 size-4 animate-spin" />
+            <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
           ) : (
             <Download className="mr-2 size-4" />
           )}

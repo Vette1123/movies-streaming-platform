@@ -145,7 +145,9 @@ export function ConfirmDialog({
             onClick={confirm}
             className={cn(buttonVariants(), styles.action)}
           >
-            {pending ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
+            {pending ? (
+              <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
+            ) : null}
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

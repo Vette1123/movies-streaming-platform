@@ -111,6 +111,7 @@ export class SectionErrorBoundary extends React.Component<
           )}
         >
           <Icon
+            aria-hidden
             className={cn(
               'size-4',
               stale &&
