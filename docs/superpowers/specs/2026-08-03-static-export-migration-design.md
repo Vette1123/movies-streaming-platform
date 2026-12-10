@@ -239,7 +239,7 @@ convention.
 
 **Pre-merge:**
 
-- `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm prettier:check`.
+- `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm format:check`.
 - `pnpm preview` locally (now possible on Windows) and drive every route in a
   real browser: home, movies list, TV list, both genre routes, a prerendered
   detail page, a tail detail page, a collection, watchlist, watch history,
