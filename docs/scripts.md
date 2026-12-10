@@ -1,0 +1,78 @@
+# pnpm scripts
+
+Every script in `package.json`, what it does, and whether it needs secrets.
+"Needs secrets" was read from each script's file (including one level of local
+imports) — `process.env` reads only; nothing was guessed.
+
+| Script                 | What it does                                                                  | Needs secrets?       |
+| ---------------------- | ----------------------------------------------------------------------------- | -------------------- |
+| `dev`                  | Starts the Next.js dev server (turbopack)                                     | none                 |
+| `build`                | Production Next.js build                                                      | none                 |
+| `start`                | Serves the production build                                                   | none                 |
+| `lint`                 | oxlint, type-aware, denies warnings                                           | none                 |
+| `format`               | oxfmt writes formatting                                                       | none                 |
+| `format:check`         | oxfmt verifies formatting only                                                | none                 |
+| `imdb:ratings`         | Downloads IMDb's non-commercial ratings dataset and shards it into `.cache/`  | none                 |
+| `people:refresh`       | Refreshes `data/people.json` (per-person pages)                               | TMDB                 |
+| `ratings:refresh`      | Refreshes the committed media-ratings snapshot (RT/Metacritic via OMDb)       | TMDB + OMDb          |
+| `sitemap:ledger`       | Folds the live sitemap's title URLs into `data/sitemap-ledger.json`           | TMDB                 |
+| `takedown`             | Disables playback for a title after a copyright notice                        | TMDB                 |
+| `images:check`         | Self-checks the image CDN fallback chain URL shapes                           | none                 |
+| `images:check:live`    | Same as `images:check`, plus fetches each URL live                            | none                 |
+| `build:worker`         | Bundles `cloudflare/worker.js` for workerd                                    | none                 |
+| `build:cf`             | Production build: static export + bundled Worker                              | none                 |
+| `kodi:zip`             | Zips the committed Kodi add-on into `public/`                                 | none                 |
+| `kodi:probe`           | E2E probe of the Reely Player paywall + Kodi add-on against a real deployment | Cloudflare           |
+| `preview`              | `build:cf` then `wrangler dev`                                                | Cloudflare           |
+| `deploy`               | Deploys the static export + Worker                                            | Cloudflare + PostHog |
+| `indexnow`             | Submits changed sitemap URLs to IndexNow                                      | none                 |
+| `deploy:full`          | `build:cf` then `deploy`                                                      | Cloudflare + PostHog |
+| `fonts:og`             | Regenerates the OG-font TypeScript module from Google Fonts                   | none                 |
+| `icons:build`          | Pre-renders the static icon files in `public/`                                | none                 |
+| `icons:verify`         | Checks the deployed icon surface                                              | none                 |
+| `apps:icons`           | Copies companion-app launcher icons into `public/apps/`                       | none                 |
+| `seo:verify`           | Checks deployed pages for SEO-crawl issues                                    | none                 |
+| `seo:submit`           | Resubmits the live sitemap to Search Console and Bing                         | GSC + Bing           |
+| `seo:daily`            | The daily search-engine run (submit + pending)                                | GSC + Bing           |
+| `seo:gsc`              | What Google Search shows of the site                                          | GSC                  |
+| `lighthouse`           | Lighthouse median runs with score explanations                                | none                 |
+| `og:build`             | Pre-renders the OG image to `public/opengraph-image.png`                      | none                 |
+| `embed:probe`          | Screens a candidate embed provider (sandboxed iframe)                         | none                 |
+| `d1:migrate`           | Applies D1 migrations locally                                                 | Cloudflare           |
+| `d1:migrate:remote`    | Applies D1 migrations to the remote database                                  | Cloudflare           |
+| `d1:seed`              | Seeds the local D1 database (dev data)                                        | Cloudflare           |
+| `d1:seed:owner`        | Seeds the local D1 database (owner data)                                      | Cloudflare           |
+| `d1:seed:owner:remote` | Seeds the remote D1 database (owner data)                                     | Cloudflare           |
+| `waf:apply`            | One-shot Cloudflare WAF setup                                                 | Cloudflare           |
+| `dns:harden`           | DNS hardening: CAA records + the three no-email records                       | Cloudflare           |
+| `cf:health`            | Read-only production health check for the Cloudflare deployment               | Cloudflare           |
+| `cf:cpu`               | Per-route Worker CPU read-out                                                 | Cloudflare           |
+| `cf:mix`               | Worker invocation breakdown by route × user-agent                             | Cloudflare           |
+| `hop:probe`            | Proves a playing stream is never taken from the viewer                        | none                 |
+| `relay:canary`         | Checks whether the Reely Player can play right now (read-only)                | none                 |
+| `relay:fallback`       | `relay:canary` restricted to the fallback providers                           | none                 |
+| `library:canary`       | Checks whether the own-library media plane can serve (read-only)              | none                 |
+| `dev:stop`             | Stops every local server this checkout started                                | none                 |
+| `posthog:query`        | Runs a HogQL query against the project's PostHog and prints rows              | PostHog              |
+| `posthog:issues`       | The PostHog error-tracking board                                              | PostHog              |
+| `posthog:usage`        | What people actually use                                                      | PostHog              |
+| `posthog:setup`        | Applies dashboards to the live PostHog project                                | PostHog              |
+| `errors:triage`        | Triages the GitHub issues PostHog error tracking files                        | PostHog              |
+| `share:probe`          | E2E probe of the share cards against a real deployment                        | Cloudflare           |
+| `trial:probe`          | E2E probe of the trial refund against a real deployment                       | Cloudflare           |
+| `search:probe`         | Proves the search palette results scroll on a phone                           | none                 |
+| `cls:probe`            | Measures layout shifts on a phone viewport                                    | none                 |
+| `shots`                | Screenshots pages for UI review                                               | none                 |
+| `vt:probe`             | Proves the details crossfade never leaks an unhandled rejection               | none                 |
+| `resume:probe`         | Proves "continue watching" survives the round trip                            | none                 |
+| `pro`                  | Grants (or revokes) a supporter grant to an address                           | Cloudflare           |
+| `sponsor:stats`        | 30-day audience numbers for sponsors, from PostHog                            | PostHog              |
+| `sponsors:expire`      | Removes expired paid mentions from the README                                 | none                 |
+| `test`                 | Vitest                                                                        | none                 |
+| `typecheck`            | `tsc --noEmit` on TypeScript 7                                                | none                 |
+| `test:watch`           | Vitest watch mode                                                             | none                 |
+| `stream:chain`         | Checks whether a stalled viewer is hopped to a different provider             | none                 |
+| `stream:order`         | Reorders the stream slots                                                     | none                 |
+| `cf:alerts`            | Cloudflare notification policies                                              | Cloudflare           |
+| `seo:pending`          | What Google has not indexed + today's Request Indexing picks                  | GSC                  |
+| `oss:stats`            | Repo standing vs the Claude-for-Open-Source criteria                          | gh CLI login         |
