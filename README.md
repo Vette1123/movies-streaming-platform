@@ -13,6 +13,7 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38BDF8?logo=tailwindcss&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
 
 ### 🚀 [Watch on Reely Space →](https://www.reely.space)
 
@@ -45,6 +46,10 @@ No account is needed to browse, rate or track; signing in only syncs your librar
 
 ⭐ If Reely is useful to you, please star the repo.
 
+**Explore:** [Movies](https://www.reely.space/movies) · [TV shows](https://www.reely.space/tv-shows) · [Pick by mood](https://www.reely.space/mood) · [Trailer Reels](https://www.reely.space/reels) · [Match Night](https://www.reely.space/match-night) · [Watch Together](https://www.reely.space/watch-together) · [Public lists](https://www.reely.space/lists) · [People](https://www.reely.space/people) · [Kodi add-on](https://www.reely.space/kodi)
+
+**Contents:** [Features](#-features) · [Progressive Web App](#-progressive-web-app) · [Architecture](#%EF%B8%8F-architecture) · [Tech stack](#%EF%B8%8F-tech-stack) · [Getting started](#-getting-started) · [Contributing](#-contributing) · [Sponsors](#-sponsors) · [License](#-license)
+
 ## ✨ Features
 
 - **TMDB-powered catalog** — trending, popular, top-rated, now-playing, and on-the-air movies and TV shows, pulled live from the TMDB API.
@@ -71,7 +76,7 @@ No account is needed to browse, rate or track; signing in only syncs your librar
 - **Stats & year cards** — your watching in numbers, plus shareable year cards and spoiler-safe share cards.
 - **Kodi add-on** — Reely on the TV through Kodi ([reely.space/kodi](https://www.reely.space/kodi)).
 - **Privacy-first** — no account required; without one, your watchlist, history and recent searches never leave your browser.
-- **SEO & structured data** — full JSON-LD (Website, Organization, CollectionPage, Breadcrumb), Open Graph, Twitter Cards, dynamic OG image generation, sitemap, and robots.
+- **SEO & structured data** — JSON-LD on every page type (Movie, TVSeries, VideoObject for trailers, Person, CollectionPage, ItemList, ProfilePage, BreadcrumbList, WebSite, Organization), Open Graph and Twitter Cards, a sitemap index across ~80k URLs, and robots. The share image is pre-rendered at build time (`pnpm og:build`): rendering it per request blew the Worker CPU budget.
 - **Accessible & responsive** — skip-to-content, aria roles, a dedicated mobile nav, and a dark aurora UI that scales to phones.
 - **Optimized imagery** — `wsrv.nl` CDN with an automatic TMDB origin fallback, driven by a custom `next/image` loader so every image still ships a real `srcset` and each device downloads the size it actually renders.
 - **Installable PWA** — see the [Progressive Web App](#-progressive-web-app) section below.
@@ -113,7 +118,7 @@ Detail pages use TMDB `append_to_response` so a whole page renders on one TMDB r
 | Layer           | Technology                                                                                         |
 | --------------- | -------------------------------------------------------------------------------------------------- |
 | Framework       | Next.js 16 (App Router, Turbopack, RSC, static export) + React 19                                  |
-| Language        | TypeScript 7 (native compiler; lint parses on TS 6)                                                |
+| Language        | TypeScript 7 (native compiler; oxlint type-aware rules via tsgolint)                               |
 | Styling         | Tailwind CSS 4 + `tailwindcss-animate` + `@tailwindcss/typography`                                 |
 | UI              | shadcn/ui + Radix UI, `lucide-react` icons, Framer Motion, `sonner` toasts                         |
 | Data fetching   | TanStack Query 5 + React Server Components                                                         |
@@ -194,7 +199,7 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), then pick a 
 
 [![Contributors](https://img.shields.io/github/contributors/Vette1123/movies-streaming-platform)](https://github.com/Vette1123/movies-streaming-platform/graphs/contributors)
 
-## 🤝 Sponsors
+## 💛 Sponsors
 
 Reely is free and stays free. Besides its supporters, it is paid for by one sponsor card per page: on the homepage, under every film and episode, and on nearly every page between. There are no popups, no redirects, nothing over the video, no ad network and no third-party script. Supporters never see the card.
 
@@ -221,6 +226,10 @@ Sponsor links are marked `rel="sponsored"`. Some links on the site are affiliate
 - A booked sponsor's line in this README goes between dated markers, `<!-- sponsor:<id> until=<ISO instant> -->` and `<!-- /sponsor:<id> -->`, right under the Masareef line. `.github/workflows/expire-sponsors.yml` deletes it the day it ends and pushes, so nothing is left to remember; `pnpm sponsors:expire` runs the same thing locally.
 
 </details>
+
+## 📄 License
+
+MIT. See [LICENSE.md](LICENSE.md).
 
 ## 🙌 Credits
 
