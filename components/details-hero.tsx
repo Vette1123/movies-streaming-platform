@@ -273,15 +273,16 @@ export const DetailsHero = ({
   const onReelyUnavailable = React.useCallback(
     (
       via: 'switcher' | 'stall_auto' = 'stall_auto',
-      detail?: { noStream: boolean }
+      detail?: { refund: boolean }
     ) => {
       if (!sourceControl) return
       // A free trial cannot "select" its way off - an anonymous visitor has no
       // switching at all - so leaving the trial is its own exit, back to the
-      // server they had before. A title the provider does not carry gives the
-      // day's trial back: it was spent on nothing.
+      // server they had before. A title that could not play for a reason of its
+      // own - the provider does not carry it, or this browser cannot decode it
+      // - gives the day's trial back: it was spent on nothing.
       if (sourceControl.trial.status === 'active') {
-        if (detail?.noStream && selfHost) sourceControl.trial.refund(selfHost)
+        if (detail?.refund && selfHost) sourceControl.trial.refund(selfHost)
         sourceControl.trial.end()
         return
       }

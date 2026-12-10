@@ -33,6 +33,30 @@ const SETTLE_DELAY_MS = 300
 const VISIBLE_THROTTLE_MS = 15_000
 
 /**
+ * The last answer this visit, so a remount paints the row at once.
+ *
+ * Every return to the homepage (Back, the logo) mounts the row afresh. Starting
+ * from an empty queue meant no row until /api/next-up answered — 200ms to 2s on
+ * a cold Worker — and then the row shoved the restored scroll position down.
+ * The remount now shows what it showed a moment ago and refreshes in place.
+ *
+ * Module memory, not localStorage: it never exists during hydration (so the
+ * server HTML still matches), and it dies with the tab.
+ * ponytail: one slot per tab, not per account. A different person signing in
+ * comes through the OAuth redirect, a full load that starts empty; an answer
+ * saying "not entitled" (401/402) clears it.
+ */
+let lastAnswer: { items: NextUpItem[]; started: number } | null = null
+
+/** Record (or with null, forget) the queue the next mount starts from. */
+export function rememberNextUp(
+  items: NextUpItem[] | null,
+  started = items?.length ?? 0
+): void {
+  lastAnswer = items ? { items, started } : null
+}
+
+/**
  * The up-next queue, kept live.
  *
  * One fetcher shared by the home rail and the account panel, because a queue
@@ -55,9 +79,13 @@ export function useNextUp(enabled: boolean): {
   items: NextUpItem[]
   started: number
 } {
-  const [state, setState] = useState<NextUpState>('loading')
-  const [items, setItems] = useState<NextUpItem[]>([])
-  const [started, setStarted] = useState(0)
+  const [state, setState] = useState<NextUpState>(() =>
+    lastAnswer ? 'ready' : 'loading'
+  )
+  const [items, setItems] = useState<NextUpItem[]>(
+    () => lastAnswer?.items ?? []
+  )
+  const [started, setStarted] = useState(() => lastAnswer?.started ?? 0)
 
   const loadingRef = useRef(false)
   const lastLoadRef = useRef(0)
@@ -75,6 +103,9 @@ export function useNextUp(enabled: boolean): {
         started?: number
       } | null
       if (!response.ok || !body?.success) {
+        if (response.status === 401 || response.status === 402) {
+          rememberNextUp(null)
+        }
         setState('failed')
         trackApiError({
           source: 'next_up',
@@ -83,6 +114,7 @@ export function useNextUp(enabled: boolean): {
         })
         return
       }
+      rememberNextUp(body.items ?? [], body.started ?? 0)
       setItems(body.items ?? [])
       setStarted(body.started ?? 0)
       setState('ready')

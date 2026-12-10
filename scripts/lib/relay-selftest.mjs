@@ -61,14 +61,16 @@ export const HEALTH_QUERY = TITLES.find((title) => !title.degraded).query
  * A /selftest answer is a pass only when the walk reached a real segment.
  * `ok: true` alone means nothing threw; the segment status is the proof.
  *
- * Two walks pass: the HLS one (vidsrcme — a rewritten playlist whose segment
- * fetch answered 200) and the progressive-file one (vidlink — a bare ranged
- * request at a signed mp4 that answered 200 or 206 video/*).
+ * Three walks pass: the HLS one (vidsrcme — a rewritten playlist whose segment
+ * fetch answered 200), the progressive-file one (vidlink — a bare ranged
+ * request at a signed mp4 that answered 200 or 206 video/*), and the
+ * translated-DASH one (vidlink's HEVC vault — the relay's own master.m3u8 and
+ * one fMP4 init segment, which is what a browser plays).
  */
 export function selftestPassed(stages) {
   return Boolean(
     stages?.ok &&
-    (stages.master?.isM3U || stages.master?.isFile) &&
+    (stages.master?.isM3U || stages.master?.isFile || stages.master?.isDash) &&
     [200, 206].includes(stages.segment?.status)
   )
 }
@@ -78,7 +80,7 @@ export function selftestReason(stages) {
   if (!stages) return 'no answer'
   if (stages.coolingFor) return `rate-limited, cooling ${stages.coolingFor}s`
   if (stages.error) return stages.error
-  if (!stages.master?.isM3U && !stages.master?.isFile)
+  if (!stages.master?.isM3U && !stages.master?.isFile && !stages.master?.isDash)
     return 'master is neither a playlist nor a file'
   return `segment ${stages.segment?.status ?? 'missing'}`
 }
