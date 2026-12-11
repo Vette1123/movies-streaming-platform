@@ -10,7 +10,7 @@
 // would be felt first by a person pressing play. This walks the two layers in
 // the order a play does and names the first one that broke:
 //
-//   1. the catalog file answers and names at least one title
+//   1. the catalog file answers with a `titles` map (empty is healthy)
 //   2. every catalogued title's master.m3u8 answers 200 + `#EXTM3U`, and one
 //      segment off that manifest answers 200 with bytes
 //
@@ -67,6 +67,24 @@ const firstRef = (manifest) =>
     .map((l) => l.trim())
     .find((l) => l && !l.startsWith('#'))
 
+/**
+ * Read a catalog body. An empty `titles` map is a healthy plane: tier 0 then
+ * stays out of the play path and every title resolves through the providers
+ * (the 2026-12-11 test-clip cleanup left it that way on purpose). Only a body
+ * that is not a catalog at all is a break.
+ */
+export function readCatalog(cat) {
+  const map = cat?.titles
+  if (!map || typeof map !== 'object' || Array.isArray(map)) {
+    return { ok: false, detail: 'catalog answers but is not a catalog' }
+  }
+  const titles = Object.entries(map)
+  const detail = titles.length
+    ? `${titles.length} titles`
+    : 'empty: no hosted titles, tier 0 out of the play path'
+  return { ok: true, detail, titles }
+}
+
 async function checkCatalog() {
   const res = await fetch(`${LIBRARY}/${CATALOG}`, {
     headers: { 'user-agent': UA },
@@ -75,12 +93,7 @@ async function checkCatalog() {
   if (!res.ok) {
     return { ok: false, detail: `catalog ${res.status}` }
   }
-  const cat = await res.json().catch(() => null)
-  const titles = Object.entries(cat?.titles ?? {})
-  if (!titles.length) {
-    return { ok: false, detail: 'catalog answers but names no titles' }
-  }
-  return { ok: true, detail: `${titles.length} titles`, titles }
+  return readCatalog(await res.json().catch(() => null))
 }
 
 /**
