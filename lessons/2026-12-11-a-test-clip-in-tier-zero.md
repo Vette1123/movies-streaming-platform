@@ -12,8 +12,7 @@
   catalog file name does not change, so the player binding stayed valid.
 - Verified live: the catalog is `{ "titles": {} }`, the old manifest 404s,
   `trial:probe` answers `stream: true, why: relay_200` (tier 0 is out of the
-  path), and the real film plays at `duration 8348.3 s` (02:19:08) instead of
-  30.
+  path), and the real film plays at `duration 8348.3 s` (02:19:08) instead of 30.
 
 ## Mistakes
 
