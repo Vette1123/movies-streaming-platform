@@ -24,6 +24,8 @@ const ALLOWED: Record<string, string> = {
   NEXT_PHASE: 'set by Next.js during the build',
   NEXT_PUBLIC_BUILD_TIME:
     'stamped by next.config.mjs at build time, never from .env',
+  REELY_BUILD_WORKERS:
+    'the export build worker count published by next.config.mjs, never from .env',
 }
 
 function stripComments(source: string) {

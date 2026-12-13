@@ -1,5 +1,6 @@
 import { withPostHogConfig } from '@posthog/nextjs-config'
 import { realpathSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import path from 'node:path'
 
 // Production is a pure static export on Cloudflare Workers: `next build` writes
@@ -14,6 +15,28 @@ import path from 'node:path'
 // on every single hit — killing 25-40% of all invocations.
 // See docs/superpowers/specs/2026-08-03-static-export-migration-design.md
 const isStaticExport = process.env.DEPLOY_TARGET === 'cloudflare'
+
+// The prerender worker pool, and why it is capped.
+//
+// Next derives the pool from the core count (`availableParallelism() - 1`, then
+// capped by the page count). The TMDB semaphore in lib/fetch-client.ts is per
+// PROCESS, so the build's real ceiling is the per-process cap x workers: a
+// 12-core machine ran 11 workers x 6 = 66 requests in flight against TMDB's
+// tolerance of ~18, and `pnpm build:cf` died on a 429 halfway through
+// /collection while CI (3 workers) sat at exactly 18. Six workers keeps the
+// pool at 18 on any machine and changes nothing on CI.
+//
+// Every build publishes the pool size it will actually use, so the workers can
+// divide the one budget TMDB enforces between them (lib/build-concurrency.ts).
+// The export caps the pool; a plain `next build` keeps Next's own count. Both
+// end up inside the budget, which a flat per-process cap could not do.
+// See lib/build-concurrency.ts.
+const MAX_EXPORT_WORKERS = 6
+const osWorkers = Math.max(1, availableParallelism() - 1)
+const exportWorkers = Math.min(osWorkers, MAX_EXPORT_WORKERS)
+process.env.REELY_BUILD_WORKERS ??= String(
+  isStaticExport ? exportWorkers : osWorkers
+)
 
 // `headers()` and `redirects()` are unsupported in a static export, so their
 // production equivalents live in public/_headers and public/_redirects, which
@@ -83,6 +106,9 @@ const baseConfig = {
   // in the build comes close to this, so the ceiling is generous on purpose.
   staticPageGenerationTimeout: 300,
   experimental: {
+    // The export build's worker pool: see MAX_EXPORT_WORKERS. Only the export —
+    // `next dev` has no pool, and capping it would just slow compilation.
+    ...(isStaticExport ? { cpus: exportWorkers } : {}),
     // Not `inlineCss`, measured: it writes the stylesheet into every document, its
     // flight data and the Worker's four inlined shells, taking the Worker from
     // 472KB to 2.8MB and every page's HTML up by 500KB.

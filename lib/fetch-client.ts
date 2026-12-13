@@ -1,3 +1,4 @@
+import { tmdbConcurrency } from '@/lib/build-concurrency'
 import { apiConfig } from '@/lib/tmdbConfig'
 
 // Merge any querystring already on `url` with the `query` object (query wins on
@@ -25,14 +26,20 @@ const buildUrl = (url: string, query: Record<string, unknown>): string => {
 // At runtime this is nearly free: reads are served from cache, so few TMDB
 // calls are ever in flight and the retry only fires on the rare live miss.
 // NOTE: this is a PER-PROCESS cap and the build is not one process. Next
-// prerenders with a worker pool ('Collecting page data using 3 workers'), each
-// with its own copy of this module — so the real ceiling is MAX_CONCURRENT x
-// workers. At 10 that was 30 in flight, and buildMediaStaticParams alone fires
-// 55 list requests at once from every one of them. TMDB answered 429 for longer
-// than MAX_RETRIES could ride out, and allSettled then swallowed it: a whole
-// list page (~20 ids) silently missing from the prerender set AND the sitemap.
-// 6 x 3 = 18 keeps the pool inside TMDB's tolerance.
-const MAX_CONCURRENT = 6
+// prerenders with a worker pool, each with its own copy of this module — so the
+// real ceiling is MAX_CONCURRENT x workers. At 10 that was 30 in flight, and
+// buildMediaStaticParams alone fires 55 list requests at once from every one of
+// them. TMDB answered 429 for longer than MAX_RETRIES could ride out, and
+// allSettled then swallowed it: a whole list page (~20 ids) silently missing
+// from the prerender set AND the sitemap.
+//
+// A flat 6 assumed 3 workers, which was the CI runner's count. Next derives the
+// pool from the core count (`availableParallelism() - 1`), so a 12-core machine
+// ran 11 workers x 6 = 66 and `pnpm build:cf` died on TMDB 429 halfway through
+// /collection while CI stayed at exactly 18. next.config.mjs now caps the pool
+// and publishes the count, so the cap below is one process's share of the one
+// budget TMDB enforces — see lib/build-concurrency.ts.
+const MAX_CONCURRENT = tmdbConcurrency(Number(process.env.REELY_BUILD_WORKERS))
 const MAX_RETRIES = 6
 
 // The concurrency governor exists ONLY for `next build`: generateStaticParams
