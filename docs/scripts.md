@@ -71,6 +71,7 @@ imports) — `process.env` reads only; nothing was guessed.
 | `test`                 | Vitest                                                                        | none                 |
 | `typecheck`            | `tsc --noEmit` on TypeScript 7                                                | none                 |
 | `test:watch`           | Vitest watch mode                                                             | none                 |
+| `test:coverage`        | Per-file coverage over `lib/`, `hooks/` and `services/`                       | none                 |
 | `stream:chain`         | Checks whether a stalled viewer is hopped to a different provider             | none                 |
 | `stream:order`         | Reorders the stream slots                                                     | none                 |
 | `cf:alerts`            | Cloudflare notification policies                                              | Cloudflare           |

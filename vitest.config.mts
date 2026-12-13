@@ -19,5 +19,15 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // `pnpm test:coverage` is how you find the next helper worth testing; the
+    // numbers are a map, not a gate. No thresholds: a percentage of `lib/` does
+    // not tell anybody whether the code that decides entitlement is covered, and
+    // a threshold invites tests that exist to raise a number. Coverage of the
+    // routes the app actually rendered is still measured in a browser, not here.
+    coverage: {
+      provider: 'v8',
+      include: ['lib/**', 'hooks/**', 'services/**'],
+      reporter: ['text-summary', 'json-summary'],
+    },
   },
 })

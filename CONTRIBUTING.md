@@ -56,7 +56,9 @@ pnpm format          # oxfmt writes; `pnpm format:check` only verifies
 pnpm test            # Vitest
 ```
 
-CI runs the same four on every PR. Notes:
+`pnpm test:coverage` runs the same suite and prints a per-file coverage summary
+for `lib/`, `hooks/` and `services/` — use it to pick an untested helper, not as
+a target to hit. CI runs the four commands above on every PR. Notes:
 
 - Style is enforced by the formatter: no semicolons, single quotes, 2 spaces. Do not hand-reorder imports.
 - No nested ternaries. Extract a small pure helper.
