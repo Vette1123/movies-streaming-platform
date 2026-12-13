@@ -212,6 +212,11 @@ const serverOnlyConfig = {
         destination: '/favicon.ico',
         permanent: true,
       },
+      {
+        source: '/images/favicon.ico',
+        destination: '/favicon.ico',
+        permanent: true,
+      },
     ]
   },
 }

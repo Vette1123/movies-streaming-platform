@@ -22,6 +22,7 @@
 /favicon.png             /favicon.ico 301
 /icon/favicon.ico        /favicon.ico 301
 /img/favicon.ico         /favicon.ico 301
+/images/favicon.ico      /favicon.ico 301
 
 # A trailing slash would otherwise get Cloudflare's default 307 to the slashless
 # page: a TEMPORARY redirect, so a link posted with a slash never hands its
