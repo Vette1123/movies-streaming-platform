@@ -1,10 +1,12 @@
-# Sweep: a fourth scanner wordlist, three unpushed commits
+# Sweep: a fourth scanner wordlist
 
 ## What
 
 - Local `main` was 3 commits ahead of `origin/main`: the TMDB pool budget fix
   for many-core machines, next 16.5.1 + framer-motion 15, and the OMDb doc fix.
-  Typecheck, lint, format and all tests passed on them; they ship in this PR.
+  Typecheck, lint, format and all tests passed on them. Another session pushed
+  them (rebased) while this PR was open, so the PR conflicted; a rebase dropped
+  them as already applied.
 - `cf:health`: 0 kills, 0 eyeball 5xx, invocations 23% of cap, PostHog 0 open,
   relay canary 3/3. Worker CPU p99 12.2ms, the same gauge as the morning sweep
   (tail-id fallbacks), no kills.
