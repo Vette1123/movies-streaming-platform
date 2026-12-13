@@ -46,6 +46,15 @@ export const BUCKETS = [
     'bot: backup/log/package-file wordlist (404, nothing to find)',
     /(\.(zip|rar|7z|tar|tar\.gz|tgz|bak|backup|save|old|orig|sql|log)$|\/backups?[./]|\.npmrc$|\/node_modules\/|\.hg\/|\/CVS\/|\.gitmodules$|^\/vendor\/?$|(yarn|package-lock|pnpm-lock)\.(lock|json|yaml)$|docker-compose|amplify\.ya?ml$|config(\.[\w-]+)?\.(py|json)$|auth\.json$)/i,
   ],
+  // Fourth wordlist, sampled 2026-12-13, when it was the entire unclassified
+  // column (236 in 24h): shell histories, CI/VCS dotfiles, database dumps and
+  // server config (`/.zsh_history`, `/.htpasswd`, `/redis.conf`, `/db.sqlite`,
+  // `/elmah.axd`, `/appsettings.Production.json`). Bare names are anchored to
+  // the root so a real route ending in the same word stays unclassified.
+  [
+    'bot: dotfile/history/db-dump wordlist (404, nothing to find)',
+    /(_history$|^\/\.(bzr|circleci|config|nuget|drone|editorconfig|flowconfig|htpasswd|my\.cnf)\b|\.(conf|cnf|ini|toml|sqlite3?|axd|sql\.gz)$|^\/(Procfile|_profiler|core|config|env|env\.js|error_log|backups|nuget\.config|robomongo\.json|google-services\.json|amplifyconfiguration\.json)$|^\/appsettings[.\w]*\.json$)/i,
+  ],
   // Android App Links verification. A device or a store crawler asks every
   // domain an app claims whether the domain agrees. This one does not publish
   // the file, so 404 is the correct answer and nothing is broken by it.

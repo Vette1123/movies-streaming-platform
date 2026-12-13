@@ -42,6 +42,52 @@ describe('cf-health eyeball 4xx buckets', () => {
     expect(bucketFor(row(path))).toBeDefined()
   })
 
+  // The whole unclassified column on 2026-12-13: a fourth wordlist.
+  it.each([
+    '/.bash_history',
+    '/.irb_history',
+    '/.psql_history',
+    '/.zsh_history',
+    '/.bzr/branch/branch.conf',
+    '/.circleci/ssh-config',
+    '/.config/gcloud/configurations/config_default',
+    '/.drone.yml',
+    '/.editorconfig',
+    '/.flowconfig',
+    '/.htpasswd',
+    '/.my.cnf',
+    '/.nuget/nuget.config',
+    '/nuget.config',
+    '/Procfile',
+    '/_profiler',
+    '/amplifyconfiguration.json',
+    '/appsettings.Production.json',
+    '/backups',
+    '/config',
+    '/config.prod.ini',
+    '/config.toml',
+    '/core',
+    '/database.sqlite',
+    '/db.sqlite',
+    '/elmah.axd',
+    '/env',
+    '/env.js',
+    '/error_log',
+    '/google-services.json',
+    '/mysql.sql.gz',
+    '/redis.conf',
+    '/robomongo.json',
+  ])('files the dotfile/dump/server-config probe %s', (path) => {
+    expect(bucketFor(row(path))).toMatch(/wordlist/)
+  })
+
+  it('does not swallow real pages that share a word with the wordlist', () => {
+    expect(bucketFor(row('/person/1780975'))).toBeUndefined()
+    expect(bucketFor(row('/collection/4689'))).toBeUndefined()
+    expect(bucketFor(row('/movies/550/core'))).toBeUndefined()
+    expect(bucketFor(row('/genre/history'))).toBeUndefined()
+  })
+
   it("files the player's no-stream answer, not its failure", () => {
     const resolve = (status: number) => ({
       clientRequestPath: '/api/stream/resolve',
