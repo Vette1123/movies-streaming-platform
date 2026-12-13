@@ -16,9 +16,10 @@
 /build
 
 # build-time caches: the IMDb rating shards (scripts/build-imdb-ratings.mjs)
-# and the OMDb rating answers (lib/omdb-cache.ts). Both are BUILD INPUTS —
-# read off disk while the pages render, and carried between deploys by the CI
-# cache. Never committed, never shipped.
+# and the OMDb rating answers (lib/omdb-cache.ts). Both are BUILD INPUTS - read
+# off disk while the pages render. The OMDb cache is a local build's own store:
+# a deploy passes no OMDb key, so a deploy neither reads nor writes it. Never
+# committed, never shipped.
 /.cache/
 
 # Built from kodi/ by scripts/build-kodi-zip.mjs on every build:cf.

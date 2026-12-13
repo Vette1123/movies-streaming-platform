@@ -6,12 +6,14 @@
  * TMDB are free and keyless. Rotten Tomatoes and Metacritic are not: there is
  * no free official RT API, and OMDb's free tier allows 1,000 requests a DAY.
  *
- * So the answers live in the repository, and this script is the only thing
- * that asks OMDb for them. It runs once a day in CI (workflows/ratings.yml)
- * and commits what it learns, which means:
+ * So the answers live in the repository. This script runs once a day in CI
+ * (workflows/ratings.yml) and commits what it learns, which means:
  *
- *   - the BUILD never calls OMDb at all. It reads the file. A deploy is
- *     quota-free, and a deploy cannot be slowed by a third party's cap.
+ *   - the DEPLOY never asks OMDb anything: the build step is given no key, it
+ *     reads the file, and a deploy cannot be slowed by a third party's cap.
+ *     A local build may gap-fill what the file is missing under its own
+ *     bounded budget (services/omdb.ts, 800 a day) - this script is what
+ *     COMMITS those answers.
  *   - the daily quota is only ever spent on titles nobody has looked up yet.
  *     After the first two days the catalogue is covered and the quota is
  *     untouched; from then on the script spends a handful of requests a day

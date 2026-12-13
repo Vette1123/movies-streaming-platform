@@ -139,42 +139,18 @@ export const isOmdbQuotaSpent = (): boolean => quotaSpent
 let announced = false
 
 /**
- * The titles a build wanted a rating for.
- *
- * The build knows which titles it renders; the refresh command
- * (`pnpm ratings:refresh`) needs to know which titles are still missing, and
- * it cannot see the build's memory. So the build leaves a note: a list of the
- * ids it asked about, next to the answers, in the same directory the CI
- * cache carries between deploys.
- */
-const noteWantedTitle = async (imdbId: string): Promise<void> => {
-  try {
-    const { mkdir, readFile, writeFile } = await import('node:fs/promises')
-    const path = await import('node:path')
-    const dir = path.join(process.cwd(), '.cache', 'media-ratings')
-    const file = path.join(dir, 'wanted.json')
-    await mkdir(dir, { recursive: true })
-    const current = JSON.parse(
-      await readFile(file, 'utf8').catch(() => '[]')
-    ) as string[]
-    if (current.includes(imdbId)) return
-    await writeFile(file, JSON.stringify([...current, imdbId]), 'utf8')
-  } catch {
-    // The note is a convenience, not a requirement.
-  }
-}
-
-/**
  * The ratings for one title, or null.
  *
- * The key is read from the environment: `OMDB_API_KEY` locally, and a GitHub
- * secret in production. Without a key this returns null immediately — no
- * request, no key error in the logs, no rate-limit counter burnt.
+ * The key is read from the environment: `OMDB_API_KEY` locally, where a build
+ * fills the gaps the committed snapshot has. The deploy passes no key, so a
+ * deploy answers from that snapshot and spends no request at all. Without a
+ * key this returns null immediately — no request, no key error in the logs, no
+ * rate-limit counter burnt.
  *
- * The answer is cached on disk (lib/omdb-cache.ts): the free tier allows
- * 1,000 requests a day and the details build renders about a thousand pages,
- * so a build that fetched every rating every time would spend the whole quota
- * on the first run and fail every day after it.
+ * A local build's answers are cached on disk (lib/omdb-cache.ts): the free
+ * tier allows 1,000 requests a day and the details build renders about a
+ * thousand pages, so a build that fetched every rating every time would spend
+ * the whole quota on the first run and fail every day after it.
  */
 export const getOmdbRatings = async (
   imdbId?: string | null
@@ -227,7 +203,6 @@ export const getOmdbRatings = async (
       `[omdb] fetching ratings, ${await omdbBudgetLeft()} request(s) left in today's budget`
     )
   }
-  await noteWantedTitle(imdbId)
 
   try {
     // No `type`: OMDb would then answer for a MOVIE only, and a series would

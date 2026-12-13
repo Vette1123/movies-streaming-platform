@@ -1,13 +1,14 @@
 // A build-time cache for the OMDb answers, with a daily budget.
 //
 // OMDb's free tier allows 1,000 requests a DAY, and the details build renders
-// about a thousand pages four times a day. So three things have to be true at
-// once:
+// about a thousand pages every time it runs. When the build does ask, three
+// things have to be true at once:
 //
-//   1. Every answer is cached on disk, keyed by the IMDb id, and the cache
-//      travels between deploys (the CI cache carries .cache/media-ratings).
-//      A title is fetched ONCE and then never again — a rating is static
-//      data, and re-fetching it is a request spent for nothing.
+//   1. Every answer is cached on disk, keyed by the IMDb id, so a title is
+//      fetched ONCE and then not again until its answer expires - a rating is
+//      static data, and re-fetching it is a request spent for nothing. The
+//      cache is a LOCAL build's convenience: the deploy passes no OMDb key, so
+//      a deploy neither reads nor writes it.
 //   2. A title OMDb does not know is cached too, with a shorter life. Not
 //      caching it would spend a request on every build, forever, on a title
 //      that may not exist at all.

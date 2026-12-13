@@ -10,9 +10,12 @@
 //
 // This file is the answer to that. It is a plain map in the repository, so:
 //
-//   - the build NEVER needs OMDb. No key, no quota, no network, no failure
-//     mode. A details page shows its ratings whether OMDb is up, down, over
-//     its daily limit, or gone.
+//   - the build NEVER NEEDS OMDb: a title already here is answered from this
+//     file, offline, with no key and no request. A details page shows its
+//     scores whether OMDb is up, down, over its daily limit, or gone. A local
+//     build with a key in .env.local will gap-fill what the file does not
+//     cover (services/omdb.ts, bounded by the day's budget), but a deploy asks
+//     for nothing - the deploy workflow passes no key.
 //   - the ratings are facts about films, not secrets, so a public repository
 //     is the right home for them — the same reason IMDb's own dataset is
 //     public.
