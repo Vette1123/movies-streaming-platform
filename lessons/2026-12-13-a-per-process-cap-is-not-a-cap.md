@@ -18,6 +18,13 @@
   6, six workers get 3, eleven get 1). A plain `next build` publishes its own
   count too — it was the same landmine behind a different entry point.
 - Same build afterwards: 6 workers, 2,656 pages in 26s, no 429s.
+- `cf:health` after the deploy: 0 kills, 0 eyeball 5xx of 16,493 requests,
+  1.30 subrequests/invocation. The only new unclassified 4xx was a crawler
+  guessing `/images/favicon.ico` (now an alias, alongside `/img/`,
+  `/icon/` and `/favicon.png`); the other 13 were correct 404s — a TMDB person
+  id outside the committed people set (nothing we render links to it), four
+  titles TMDB has removed, one probe. Prefetch-of-tail-id 404s fell from 362/day
+  to 19.
 
 ## Mistakes
 
