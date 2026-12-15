@@ -55,6 +55,10 @@ export const BUCKETS = [
     'bot: dotfile/history/db-dump wordlist (404, nothing to find)',
     /(_history$|^\/\.(bzr|circleci|config|nuget|drone|editorconfig|flowconfig|htpasswd|my\.cnf)\b|\.(conf|cnf|ini|toml|sqlite3?|axd|sql\.gz)$|^\/(Procfile|_profiler|core|config|env|env\.js|error_log|backups|nuget\.config|robomongo\.json|google-services\.json|amplifyconfiguration\.json)$|^\/appsettings[.\w]*\.json$)/i,
   ],
+  // IoT botnet probes, sampled 2026-12-15 (24 of the 30 unclassified 4xx in
+  // 24h): router/DVR command endpoints a Mirai-style scanner asks every IP
+  // for. Exact root names only, so no real route can ever land here.
+  ['bot: IoT botnet probe (404, not a router)', /^\/(getcmd|aaa9|aab9)$/],
   // Android App Links verification. A device or a store crawler asks every
   // domain an app claims whether the domain agrees. This one does not publish
   // the file, so 404 is the correct answer and nothing is broken by it.

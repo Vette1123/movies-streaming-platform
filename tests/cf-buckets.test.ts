@@ -81,7 +81,16 @@ describe('cf-health eyeball 4xx buckets', () => {
     expect(bucketFor(row(path))).toMatch(/wordlist/)
   })
 
+  it.each(['/getcmd', '/aaa9', '/aab9'])(
+    'files the IoT botnet probe %s',
+    (path) => {
+      expect(bucketFor(row(path))).toMatch(/IoT/)
+    }
+  )
+
   it('does not swallow real pages that share a word with the wordlist', () => {
+    expect(bucketFor(row('/movies/aaa9'))).toBeUndefined()
+    expect(bucketFor(row('/getcmd/x'))).toBeUndefined()
     expect(bucketFor(row('/person/1780975'))).toBeUndefined()
     expect(bucketFor(row('/collection/4689'))).toBeUndefined()
     expect(bucketFor(row('/movies/550/core'))).toBeUndefined()
