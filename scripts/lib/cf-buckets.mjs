@@ -55,6 +55,14 @@ export const BUCKETS = [
     'bot: dotfile/history/db-dump wordlist (404, nothing to find)',
     /(_history$|^\/\.(bzr|circleci|config|nuget|drone|editorconfig|flowconfig|htpasswd|my\.cnf)\b|\.(conf|cnf|ini|toml|sqlite3?|axd|sql\.gz)$|^\/(Procfile|_profiler|core|config|env|env\.js|error_log|backups|nuget\.config|robomongo\.json|google-services\.json|amplifyconfiguration\.json)$|^\/appsettings[.\w]*\.json$)/i,
   ],
+  // Fifth wordlist, sampled 2026-12-16 (196 in 24h, the whole unclassified
+  // column): Spring actuator endpoints, Symfony profiler, CI dotfiles, editor
+  // swap copies (`/actuator/env`, `/.travis.yml`, `/config.php~`). Root-anchored or
+  // extension-anchored, so a real route can't land here.
+  [
+    'bot: actuator/CI/editor-copy wordlist (404, nothing to find)',
+    /(^\/actuator\/|^\/(configprops|app\.config|ftpsync\.settings|parameters\.ya?ml|\.dockercfg|\.travis\.ya?ml|\.gitlab-ci\.ya?ml)$|^\/_profiler\/|^\/_darcs\/|^\/config\.[\w-]+\.js$|~$)/i,
+  ],
   // IoT botnet probes, sampled 2026-12-15 (24 of the 30 unclassified 4xx in
   // 24h): router/DVR command endpoints a Mirai-style scanner asks every IP
   // for. Exact root names only, so no real route can ever land here.
