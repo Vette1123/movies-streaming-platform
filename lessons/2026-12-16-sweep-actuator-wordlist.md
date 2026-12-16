@@ -4,13 +4,13 @@
 
 Full sweep. Reely is green:
 
-| Check | Result |
-|---|---|
-| test | 1655/1655 |
-| lint, typecheck | clean |
-| `seo:verify` | 71/71 |
-| PostHog | 0 open |
-| GitHub | 0 issues, 0 PRs, CI green |
+| Check           | Result                    |
+| --------------- | ------------------------- |
+| test            | 1655/1655                 |
+| lint, typecheck | clean                     |
+| `seo:verify`    | 71/71                     |
+| PostHog         | 0 open                    |
+| GitHub          | 0 issues, 0 PRs, CI green |
 
 `cf:health` over 24h showed 0 kills in 17,865 invocations (18% of cap) and 0 eyeball 5xx in 75,824 requests.
 
