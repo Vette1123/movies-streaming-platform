@@ -88,7 +88,27 @@ describe('cf-health eyeball 4xx buckets', () => {
     }
   )
 
+  // The whole unclassified column on 2026-12-16 (196 in 24h): a fifth wordlist.
+  it.each([
+    '/app.config',
+    '/ftpsync.settings',
+    '/actuator/env',
+    '/configprops',
+    '/_profiler/phpinfo',
+    '/parameters.yml',
+    '/.dockercfg',
+    '/config.staging.js',
+    '/_darcs/prefs/binaries',
+    '/.travis.yml',
+    '/.gitlab-ci.yml',
+    '/config.php~',
+  ])('files the config/CI scanner probe %s', (path) => {
+    expect(bucketFor(row(path))).toMatch(/wordlist/)
+  })
+
   it('does not swallow real pages that share a word with the wordlist', () => {
+    expect(bucketFor(row('/movies/actuator'))).toBeUndefined()
+    expect(bucketFor(row('/tv/550/parameters'))).toBeUndefined()
     expect(bucketFor(row('/movies/aaa9'))).toBeUndefined()
     expect(bucketFor(row('/getcmd/x'))).toBeUndefined()
     expect(bucketFor(row('/person/1780975'))).toBeUndefined()
