@@ -106,6 +106,7 @@ import { mediaFacts } from '@/lib/seo-facts'
 import {
   collectionDocHeading,
   docTitle,
+  castHeading,
   mediaDocHeading,
   mediaHeading,
 } from '@/lib/seo-title'
@@ -1222,12 +1223,20 @@ const SEO_BLOCK_STYLE =
 // gets an <h2> here: two <h1>s with the same text is a duplicate-heading report.
 const seoHeadingTag = (meta) => (meta.shellHasH1 ? 'h2' : 'h1')
 const seoBlock = (meta) =>
-  `<article aria-hidden="true" style="${SEO_BLOCK_STYLE}" data-fallback-seo><${seoHeadingTag(meta)}>${escapeHtml(meta.heading)}</${seoHeadingTag(meta)}>${leadParagraph(meta)}${detailBlock(meta.detail)}${linkBlock(meta.links)}${relatedBlock(meta.detail)}</article>`
+  `<article aria-hidden="true" style="${SEO_BLOCK_STYLE}" data-fallback-seo><${seoHeadingTag(meta)}>${escapeHtml(meta.heading)}</${seoHeadingTag(meta)}>${leadParagraph(meta)}${detailBlock(meta.detail, meta.title)}${linkBlock(meta.links)}${relatedBlock(meta.detail)}</article>`
 
 /** Other titles, so no tail page is an island — see slimSummary. */
 const relatedBlock = (detail) =>
   detail?.related?.length
     ? `<h2>More like this</h2>${linkBlock(detail.related)}`
+    : ''
+
+/** Who is in it: the page's title promises a cast, so the HTML has to hold one. */
+const castBlock = (title, cast) =>
+  cast?.length
+    ? `<h2>${escapeHtml(castHeading(title))}</h2><ul>${cast
+        .map((person) => `<li>${escapeHtml(person)}</li>`)
+        .join('')}</ul>`
     : ''
 
 /**
@@ -1250,7 +1259,7 @@ const leadParagraph = (meta) =>
  * The facts come free with the payload the page already fetched, so the whole
  * cost of this is the string building — see lib/seo-facts.ts.
  */
-const detailBlock = (detail) => {
+const detailBlock = (detail, title) => {
   if (!detail) return ''
   const facts = detail.facts
     .map(
@@ -1263,6 +1272,7 @@ const detailBlock = (detail) => {
     `<p>${escapeHtml(detail.intro)}</p>`,
     detail.overview ? `<p>${escapeHtml(detail.overview)}</p>` : '',
     facts ? `<dl>${facts}</dl>` : '',
+    castBlock(title, detail.cast),
   ].join('')
 }
 
@@ -1477,7 +1487,7 @@ async function handleDetailFallback(match, request, env, ctx, url) {
       ctx,
       // The SUMMARY, not the full detail payload. This path only writes meta
       // tags; it used to pull `append_to_response=credits,similar,
-      // recommendations,videos` (98KB for a movie) and read six fields out of
+      // recommendations,videos` whole (98KB for a movie) and read six fields out of
       // it. See services/media-summary.ts. The shell fetches the full payload
       // from /api/media/:id once it boots, which is where that cost belongs —
       // except for a crawler that renders, which gets it inlined: one
@@ -1514,6 +1524,10 @@ async function handleDetailFallback(match, request, env, ctx, url) {
     duration: detail.duration,
     originalLanguage: details.original_language,
     imdbId: details.imdb_id,
+    cast: details.cast?.map((person) => person.name),
+    // A series names its creators, a film its director, as the baked pages do.
+    directors: type === 'movie' ? details.directors : undefined,
+    creators: details.created_by?.map((person) => person.name),
   })
   const ogType = type === 'tv' ? 'video.tv_show' : 'video.movie'
   const siteUrl = siteUrlOf(url)

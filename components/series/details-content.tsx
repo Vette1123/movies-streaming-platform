@@ -94,6 +94,7 @@ export const SeriesDetailsContent = ({
               )}
             />
             <DetailsCredits
+              title={series.name}
               movieCredits={seriesCredits}
               movieCrew={seriesCrew}
               linkedPersonIds={linkedPersonIds}

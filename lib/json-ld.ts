@@ -19,6 +19,20 @@ export const jsonLdText = (data: unknown): string =>
     .replace(/\u2029/g, '\\u2029')
 
 /**
+ * People, as schema.org wants them.
+ *
+ * Names only, with no `@id` and no URL: a cast list is the one place where a
+ * wrong identifier is worse than a missing one, and TMDB person ids are not
+ * stable enough across merges to publish as identity claims. The names are what
+ * make the entity graph connect "who is in this" to the title.
+ */
+export const personList = (names?: (string | null | undefined)[] | null) => {
+  const clean = (names ?? []).filter((name): name is string => Boolean(name))
+  if (!clean.length) return undefined
+  return clean.map((name) => ({ '@type': 'Person', name }))
+}
+
+/**
  * The same title on the databases search engines already trust.
  *
  * Unlike a person's id (see personList), a title's TMDB id is the id this page
@@ -47,6 +61,9 @@ export function tailTitleJsonLd(input: {
   duration?: string
   originalLanguage?: string | null
   imdbId?: string | null
+  cast?: string[]
+  directors?: string[]
+  creators?: string[]
 }): Record<string, unknown> {
   const tv = input.type === 'tv'
   const schema: Record<string, unknown> = {
@@ -69,6 +86,12 @@ export function tailTitleJsonLd(input: {
     }
   }
   if (input.duration) schema.duration = input.duration
+  const actors = personList(input.cast)
+  if (actors) schema.actor = actors
+  const directors = personList(input.directors)
+  if (directors) schema.director = directors
+  const creators = personList(input.creators)
+  if (creators) schema.creator = creators
   return schema
 }
 

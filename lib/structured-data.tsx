@@ -1,6 +1,6 @@
 import { siteConfig } from '@/config/site'
 import { SUPPORT_EMAIL } from '@/config/support'
-import { jsonLdText, titleSameAs } from '@/lib/json-ld'
+import { jsonLdText, personList, titleSameAs } from '@/lib/json-ld'
 import { mediaDescription, personJobTitle } from '@/lib/seo-description'
 
 export { titleSameAs }
@@ -117,20 +117,6 @@ export const breadcrumbJsonLd = (items: BreadcrumbItem[]) => ({
     item: item.url.startsWith('http') ? item.url : `${SITE_URL}${item.url}`,
   })),
 })
-
-/**
- * People, as schema.org wants them.
- *
- * Names only, with no `@id` and no URL: a cast list is the one place where a
- * wrong identifier is worse than a missing one, and TMDB person ids are not
- * stable enough across merges to publish as identity claims. The names are what
- * make the entity graph connect "who is in this" to the title.
- */
-const personList = (names?: (string | null | undefined)[] | null) => {
-  const clean = (names ?? []).filter((name): name is string => Boolean(name))
-  if (!clean.length) return undefined
-  return clean.map((name) => ({ '@type': 'Person', name }))
-}
 
 interface TrailerInput {
   key?: string | null

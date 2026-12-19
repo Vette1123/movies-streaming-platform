@@ -19,6 +19,9 @@ const PARITY_KEYS = [
   'startDate',
   'genre',
   'sameAs',
+  'actor',
+  'director',
+  'creator',
 ]
 
 const pick = (node: Record<string, unknown>) =>
@@ -36,6 +39,8 @@ describe('tail-id title JSON-LD', () => {
       released: '1999-10-15',
       originalLanguage: 'en',
       imdbId: 'tt0137523',
+      cast: ['Edward Norton', 'Brad Pitt'],
+      directors: ['David Fincher'],
     })
     const baked = movieJsonLd({
       id: 550,
@@ -44,7 +49,10 @@ describe('tail-id title JSON-LD', () => {
       genres: ['Drama'],
       originalLanguage: 'en',
       imdbId: 'tt0137523',
+      cast: ['Edward Norton', 'Brad Pitt'],
+      directors: ['David Fincher'],
     })
+    expect(tail.actor).toHaveLength(2)
     expect(pick(tail)).toEqual(pick(baked))
     expect(tail.dateCreated).toBe('1999-10-15')
   })
@@ -59,6 +67,8 @@ describe('tail-id title JSON-LD', () => {
       genres: ['Drama'],
       released: '2008-01-20',
       originalLanguage: 'en',
+      cast: ['Bryan Cranston'],
+      creators: ['Vince Gilligan'],
     })
     const baked = tvSeriesJsonLd({
       id: 1396,
@@ -66,8 +76,11 @@ describe('tail-id title JSON-LD', () => {
       firstAirDate: '2008-01-20',
       genres: ['Drama'],
       originalLanguage: 'en',
+      cast: ['Bryan Cranston'],
+      creators: ['Vince Gilligan'],
     })
     expect(pick(tail)).toEqual(pick(baked))
+    expect(tail.creator).toHaveLength(1)
     expect(tail.startDate).toBe('2008-01-20')
     expect(tail.datePublished).toBeUndefined()
   })

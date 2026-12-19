@@ -175,3 +175,53 @@ describe('related titles on a tail page', () => {
     expect(worker).toContain('${relatedBlock(meta.detail)}')
   })
 })
+
+// Search Console, 90 days to 2026-12-19: 566 of the top 1,000 queries asked for
+// a cast. A tail page was titled "Cast, Trailer & Where to Watch" and its HTML
+// named nobody.
+describe('cast on a tail page', () => {
+  const person = (id: number, name: string, character: string, order: number) =>
+    ({ id, name, character, order }) as never
+  const slim = slimSummary({
+    ...movie,
+    credits: {
+      id: movie.id,
+      cast: [
+        person(2, 'Second Billed', '', 1),
+        person(1, 'First Billed', 'The Detective', 0),
+        ...Array.from({ length: 20 }, (_, i) =>
+          person(10 + i, `Extra ${i}`, 'Villager', 2 + i)
+        ),
+      ],
+      crew: [
+        { id: 5, name: 'Dana Director', job: 'Director' } as never,
+        { id: 6, name: 'Greta Grip', job: 'Grip' } as never,
+      ],
+    },
+  })
+
+  it('keeps ten names in billing order and drops the raw credits', () => {
+    expect(slim).not.toHaveProperty('credits')
+    expect(slim.cast).toHaveLength(10)
+    expect(slim.directors).toEqual(['Dana Director'])
+    expect(mediaFacts('movie', slim).cast.slice(0, 2)).toEqual([
+      'First Billed as The Detective',
+      'Second Billed',
+    ])
+  })
+
+  it('names the director as a fact, and nothing when TMDB has none', () => {
+    expect(factValue(mediaFacts('movie', slim).facts, 'Director')).toBe(
+      'Dana Director'
+    )
+    expect(mediaFacts('movie', movie).cast).toEqual([])
+    expect(
+      factValue(mediaFacts('movie', movie).facts, 'Director')
+    ).toBeUndefined()
+  })
+
+  it('is printed in the Worker body', () => {
+    const worker = readFileSync('cloudflare/worker.js', 'utf8')
+    expect(worker).toContain('castBlock(title, detail.cast)')
+  })
+})

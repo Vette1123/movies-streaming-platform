@@ -255,6 +255,12 @@ for (const path of new Set(SNIPPET_PAGES)) {
     visible.length >= MIN_FALLBACK_BODY && /<dl>/i.test(body),
     `${visible.length} chars, facts=${/<dl>/i.test(body)}`
   )
+  // Its title promises a cast, the most searched thing about a title.
+  check(
+    'fallback names the cast, in the body and the JSON-LD',
+    /<h2>Cast of [^<]+<\/h2><ul><li>/i.test(body) && html.includes('"actor":['),
+    'no "Cast of" list or no actor node'
+  )
 }
 
 // ---- the sitemap covers what the site LINKS to -----------------------------
