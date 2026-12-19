@@ -1280,47 +1280,47 @@ packages:
   '@posthog/core@1.73.1':
     resolution: {integrity: sha512-H2R8nVswSH2SJtWgKKcrbM8uCxTSd5TazfFeydvP2FhEqCUquB0eJ/YJRFvPFi9K3YRiRPvxuUBA+i3A+2xICg==}
 
-  '@posthog/hog-darwin-arm64@1.2.2':
-    resolution: {integrity: sha512-Lw5VIC/a4Q0ghZDNSUKDjs4u7TRr27svbK+1s7B25h1y6nfX2gTKZSaygoeyMZXkLzx9Zj/tn50PE6HAv+8l9g==}
+  '@posthog/hog-darwin-arm64@1.3.4':
+    resolution: {integrity: sha512-/vgYaOHtyz9mYPE/CxltegTPYZMU+YFQWpsRhFx7dTyBmVl9RYq1Br8b2kLLmaJ+1wy0pPFPzr5wjQ2GBkFMXg==}
     cpu: [arm64]
     os: [darwin]
 
-  '@posthog/hog-darwin-x64@1.2.2':
-    resolution: {integrity: sha512-EUR+2wkGLWDyL/96JTG+hVkEw7PWcMvRVNmLm7DO63nvWdv+/NZUu/LOarhagVtH9tqvvDitL+oPROCJwsbyyg==}
+  '@posthog/hog-darwin-x64@1.3.4':
+    resolution: {integrity: sha512-DOFe6lxTkiFPvFVgnVSGwH90bHzCzpxhw0NE5eRFzh0CwqFmUgjX30JgrQfZJk9cjWEk5560ZhyXN0wsg+nHmA==}
     cpu: [x64]
     os: [darwin]
 
-  '@posthog/hog-linux-arm64-musl@1.2.2':
-    resolution: {integrity: sha512-87RaEUraEkw344gvG56dyy8RopO3MqjA9zpky9TTsI+BHSWFPc2cyOutOiT3sEkNg7OhOLa0ktTQttoxkvuVdQ==}
+  '@posthog/hog-linux-arm64-musl@1.3.4':
+    resolution: {integrity: sha512-UcXo8DYraHmXLozRf618aQ7cFdHmbMnDGZQ50uGrZoVH7y6poDhkQQ9Cy0BWPDEPFsjHsj1rVBAqCKEcoNugpw==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@posthog/hog-linux-arm64@1.2.2':
-    resolution: {integrity: sha512-BPlcKQ/Dupf3qnDFgZ36rYHKiytgr8V4kAtSsUQTIfDUf5kIf9kbJYZAN5zc3GBoUk1mlfcOvJhy0fHnpbRTJw==}
+  '@posthog/hog-linux-arm64@1.3.4':
+    resolution: {integrity: sha512-aQE/tuqKA+FRVGTxbC+O/k4oboNlhp66+EfbbDnUUXyON0mMDTEyk6FAvxDN5GrseiB9YxoMCQNpN/fDUfAR7g==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@posthog/hog-linux-x64-musl@1.2.2':
-    resolution: {integrity: sha512-scyl/n2ZNIp3KcmY/bsQVVU2FfQ4U7qhoTa3/KCuDvwuLmpdF8glTEqHyzRZj2p6tOv3t1pIKnWX9B//X6j/KA==}
+  '@posthog/hog-linux-x64-musl@1.3.4':
+    resolution: {integrity: sha512-RWE/dGPb59jd0aNdcX0S6c11JS3E5xnj+1BXQYYJ1lc63VuFIq27h5dDbTiD6ruJB4fV1DP+bp6KB3Ks9BMRTg==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@posthog/hog-linux-x64@1.2.2':
-    resolution: {integrity: sha512-8Q+dhv5mE02BVH4Eyx1KhzpQIWFvgREI11pzh8zsl58Iv8X1rJDQPH8+63+/xheGlqYCv0nkwcgesOrZEc9xSA==}
+  '@posthog/hog-linux-x64@1.3.4':
+    resolution: {integrity: sha512-uCFsIrB3/VLWOtY2cNbLLj/TPS2gXNQxkxFstgoh2JBIS2RSCno9pS0RLftVLM/K8j+mzJrTHKWAYJdjyLzl4Q==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@posthog/hog-windows-arm64@1.2.2':
-    resolution: {integrity: sha512-SdLmgqpwUhKvFw4AKZopUb6XkIt+GCvukqGSruKrpRdP4+QEtW18YTqSa7mMBtP8F8tpHu3hvkhRMps+g+icJQ==}
+  '@posthog/hog-windows-arm64@1.3.4':
+    resolution: {integrity: sha512-f/8dPiyzNeObzDOBgXsLjJigqpC+HThCZs+yaLDsCei5m9NNFlJNqqOr4eOyl8iEcRUkbEe4tPNi1SUhhlv6nw==}
     cpu: [arm64]
     os: [win32]
 
-  '@posthog/hog-windows-x64@1.2.2':
-    resolution: {integrity: sha512-i6JzSzkNVZeChyomBbgDv0DM6n3iHFD0JHj3RfFeHJ/gEGJXnOl6tcabqK5HIsGHThLJHeN+UyFW7uS61xlSaQ==}
+  '@posthog/hog-windows-x64@1.3.4':
+    resolution: {integrity: sha512-ZHUvnMybJlxU07Onp6xTVQmvBiI2zZV32V/4NtTbpdzpcNTHnk7x1EaZQLGLw3y5PiQo9kGZ2B6/FYxzjbhZFA==}
     cpu: [x64]
     os: [win32]
 
@@ -2616,8 +2616,8 @@ packages:
   hls.js@1.7.5:
     resolution: {integrity: sha512-QeE7+eC4fQ5LoeUbfg86tf6M5Nr9LMPMtRCRN42SsKM7AAKGjNULFFlWfKlNZDtBbFBmwQ8VM/pKIcx7TvNE5g==}
 
-  hog@1.2.2:
-    resolution: {integrity: sha512-Z5RB3wmKg7aSPfQWBoKD4cz8dqRADeM36Os1DjGiLorFS/3NrkzjjU7zUN55PpGKA30xaRY2oCTwsFL8aCMYmQ==}
+  hog@1.3.4:
+    resolution: {integrity: sha512-42TGZpfgrYcLgh15lDHsu3JLLMGNHOA8I9zn9Ju9JJpUn2upy/tqmZ/lR9LMisvTSdkQxf/kOjRVRvrz302Tbw==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -4125,35 +4125,35 @@ snapshots:
     dependencies:
       '@posthog/types': 1.428.2
 
-  '@posthog/hog-darwin-arm64@1.2.2':
+  '@posthog/hog-darwin-arm64@1.3.4':
     optional: true
 
-  '@posthog/hog-darwin-x64@1.2.2':
+  '@posthog/hog-darwin-x64@1.3.4':
     optional: true
 
-  '@posthog/hog-linux-arm64-musl@1.2.2':
+  '@posthog/hog-linux-arm64-musl@1.3.4':
     optional: true
 
-  '@posthog/hog-linux-arm64@1.2.2':
+  '@posthog/hog-linux-arm64@1.3.4':
     optional: true
 
-  '@posthog/hog-linux-x64-musl@1.2.2':
+  '@posthog/hog-linux-x64-musl@1.3.4':
     optional: true
 
-  '@posthog/hog-linux-x64@1.2.2':
+  '@posthog/hog-linux-x64@1.3.4':
     optional: true
 
-  '@posthog/hog-windows-arm64@1.2.2':
+  '@posthog/hog-windows-arm64@1.3.4':
     optional: true
 
-  '@posthog/hog-windows-x64@1.2.2':
+  '@posthog/hog-windows-x64@1.3.4':
     optional: true
 
   '@posthog/nextjs-config@1.14.2(next@16.5.1(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(posthog-js@1.458.9(@types/react@19.3.3)(react@19.3.1))(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(sharp@0.35.6(@types/node@26.6.12)))':
     dependencies:
       '@posthog/plugin-utils': 2.2.1
       '@posthog/webpack-plugin': 1.10.2(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(sharp@0.35.6(@types/node@26.6.12)))
-      hog: 1.2.2
+      hog: 1.3.4
       next: 16.5.1(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       posthog-js: 1.458.9(@types/react@19.3.3)(react@19.3.1)
       semver: 7.8.6
@@ -4163,7 +4163,7 @@ snapshots:
   '@posthog/plugin-utils@2.2.1':
     dependencies:
       cross-spawn: 7.1.2
-      hog: 1.2.2
+      hog: 1.3.4
 
   '@posthog/types@1.428.2': {}
 
@@ -4171,7 +4171,7 @@ snapshots:
     dependencies:
       '@posthog/core': 1.73.1
       '@posthog/plugin-utils': 2.2.1
-      hog: 1.2.2
+      hog: 1.3.4
       webpack: 5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(sharp@0.35.6(@types/node@26.6.12))
 
   '@radix-ui/react-alert-dialog@1.2.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
@@ -5362,16 +5362,16 @@ snapshots:
 
   hls.js@1.7.5: {}
 
-  hog@1.2.2:
+  hog@1.3.4:
     optionalDependencies:
-      '@posthog/hog-darwin-arm64': 1.2.2
-      '@posthog/hog-darwin-x64': 1.2.2
-      '@posthog/hog-linux-arm64': 1.2.2
-      '@posthog/hog-linux-arm64-musl': 1.2.2
-      '@posthog/hog-linux-x64': 1.2.2
-      '@posthog/hog-linux-x64-musl': 1.2.2
-      '@posthog/hog-windows-arm64': 1.2.2
-      '@posthog/hog-windows-x64': 1.2.2
+      '@posthog/hog-darwin-arm64': 1.3.4
+      '@posthog/hog-darwin-x64': 1.3.4
+      '@posthog/hog-linux-arm64': 1.3.4
+      '@posthog/hog-linux-arm64-musl': 1.3.4
+      '@posthog/hog-linux-x64': 1.3.4
+      '@posthog/hog-linux-x64-musl': 1.3.4
+      '@posthog/hog-windows-arm64': 1.3.4
+      '@posthog/hog-windows-x64': 1.3.4
 
   hookified@1.15.1: {}
 
