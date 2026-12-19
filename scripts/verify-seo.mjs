@@ -207,6 +207,16 @@ for (const path of new Set(SNIPPET_PAGES)) {
       title.length <= MAX_TITLE,
     `desc=${description.length} (${MIN_DESCRIPTION}-${MAX_DESCRIPTION}) title=${title.length} (<=${MAX_TITLE})`
   )
+  // Screen-reader half of a healthy page: an empty aria-label OVERRIDES the
+  // element's own content, so the control is left with no name at all. /start
+  // shipped twelve of them (series tiles built from `item.name` after the DTO
+  // renamed it to `title`) and every other built page was clean.
+  const emptyLabels = (html.match(/aria-label=""/g) ?? []).length
+  check(
+    `named      ${path}`,
+    emptyLabels === 0,
+    `${emptyLabels} empty aria-label`
+  )
 }
 
 // The tail page is the whole point of the exercise — call it out separately.

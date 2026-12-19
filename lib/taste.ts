@@ -15,6 +15,7 @@
  */
 
 import type { FilterParams } from '@/types/filter'
+import { getMediaTitle } from '@/lib/media'
 
 export interface TastePick {
   id: number
@@ -22,6 +23,54 @@ export interface TastePick {
   title: string
   poster_path: string | null
   genre_ids: number[]
+}
+
+/** The list row the picker is built from — raw TMDB shape or the mapped DTO. */
+export interface TasteSourceItem {
+  id: number
+  title?: string
+  name?: string
+  poster_path?: string | null
+  genre_ids?: number[]
+}
+
+/** How many candidates each shelf of the picker offers. */
+export const TASTE_PER_TYPE = 12
+
+function picksOfType(
+  items: TasteSourceItem[] | undefined,
+  type: TastePick['type']
+): TastePick[] {
+  return (items ?? [])
+    .flatMap((item) => {
+      const title = getMediaTitle(item)?.trim()
+      if (!title) return []
+      return [
+        {
+          id: item.id,
+          type,
+          title,
+          poster_path: item.poster_path ?? null,
+          genre_ids: item.genre_ids ?? [],
+        },
+      ]
+    })
+    .slice(0, TASTE_PER_TYPE)
+}
+
+/**
+ * The picker's two shelves: the popular films, then the popular shows.
+ *
+ * Series rows go through `seriesDTO`, which renames `name` to `title`; reading
+ * `item.name` here left every show nameless (`aria-label=""` on the live
+ * page). `getMediaTitle` reads either shape, and a row with no name at all is
+ * dropped rather than turned into an unlabelled button.
+ */
+export function tasteCandidates(
+  movies: TasteSourceItem[] | undefined,
+  series: TasteSourceItem[] | undefined
+): TastePick[] {
+  return [...picksOfType(movies, 'movie'), ...picksOfType(series, 'series')]
 }
 
 /** Enough taps to mean something; few enough that nobody abandons halfway. */
