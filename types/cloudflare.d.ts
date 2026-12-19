@@ -36,6 +36,8 @@ interface D1Database {
 interface WorkerEnv {
   DB?: D1Database
   ASSETS?: { fetch: (input: Request | string | URL) => Promise<Response> }
+  /** Signs playback tickets; also keys the device-start IP hash. */
+  PLAYBACK_TICKET_SECRET?: string
   [key: string]: unknown
 }
 

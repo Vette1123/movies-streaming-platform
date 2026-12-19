@@ -2,10 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import {
+  accountSnapshot,
+  cachedProfile,
+  type AccountState,
+} from '@/lib/account'
 import { trackApiError } from '@/lib/analytics'
 import { subscribeSyncSettled } from '@/lib/library-sync'
 import type { NextUpItem } from '@/lib/nextup/routes'
 import { PLAYBACK_STORAGE_KEY } from '@/lib/playback-positions'
+import { useAccount } from '@/hooks/use-account'
 import { subscribeStore } from '@/hooks/use-local-storage'
 
 export type NextUpState = 'loading' | 'ready' | 'failed'
@@ -32,28 +38,66 @@ const SETTLE_DELAY_MS = 300
  */
 const VISIBLE_THROTTLE_MS = 15_000
 
+interface NextUpAnswer {
+  items: NextUpItem[]
+  started: number
+}
+
+interface NextUpQueue {
+  key: string
+  state: NextUpState
+  items: NextUpItem[]
+  started: number
+}
+
 /**
- * The last answer this visit, so a remount paints the row at once.
+ * The last answer per account this visit, so a remount paints the row at once.
  *
  * Every return to the homepage (Back, the logo) mounts the row afresh. Starting
  * from an empty queue meant no row until /api/next-up answered — 200ms to 2s on
  * a cold Worker — and then the row shoved the restored scroll position down.
  * The remount now shows what it showed a moment ago and refreshes in place.
  *
+ * Keyed by the signed-in account's email, because a shared browser can sign in
+ * as somebody else without a full page load (the account store updates in
+ * place); a single slot handed the first person's queue to the second. Bounded
+ * so switching accounts cannot grow this module forever.
+ *
  * Module memory, not localStorage: it never exists during hydration (so the
- * server HTML still matches), and it dies with the tab.
- * ponytail: one slot per tab, not per account. A different person signing in
- * comes through the OAuth redirect, a full load that starts empty; an answer
- * saying "not entitled" (401/402) clears it.
+ * server HTML still matches), and it dies with the tab. An answer saying "not
+ * entitled" (401/402) clears the slot it belongs to.
  */
-let lastAnswer: { items: NextUpItem[]; started: number } | null = null
+const answers = new Map<string, NextUpAnswer>()
+
+export const MAX_CACHED_NEXT_UP_ACCOUNTS = 4
+
+/**
+ * Whose queue this is. Email is the one field the account store and the cached
+ * profile agree on before the first refresh answers; signed-out and not-yet-
+ * answered are kept apart so a sign-out never paints the anonymous queue.
+ */
+function accountKeyOf(account: AccountState): string {
+  const email = account.email ?? cachedProfile()?.email
+  if (email) return email
+  return account.signedIn === false ? 'signed-out' : 'anonymous'
+}
+
+function rememberAnswer(accountKey: string, answer: NextUpAnswer | null): void {
+  answers.delete(accountKey)
+  if (!answer) return
+  answers.set(accountKey, answer)
+  while (answers.size > MAX_CACHED_NEXT_UP_ACCOUNTS) {
+    answers.delete(answers.keys().next().value as string)
+  }
+}
 
 /** Record (or with null, forget) the queue the next mount starts from. */
 export function rememberNextUp(
   items: NextUpItem[] | null,
-  started = items?.length ?? 0
+  started = items?.length ?? 0,
+  accountKey = accountKeyOf(accountSnapshot())
 ): void {
-  lastAnswer = items ? { items, started } : null
+  rememberAnswer(accountKey, items ? { items, started } : null)
 }
 
 /**
@@ -79,22 +123,41 @@ export function useNextUp(enabled: boolean): {
   items: NextUpItem[]
   started: number
 } {
-  const [state, setState] = useState<NextUpState>(() =>
-    lastAnswer ? 'ready' : 'loading'
-  )
-  const [items, setItems] = useState<NextUpItem[]>(
-    () => lastAnswer?.items ?? []
-  )
-  const [started, setStarted] = useState(() => lastAnswer?.started ?? 0)
+  const account = useAccount()
+  const accountKey = accountKeyOf(account)
 
-  const loadingRef = useRef(false)
-  const lastLoadRef = useRef(0)
+  const [queue, setQueue] = useState<NextUpQueue>(() => {
+    const answer = answers.get(accountKey)
+    return {
+      key: accountKey,
+      state: answer ? 'ready' : 'loading',
+      items: answer?.items ?? [],
+      started: answer?.started ?? 0,
+    }
+  })
+
+  // Adjust during render, the same way BlurredImage recycles its src: when the
+  // account store answers as somebody else, this render must not paint the
+  // previous account's queue even for a frame.
+  if (queue.key !== accountKey) {
+    const answer = answers.get(accountKey)
+    setQueue({
+      key: accountKey,
+      state: answer ? 'ready' : 'loading',
+      items: answer?.items ?? [],
+      started: answer?.started ?? 0,
+    })
+  }
+
+  const loadingKeysRef = useRef(new Set<string>())
+  const lastLoadRef = useRef({ key: '', at: 0 })
   const storeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const load = useCallback(async () => {
-    if (loadingRef.current) return
-    loadingRef.current = true
+    const key = accountKey
+    if (loadingKeysRef.current.has(key)) return
+    loadingKeysRef.current.add(key)
     try {
       const response = await fetch('/api/next-up')
       const body = (await response.json().catch(() => null)) as {
@@ -104,9 +167,14 @@ export function useNextUp(enabled: boolean): {
       } | null
       if (!response.ok || !body?.success) {
         if (response.status === 401 || response.status === 402) {
-          rememberNextUp(null)
+          rememberAnswer(key, null)
         }
-        setState('failed')
+        // Functional update keyed on `key`: a response for an account that is
+        // no longer signed in here is dropped instead of painting over the new
+        // account's queue.
+        setQueue((prev) =>
+          prev.key === key ? { ...prev, state: 'failed' } : prev
+        )
         trackApiError({
           source: 'next_up',
           message: `next-up failed: ${response.status}`,
@@ -114,22 +182,33 @@ export function useNextUp(enabled: boolean): {
         })
         return
       }
-      rememberNextUp(body.items ?? [], body.started ?? 0)
-      setItems(body.items ?? [])
-      setStarted(body.started ?? 0)
-      setState('ready')
-      lastLoadRef.current = Date.now()
+      const nextItems = body.items ?? []
+      const nextStarted = body.started ?? 0
+      rememberAnswer(key, { items: nextItems, started: nextStarted })
+      setQueue((prev) =>
+        prev.key === key
+          ? {
+              key,
+              state: 'ready',
+              items: nextItems,
+              started: nextStarted,
+            }
+          : prev
+      )
+      lastLoadRef.current = { key, at: Date.now() }
     } catch {
-      setState('failed')
+      setQueue((prev) =>
+        prev.key === key ? { ...prev, state: 'failed' } : prev
+      )
       trackApiError({
         source: 'next_up',
         message: 'network failure',
         expected: true,
       })
     } finally {
-      loadingRef.current = false
+      loadingKeysRef.current.delete(key)
     }
-  }, [])
+  }, [accountKey])
 
   useEffect(() => {
     if (!enabled) return
@@ -160,17 +239,21 @@ export function useNextUp(enabled: boolean): {
       scheduleWith(storeTimer, STORE_REFRESH_DELAY_MS)
     )
 
+    const loadedRecently = () =>
+      lastLoadRef.current.key === accountKey &&
+      Date.now() - lastLoadRef.current.at < VISIBLE_THROTTLE_MS
+
     // Attention returned. bfcache restores (mobile Back especially) resurrect
     // a frozen page whose data predates wherever the person just was — the one
     // case `persisted` distinguishes from an ordinary load.
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
-      if (Date.now() - lastLoadRef.current < VISIBLE_THROTTLE_MS) return
+      if (loadedRecently()) return
       void load()
     }
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return
-      if (Date.now() - lastLoadRef.current < VISIBLE_THROTTLE_MS) return
+      if (loadedRecently()) return
       void load()
     }
     document.addEventListener('visibilitychange', onVisible)
@@ -187,7 +270,21 @@ export function useNextUp(enabled: boolean): {
         if (timer.current) clearTimeout(timer.current)
       }
     }
-  }, [enabled, load])
+  }, [enabled, accountKey, load])
 
-  return { state, items, started }
+  // While React re-renders after the account changed, answer from the new
+  // account's slot rather than the stale queue object above.
+  const view =
+    queue.key === accountKey
+      ? queue
+      : (() => {
+          const answer = answers.get(accountKey)
+          return {
+            key: accountKey,
+            state: answer ? ('ready' as const) : ('loading' as const),
+            items: answer?.items ?? [],
+            started: answer?.started ?? 0,
+          }
+        })()
+  return { state: view.state, items: view.items, started: view.started }
 }

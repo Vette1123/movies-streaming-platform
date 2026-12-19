@@ -10,6 +10,7 @@ import {
   trackWatchHistoryUpdated,
 } from '@/lib/analytics'
 import { syncWatchStats } from '@/lib/person'
+import { noteReferralActivity } from '@/lib/referral-activity'
 import { buildWatchedItem, useLocalStorage } from '@/hooks/use-local-storage'
 import { readSeasonEpisodeParams } from '@/hooks/use-search-params'
 
@@ -62,6 +63,7 @@ export function useWatchedMedia(): WatchedMediaHookResult {
 
   const handleWatchMedia = useCallback(
     (media: MediaItem, target?: WatchTarget) => {
+      noteReferralActivity()
       // Read at call time rather than via useSearchParams during render: the
       // hook bails the whole route to CSR under static prerender, which stripped
       // every detail page's markup from the HTML (see use-search-params.ts).

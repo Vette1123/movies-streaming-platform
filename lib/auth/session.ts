@@ -39,6 +39,9 @@ export interface UserRow extends BillingRow {
   sub_variant: string | null
   sub_renews_at: number | null
   sub_updated_at: number | null
+  /** Who invited this account, and when it first counted (see lib/billing/gifts.ts). */
+  referred_by: string | null
+  referral_activated_at: number | null
 }
 
 /**
@@ -130,7 +133,8 @@ export const USER_COLUMNS =
   'users.id, users.google_sub, users.email, users.name, users.picture, ' +
   'users.created_at, users.prefs, users.grants, users.pro_until, ' +
   'users.sub_status, users.sub_variant, users.sub_renews_at, ' +
-  'users.sub_ends_at, users.sub_past_due_since, users.sub_updated_at'
+  'users.sub_ends_at, users.sub_past_due_since, users.sub_updated_at, ' +
+  'users.referred_by, users.referral_activated_at'
 
 /**
  * Mint a session, evicting the oldest if the account is already at the cap.

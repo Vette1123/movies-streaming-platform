@@ -19,6 +19,7 @@ imports) — `process.env` reads only; nothing was guessed.
 | `takedown`             | Disables playback for a title after a copyright notice                        | TMDB                 |
 | `images:check`         | Self-checks the image CDN fallback chain URL shapes                           | none                 |
 | `images:check:live`    | Same as `images:check`, plus fetches each URL live                            | none                 |
+| `images:warm`          | Warms wsrv.nl for the images a page's preloads name (default: homepage)       | none                 |
 | `build:worker`         | Bundles `cloudflare/worker.js` for workerd                                    | none                 |
 | `build:cf`             | Production build: static export + bundled Worker                              | none                 |
 | `kodi:zip`             | Zips the committed Kodi add-on into `public/`                                 | none                 |

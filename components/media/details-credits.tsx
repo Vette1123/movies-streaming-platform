@@ -3,8 +3,9 @@ import Link from 'next/link'
 
 import { Credit } from '@/types/credit'
 import { personSearchHref } from '@/lib/constants'
+import { POSTER_QUALITY } from '@/lib/image-loader'
 import { getPosterImageURL } from '@/lib/utils'
-import { BlurredImage, POSTER_QUALITY } from '@/components/blurred-image'
+import { BlurredImage } from '@/components/blurred-image'
 import { PersonPortraitFallback } from '@/components/media/person-portrait-fallback'
 
 /**

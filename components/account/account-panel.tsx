@@ -178,7 +178,7 @@ const SECTIONS: SectionDef[] = [
     id: 'gifts',
     label: 'Gifts',
     title: 'Gifts and referrals',
-    lede: 'Hand somebody a month, redeem one you were given, and earn one for every three friends who join with your invite link.',
+    lede: 'Hand somebody a month, redeem one you were given, and earn one for every three friends who join with your invite link and start using Reely.',
     Icon: Gift,
     Panel: GiftsPanel,
   },

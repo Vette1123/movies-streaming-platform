@@ -17,6 +17,7 @@ import {
   resumeShare,
   type PlaybackPosition,
 } from '@/lib/playback-positions'
+import { noteReferralActivity } from '@/lib/referral-activity'
 import { episodesShownAtFirst } from '@/lib/season-tabs'
 import { startEpisode } from '@/lib/start-episode'
 import { cn, dateFormatter, getImageURL } from '@/lib/utils'
@@ -256,6 +257,7 @@ export const Episodes = ({
      * a tick later, in the same order.
      */
     const commitProgress = () => {
+      noteReferralActivity()
       setWatchedItems(nextItems)
       // episodes.tsx writes localStorage directly (not via useWatchedMedia), so
       // sync the PostHog person profile's watch stats here too.

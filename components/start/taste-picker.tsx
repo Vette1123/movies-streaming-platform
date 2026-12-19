@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import type { MediaType } from '@/types/media'
 import { trackFeatureUsed } from '@/lib/analytics'
 import { discoverApi } from '@/lib/api-client'
+import { POSTER_QUALITY } from '@/lib/image-loader'
 import {
   TASTE_MAX,
   TASTE_MIN,
@@ -24,7 +25,7 @@ import {
   type WatchedItem,
 } from '@/hooks/use-local-storage'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { BlurredImage, POSTER_QUALITY } from '@/components/blurred-image'
+import { BlurredImage } from '@/components/blurred-image'
 import { Card } from '@/components/card'
 import { MediaPosterFallback } from '@/components/media/media-poster-fallback'
 

@@ -292,6 +292,79 @@
   }
 }
 
+/* The poster card's hover lift, scale and shadow. Pure CSS, sampled from the
+   spring it replaces (stiffness 200 / damping 21 / mass 1, ζ≈0.74 — a soft
+   onset and ~3% overshoot). Dropping framer here takes the motion runtime out
+   of every list, person, collection and year page's JS, while the lift also
+   works before hydration. Uses `translate`/`scale` so it composes with the
+   tilt's own `transform` on the inner layer. */
+.card-lift {
+  transition:
+    translate 600ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    scale 600ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 500ms ease-out;
+  /* Browsers without linear() keep the cubic-bezier above. */
+  transition-timing-function:
+    linear(
+      0,
+      0.073,
+      0.233,
+      0.42,
+      0.595,
+      0.742,
+      0.854,
+      0.933,
+      0.984,
+      1.013,
+      1.027,
+      1.031,
+      1.029,
+      1.024,
+      1.018,
+      1.013,
+      1.008,
+      1.005,
+      1.002,
+      1.001,
+      1
+    ),
+    linear(
+      0,
+      0.073,
+      0.233,
+      0.42,
+      0.595,
+      0.742,
+      0.854,
+      0.933,
+      0.984,
+      1.013,
+      1.027,
+      1.031,
+      1.029,
+      1.024,
+      1.018,
+      1.013,
+      1.008,
+      1.005,
+      1.002,
+      1.001,
+      1
+    ),
+    ease-out;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .group\/card:hover .card-lift {
+    translate: 0 -10px;
+    scale: 1.05;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-lift {
+    transition: box-shadow 500ms ease-out;
+  }
+}
+
 @utility container {
   margin-inline: auto;
   /* Phones get a tighter gutter so hero copy and rows aren't cramped into the

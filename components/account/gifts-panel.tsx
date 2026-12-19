@@ -30,6 +30,8 @@ interface GiftCode {
 interface Overview {
   codes: GiftCode[]
   referrals: number
+  /** Signed up, not yet counted: they have not played or saved anything. */
+  pendingReferrals?: number
   earned: number
   toNext: number
   /** Absent only if the Worker predates invite links. */
@@ -140,6 +142,7 @@ export function GiftsPanel() {
 
       <Referrals
         referrals={data.referrals}
+        pendingReferrals={data.pendingReferrals ?? 0}
         earned={data.earned}
         toNext={data.toNext}
         inviteCode={data.inviteCode}
@@ -277,6 +280,7 @@ function CodeRow({ code }: { code: string }) {
 
 function Referrals({
   referrals,
+  pendingReferrals,
   earned,
   toNext,
   inviteCode,
@@ -284,6 +288,7 @@ function Referrals({
   pro,
 }: {
   referrals: number
+  pendingReferrals: number
   earned: number
   toNext: number
   inviteCode?: string
@@ -301,15 +306,15 @@ function Referrals({
         </p>
         <p className="mt-1 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">
           Every {REFERRALS_PER_MONTH} people who make an account from your link
-          {pro ? ' or your public page' : ''} is a month of everything
-          supporters get, added automatically
+          {pro ? ' or your public page' : ''} and then watch or save something
+          is a month of everything supporters get, added automatically
           {maxMonths ? `, up to ${maxMonths} months` : ''}. Nothing to claim and
           no card.
         </p>
       </div>
       {inviteCode && <InviteLink code={inviteCode} />}
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-        <Figure value={referrals} label="signed up" />
+        <Figure value={referrals} label="counted" />
         <Figure
           value={earned}
           label={earned === 1 ? 'month earned' : 'months earned'}
@@ -320,6 +325,13 @@ function Referrals({
             : `${toNext} more for the next one.`}
         </p>
       </div>
+      {pendingReferrals > 0 && (
+        <p className="max-w-[62ch] text-xs text-muted-foreground">
+          {pendingReferrals === 1
+            ? '1 sign-up is waiting until they start watching or saving.'
+            : `${pendingReferrals} sign-ups are waiting until they start watching or saving.`}
+        </p>
+      )}
     </section>
   )
 }

@@ -1,5 +1,4 @@
 import React, { useRef } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import { ListVideo } from 'lucide-react'
 
 import { MovieDetails } from '@/types/movie-details'
@@ -248,6 +247,19 @@ export const DetailsHero = ({
     }
   }, [isIframeShown])
 
+  // Keep the hero copy mounted for its short exit transition when playback
+  // starts, then unmount it. This was a framer AnimatePresence; doing it with
+  // CSS + one timer removes the motion runtime from every details page.
+  const [copyGone, setCopyGone] = React.useState(false)
+  React.useEffect(() => {
+    // Closing the player resets it, so the next play animates out again.
+    const timer = setTimeout(
+      () => setCopyGone(isIframeShown),
+      isIframeShown ? 300 : 0
+    )
+    return () => clearTimeout(timer)
+  }, [isIframeShown])
+
   // Which surface is playing: our player when the active source says so, the
   // third-party embed otherwise. The embed's `src` is still set by the caller
   // in reely mode (it is meaningless there and never used as a frame URL).
@@ -413,223 +425,213 @@ export const DetailsHero = ({
         <HeroImage movie={media} priority blurDataURL={blurDataURL} />
         <div className="relative z-50 container h-full max-w-(--breakpoint-2xl)">
           <div className="flex h-full items-center justify-center">
-            <AnimatePresence>
-              {!isIframeShown && (
-                <motion.div
-                  transition={{ type: 'spring', stiffness: 500 }}
-                  // No entrance: the copy is in the server HTML where it belongs,
-                  // and the page's <h1> lives in it. It used to rise in from
-                  // opacity 0 once React hydrated, which hid the heading from the
-                  // HTML and moved the play button while a thumb was on its way.
-                  initial={false}
-                  exit={{ opacity: 0, x: -150 }}
-                  // absolute, NOT in flow — this is the layout shift on "Watch".
-                  // The copy and the player are siblings in one flex box, so for
-                  // the ~300ms the exit animation was still running BOTH were
-                  // laid out: the iframe was sized next to a stack that was on
-                  // its way out, then snapped to full width the frame it
-                  // unmounted. Out of flow, the iframe gets the whole box from
-                  // the moment it appears and the exit animates over the top.
-                  //
-                  // The padding is the container's own gutter (the container
-                  // utility in styles/globals.css): absolute inset-0 spans its
-                  // padding box, so without it the copy would not line up with
-                  // the sections below.
-                  //
-                  // Bottom-anchored, left-aligned: the homepage hero's editorial
-                  // column, so a title reads the same on both pages. pt-20 keeps
-                  // the top of the column under the fixed header on a short phone.
-                  // The bottom padding is NOT spacing: the install prompt is
-                  // fixed to the bottom of the viewport, and
-                  // measured in the first screenshot round they sat on this row's
-                  // buttons (a prompt over a button swallows the tap — see the
-                  // player-open rule beside it). 112px clears the prompt on a
-                  // phone; from lg it is 96px.
-                  className="absolute inset-0 flex flex-col justify-end px-5 pt-20 pb-28 sm:px-8 lg:pb-24"
-                  // On the stack, not the button: a touch anywhere in it bubbles
-                  // up here, and every control in it leads to the same player.
-                  {...stackIntent}
-                >
-                  <div className="flex w-full max-w-3xl flex-col items-start">
-                    {/* Reserved whether or not a chip lands in it: both are
+            {(!isIframeShown || !copyGone) && (
+              <div
+                // No entrance: the copy is in the server HTML where it belongs,
+                // and the page's <h1> lives in it. It used to rise in from
+                // opacity 0 once React hydrated, which hid the heading from the
+                // HTML and moved the play button while a thumb was on its way.
+                // On play it fades and slides left, then unmounts after 300ms
+                // (the timer above); motion-reduce hides it at once.
+                //
+                // absolute, NOT in flow — this is the layout shift on "Watch".
+                // The copy and the player are siblings in one flex box, so for
+                // the ~300ms the exit animation is still running BOTH would be
+                // laid out: the iframe gets sized next to a stack that is on
+                // its way out, then snaps to full width the frame it unmounts.
+                // Out of flow, the iframe gets the whole box from the moment it
+                // appears and the exit animates over the top.
+                //
+                // The padding is the container's own gutter (the container
+                // utility in styles/globals.css): absolute inset-0 spans its
+                // padding box, so without it the copy would not line up with
+                // the sections below.
+                //
+                // Bottom-anchored, left-aligned: the homepage hero's editorial
+                // column, so a title reads the same on both pages. pt-20 keeps
+                // the top of the column under the fixed header on a short phone.
+                // The bottom padding is NOT spacing: the install prompt is
+                // fixed to the bottom of the viewport, and
+                // measured in the first screenshot round they sat on this row's
+                // buttons (a prompt over a button swallows the tap — see the
+                // player-open rule beside it). 112px clears the prompt on a
+                // phone; from lg it is 96px.
+                className={cn(
+                  'absolute inset-0 flex flex-col justify-end px-5 pt-20 pb-28 transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none sm:px-8 lg:pb-24',
+                  isIframeShown &&
+                    'pointer-events-none translate-x-[-150px] opacity-0'
+                )}
+                // On the stack, not the button: a touch anywhere in it bubbles
+                // up here, and every control in it leads to the same player.
+                {...stackIntent}
+              >
+                <div className="flex w-full max-w-3xl flex-col items-start">
+                  {/* Reserved whether or not a chip lands in it: both are
                       decided after mount (they read the clock), and without the
                       row the title would drop a line a beat after paint. */}
-                    <div className="mb-3 flex min-h-7 flex-wrap items-center gap-2">
-                      <NewBadgeWhenRecent
-                        date={media?.release_date || media?.first_air_date}
+                  <div className="mb-3 flex min-h-7 flex-wrap items-center gap-2">
+                    <NewBadgeWhenRecent
+                      date={media?.release_date || media?.first_air_date}
+                      className="static"
+                    />
+                    {series && (
+                      <AiringChip
+                        episode={upcomingEpisode(series)}
                         className="static"
                       />
-                      {series && (
-                        <AiringChip
-                          episode={upcomingEpisode(series)}
-                          className="static"
-                        />
-                      )}
-                    </div>
-                    <HeroWordmark
-                      as="h1"
-                      title={title ?? ''}
-                      logoPath={logoPath}
-                      extrasReady
-                      graceElapsed={titleGrace}
-                      loading="eager"
-                      // The title, in the first screen: it must not queue at
-                      // default priority behind the page's other images, or
-                      // the name visibly arrives after everything around it.
-                      fetchPriority="high"
-                    />
-                    {media?.tagline && (
-                      <p className="mt-2 text-base text-white/85 italic drop-shadow-sm sm:text-lg [@media(max-height:640px)]:hidden">
-                        {media.tagline}
-                      </p>
                     )}
-                    <HeroRatesInfos
-                      movieDetails={movie}
-                      seriesDetails={series}
-                    />
-                    {/* The four scores, in the hero, where the eye lands first - and
+                  </div>
+                  <HeroWordmark
+                    as="h1"
+                    title={title ?? ''}
+                    logoPath={logoPath}
+                    extrasReady
+                    graceElapsed={titleGrace}
+                    loading="eager"
+                    // The title, in the first screen: it must not queue at
+                    // default priority behind the page's other images, or
+                    // the name visibly arrives after everything around it.
+                    fetchPriority="high"
+                  />
+                  {media?.tagline && (
+                    <p className="mt-2 text-base text-white/85 italic drop-shadow-sm sm:text-lg [@media(max-height:640px)]:hidden">
+                      {media.tagline}
+                    </p>
+                  )}
+                  <HeroRatesInfos movieDetails={movie} seriesDetails={series} />
+                  {/* The four scores, in the hero, where the eye lands first - and
                       labelled, because a bare star does not say which source a
                       number came from. The full strip (with the vote counts) sits
                       below the fold. */}
-                    <RatingsPills
-                      tiles={media.ratings ?? []}
-                      className="mt-2"
-                    />
-                    {/* The whole synopsis is in the section below; this is the
+                  <RatingsPills tiles={media.ratings ?? []} className="mt-2" />
+                  {/* The whole synopsis is in the section below; this is the
                       homepage's clamp, stepping down a whole line on a short
                       viewport rather than slicing one in half. */}
-                    <p className="mt-1 line-clamp-2 max-w-2xl text-sm leading-relaxed text-white/85 drop-shadow-sm sm:line-clamp-3 lg:text-lg [@media(max-height:640px)]:line-clamp-1">
-                      {media?.overview}
-                    </p>
-                    {resumeSlot ? (
-                      <div className="mt-4 w-full empty:hidden">
-                        {resumeSlot}
+                  <p className="mt-1 line-clamp-2 max-w-2xl text-sm leading-relaxed text-white/85 drop-shadow-sm sm:line-clamp-3 lg:text-lg [@media(max-height:640px)]:line-clamp-1">
+                    {media?.overview}
+                  </p>
+                  {resumeSlot ? (
+                    <div className="mt-4 w-full empty:hidden">{resumeSlot}</div>
+                  ) : null}
+                  <div className="mt-5 flex w-full flex-wrap items-start justify-between gap-x-1.5 gap-y-4 sm:mt-6 sm:items-center sm:justify-start sm:gap-3">
+                    {blocked ? (
+                      <div
+                        role="status"
+                        className="w-full max-w-md rounded-lg bg-black/70 px-5 py-4 ring-1 ring-white/15"
+                      >
+                        <p className="text-sm font-medium text-white">
+                          Playback unavailable for this title
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed text-white/70">
+                          We disabled it after a copyright notice from the
+                          rights holder. Everything else on this page still
+                          works.
+                        </p>
                       </div>
-                    ) : null}
-                    <div className="mt-5 flex w-full flex-wrap items-start justify-between gap-x-1.5 gap-y-4 sm:mt-6 sm:items-center sm:justify-start sm:gap-3">
-                      {blocked ? (
-                        <div
-                          role="status"
-                          className="w-full max-w-md rounded-lg bg-black/70 px-5 py-4 ring-1 ring-white/15"
-                        >
-                          <p className="text-sm font-medium text-white">
-                            Playback unavailable for this title
-                          </p>
-                          <p className="mt-1 text-xs leading-relaxed text-white/70">
-                            We disabled it after a copyright notice from the
-                            rights holder. Everything else on this page still
-                            works.
-                          </p>
-                        </div>
-                      ) : (
-                        <PlayButton
-                          onClick={playVideo}
-                          media={media}
-                          target={playTarget}
-                          isResume={isResume}
-                          isNext={isNext}
-                          // A full-width thumb target on a phone, where it is the
-                          // one thing most people came to press.
-                          className="w-full sm:w-auto"
-                        />
-                      )}
-                      {/* gap-x-1.5 + w-12 captions below sm: six actions (a title
+                    ) : (
+                      <PlayButton
+                        onClick={playVideo}
+                        media={media}
+                        target={playTarget}
+                        isResume={isResume}
+                        isNext={isNext}
+                        // A full-width thumb target on a phone, where it is the
+                        // one thing most people came to press.
+                        className="w-full sm:w-auto"
+                      />
+                    )}
+                    {/* gap-x-1.5 + w-12 captions below sm: six actions (a title
                         with a trailer) share ONE row on a 360px phone — 318px
                         against 320. */}
-                      {trailerKey && (
-                        <HeroAction
-                          caption="Play trailer"
-                          phoneLabel="Trailer"
-                          tooltip={false}
-                          magnetic
-                        >
-                          <TrailerDialog
-                            trailerKey={trailerKey}
-                            mediaId={media?.id}
-                            mediaType={isMovie ? 'movie' : 'tv'}
-                            title={title}
-                          />
-                        </HeroAction>
-                      )}
-                      {/* The way to the season picker, which sits directly under
+                    {trailerKey && (
+                      <HeroAction
+                        caption="Play trailer"
+                        phoneLabel="Trailer"
+                        tooltip={false}
+                        magnetic
+                      >
+                        <TrailerDialog
+                          trailerKey={trailerKey}
+                          mediaId={media?.id}
+                          mediaType={isMovie ? 'movie' : 'tv'}
+                          title={title}
+                        />
+                      </HeroAction>
+                    )}
+                    {/* The way to the season picker, which sits directly under
                         this hero. A plain in-page link: it works before
                         hydration, and the section's scroll margin clears the
                         fixed header. */}
-                      {series && (
-                        <HeroAction caption="Episodes" phoneLabel="Episodes">
-                          <a
-                            href="#episodes"
-                            aria-label="Episodes"
-                            className={cn(
-                              buttonVariants({ variant: 'ghost', size: 'lg' }),
-                              heroActionButtonBase,
-                              heroActionButtonIdle,
-                              heroActionIconOnly
-                            )}
-                          >
-                            <ListVideo
-                              className="size-5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]"
-                              aria-hidden
-                            />
-                          </a>
-                        </HeroAction>
-                      )}
-                      <HeroAction
-                        caption="Save to watchlist"
-                        phoneLabel="Save"
-                        magnetic
-                      >
-                        <SaveButton
-                          media={media}
-                          className={heroActionIconOnly}
-                        />
+                    {series && (
+                      <HeroAction caption="Episodes" phoneLabel="Episodes">
+                        <a
+                          href="#episodes"
+                          aria-label="Episodes"
+                          className={cn(
+                            buttonVariants({ variant: 'ghost', size: 'lg' }),
+                            heroActionButtonBase,
+                            heroActionButtonIdle,
+                            heroActionIconOnly
+                          )}
+                        >
+                          <ListVideo
+                            className="size-5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]"
+                            aria-hidden
+                          />
+                        </a>
                       </HeroAction>
-                      <HeroAction caption="Rate it" phoneLabel="Rate" magnetic>
-                        <RateButton
-                          media={media}
-                          className={heroActionIconOnly}
-                        />
-                      </HeroAction>
-                      {/* Whole-series "watched" is ambiguous (many episodes), so
+                    )}
+                    <HeroAction
+                      caption="Save to watchlist"
+                      phoneLabel="Save"
+                      magnetic
+                    >
+                      <SaveButton
+                        media={media}
+                        className={heroActionIconOnly}
+                      />
+                    </HeroAction>
+                    <HeroAction caption="Rate it" phoneLabel="Rate" magnetic>
+                      <RateButton
+                        media={media}
+                        className={heroActionIconOnly}
+                      />
+                    </HeroAction>
+                    {/* Whole-series "watched" is ambiguous (many episodes), so
                         the movie-level toggle only shows for movies; series
                         completion is tracked per-episode in the episode list. */}
-                      {isMovie && movie && (
-                        <HeroAction
-                          caption="Watched"
-                          phoneLabel="Watched"
-                          magnetic
-                        >
-                          <WatchedButton
-                            movie={movie}
-                            className={heroActionIconOnly}
-                          />
-                        </HeroAction>
-                      )}
-                      <HeroAction caption="Share" phoneLabel="Share" magnetic>
-                        <ShareButton
-                          title={title}
-                          mediaId={media?.id}
-                          mediaType={isMovie ? 'movie' : 'tv'}
-                          className={heroActionIconOnly}
-                        />
-                      </HeroAction>
-                      {/* Second share action: the spoiler-free picture, next to
-                        the link share it mirrors. */}
+                    {isMovie && movie && (
                       <HeroAction
-                        caption="Share card"
-                        phoneLabel="Card"
+                        caption="Watched"
+                        phoneLabel="Watched"
                         magnetic
                       >
-                        <ShareCardButton
-                          media={media}
+                        <WatchedButton
+                          movie={movie}
                           className={heroActionIconOnly}
                         />
                       </HeroAction>
-                    </div>
+                    )}
+                    <HeroAction caption="Share" phoneLabel="Share" magnetic>
+                      <ShareButton
+                        title={title}
+                        mediaId={media?.id}
+                        mediaType={isMovie ? 'movie' : 'tv'}
+                        className={heroActionIconOnly}
+                      />
+                    </HeroAction>
+                    {/* Second share action: the spoiler-free picture, next to
+                        the link share it mirrors. */}
+                    <HeroAction caption="Share card" phoneLabel="Card" magnetic>
+                      <ShareCardButton
+                        media={media}
+                        className={heroActionIconOnly}
+                      />
+                    </HeroAction>
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                </div>
+              </div>
+            )}
             {/* The copy above leaves with the play, and the page's <h1> with it.
               The heading stays for anyone navigating by headings while the
               player is up. */}

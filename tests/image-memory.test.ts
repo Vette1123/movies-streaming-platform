@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { heroCopyEnters } from '@/lib/hero-title'
 import {
   forgetShownImages,
+  imageBytes,
   imageShown,
   instantImageProps,
+  MAX_SHOWN_BYTES,
   MAX_SHOWN_IMAGES,
   rememberImage,
 } from '@/lib/image-memory'
@@ -14,8 +16,13 @@ import {
   staticRailCard,
 } from '@/lib/rail-scroll'
 
-const picture = (currentSrc: string) =>
-  ({ currentSrc, src: currentSrc }) as HTMLImageElement
+const picture = (currentSrc: string, width = 0, height = 0) =>
+  ({
+    currentSrc,
+    src: currentSrc,
+    naturalWidth: width,
+    naturalHeight: height,
+  }) as HTMLImageElement
 
 describe('pictures already shown', () => {
   const held: { src: string }[] = []
@@ -59,6 +66,46 @@ describe('pictures already shown', () => {
     expect(imageShown('p0')).toBe(true)
     expect(imageShown('p1')).toBe(false)
     expect(imageShown('new')).toBe(true)
+  })
+
+  it('estimates decoded bytes from the picture the browser loaded', () => {
+    expect(imageBytes(500, 750)).toBe(1_500_000)
+    expect(imageBytes(0, 750)).toBe(0)
+    expect(imageBytes(500, 0)).toBe(0)
+  })
+
+  it('keeps a huge poster out of the byte budget even under the count cap', () => {
+    // 1000x1000 RGBA = 4MB decoded. Only 16 fit in 64MB, far below the 300 cap.
+    const big = 4_000_000
+    const perBudget = Math.floor(MAX_SHOWN_BYTES / big)
+    expect(perBudget).toBeLessThan(MAX_SHOWN_IMAGES)
+    for (let i = 0; i < perBudget; i++) {
+      rememberImage(`big${i}`, picture(`big${i}`, 1000, 1000))
+    }
+    rememberImage('big-new', picture('big-new', 1000, 1000))
+    expect(imageShown('big0')).toBe(false)
+    expect(imageShown('big1')).toBe(true)
+    expect(imageShown('big-new')).toBe(true)
+  })
+
+  it('re-touches a picture instead of charging its bytes twice', () => {
+    const big = 4_000_000
+    const perBudget = Math.floor(MAX_SHOWN_BYTES / big)
+    for (let i = 0; i < perBudget; i++) {
+      rememberImage(`big${i}`, picture(`big${i}`, 1000, 1000))
+    }
+    rememberImage('big0', picture('big0', 1000, 1000))
+    rememberImage('big-next', picture('big-next', 1000, 1000))
+    expect(imageShown('big0')).toBe(true)
+    expect(imageShown('big1')).toBe(false)
+  })
+
+  it('starts the byte budget fresh after forgetting', () => {
+    rememberImage('huge', picture('huge', 4000, 4000))
+    forgetShownImages()
+    rememberImage('small', picture('small', 100, 100))
+    expect(imageShown('small')).toBe(true)
+    expect(imageShown('huge')).toBe(false)
   })
 
   it('ignores a statically imported image', () => {

@@ -9,8 +9,7 @@
 
 import { ALERT_REGION_IDS } from '@/config/regions'
 import { grantedProAt, isEntitled, isProAt } from '@/lib/billing/entitlement'
-import { referralEarnsMonth, referrerLookup } from '@/lib/billing/gifts'
-import { grantMonths } from '@/lib/billing/months'
+import { stampReferrer } from '@/lib/billing/gifts'
 import { claimSupporterGrants } from '@/lib/billing/supporters'
 import { normalisePresets } from '@/lib/filter-presets'
 import { validPlaybackPrefs } from '@/lib/playback-options'
@@ -365,10 +364,10 @@ export async function handleAuthCallback(
   // once. Someone who reads a profile years later must not re-credit anybody.
   if (user.created_at === now && user.referred_by === null) {
     try {
-      await creditReferrer(db, user.id, request.headers.get('Cookie'), now)
+      await stampReferralFromCookie(db, user.id, request.headers.get('Cookie'))
     } catch (error) {
       // A referral is a bonus, never a reason a sign-in fails.
-      console.error('auth: could not credit referrer', String(error))
+      console.error('auth: could not note referrer', String(error))
     }
   }
 
@@ -383,42 +382,20 @@ export async function handleAuthCallback(
 }
 
 /**
- * Credit whoever's invite link or public page sent this person here.
+ * Remember whoever's invite link or public page sent this person here.
  *
- * The invite code or handle in the cookie is resolved to an account, the new row is stamped
- * with it, and if that took the referrer over the line they are given a month.
- * The count is read back from the table rather than incremented, so two
- * sign-ups landing at once cannot both think they were the third.
+ * Sign-up only records the link. The referral is counted and paid later, when
+ * the new account actually plays or saves something (see activateReferral in
+ * lib/billing/gifts.ts), so empty accounts earn nobody a month.
  */
-async function creditReferrer(
+async function stampReferralFromCookie(
   db: D1Database,
   newUserId: string,
-  cookieHeader: string | null,
-  now: number
+  cookieHeader: string | null
 ): Promise<void> {
-  const lookup = referrerLookup(readNamed(cookieHeader, REFERRAL_COOKIE))
-  if (!lookup) return
-
-  // The column comes from a two-value union, never from the cookie itself.
-  const referrer = await db
-    .prepare(`SELECT id FROM users WHERE ${lookup.column} = ?`)
-    .bind(lookup.value)
-    .first<{ id: string }>()
-  if (!referrer || referrer.id === newUserId) return
-
-  await db
-    .prepare('UPDATE users SET referred_by = ? WHERE id = ?')
-    .bind(referrer.id, newUserId)
-    .run()
-
-  const count = await db
-    .prepare('SELECT COUNT(*) AS n FROM users WHERE referred_by = ?')
-    .bind(referrer.id)
-    .first<{ n: number }>()
-
-  if (referralEarnsMonth(count?.n ?? 0)) {
-    await grantMonths(db, referrer.id, 1, now)
-  }
+  const raw = readNamed(cookieHeader, REFERRAL_COOKIE)
+  if (!raw) return
+  await stampReferrer(db, newUserId, raw)
 }
 
 // Local readers, so google.ts owns the cookie names and this file does not

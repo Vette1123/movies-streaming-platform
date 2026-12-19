@@ -1,7 +1,8 @@
 import React from 'react'
 
+import { POSTER_QUALITY } from '@/lib/image-loader'
 import { cn, getImageURL } from '@/lib/utils'
-import { BlurredImage, POSTER_QUALITY } from '@/components/blurred-image'
+import { BlurredImage } from '@/components/blurred-image'
 
 // The big poster beside the synopsis on a details page. Movies and series had
 // byte-identical copies of this block, so it lives here once — a fix to either

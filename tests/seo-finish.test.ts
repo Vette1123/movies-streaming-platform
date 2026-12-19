@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { siteConfig } from '@/config/site'
-import { hubPortraitSrc } from '@/lib/image-loader'
+import { hubPortraitSrc, hubPortraitSrcSet } from '@/lib/image-loader'
 import {
   BRAND_PROFILES,
   movieJsonLd,
@@ -57,11 +57,32 @@ describe('organization schema', () => {
 })
 
 describe('hub portrait', () => {
-  // /people renders ~800 tiles; a srcset per tile was 1.5 MB of the page.
-  it('is one fixed-width URL, not a srcset', () => {
-    const src = hubPortraitSrc(getPosterImageURL('/abc.jpg'), 75)
+  // /people renders ~800 tiles; all 13 of Next's widths per tile was 1.5 MB
+  // of the page. Two entries are the upgrade: 1x and 2x for a ~150px tile.
+  it('is a two-entry srcset, one rung for 1x and one for 2x', () => {
+    const poster = getPosterImageURL('/abc.jpg')
+    const srcSet = hubPortraitSrcSet(poster, 75) ?? ''
+    expect(srcSet).toContain('w=160')
+    expect(srcSet).toContain('w=320')
+    expect(srcSet.match(/\s\d+w/g)).toEqual([' 160w', ' 320w'])
+    const src = hubPortraitSrc(poster, 75)
     expect(src).toContain('w=320')
     expect(src).not.toMatch(/\s\d+w/)
+  })
+
+  it('leaves the plain src in charge off the image proxy', () => {
+    expect(
+      hubPortraitSrcSet('https://image.tmdb.org/t/p/w500/abc.jpg', 75)
+    ).toBeUndefined()
+  })
+
+  it('is wired into the people hub through BlurredImage', () => {
+    const page = readFileSync('app/people/page.tsx', 'utf8')
+    expect(page).toContain('hubPortrait')
+    expect(page).toContain('HUB_PORTRAIT_SIZES')
+    const image = readFileSync('components/blurred-image.tsx', 'utf8')
+    expect(image).toContain('hubPortraitSrcSet(effectiveSrc')
+    expect(image).toContain('<source srcSet={hubSrcSet}')
   })
 })
 

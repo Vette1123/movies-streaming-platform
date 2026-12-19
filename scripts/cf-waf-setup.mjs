@@ -5,8 +5,9 @@
 //   2. Custom rule: challenge obvious scraper UAs (python-requests, curl, etc.)
 //   2b. Custom rule: challenge non-browser clients on detail pages — the one
 //      route that actually costs Worker CPU. See CHALLENGE_DETAIL_SCRAPERS_RULE.
-//   3. Rate limit: 100 req/10s per IP on /movies/[id] and /tv-shows/[id]
-//      (high on purpose — see RATELIMIT_RULE: must clear Next.js prefetch bursts)
+//   3. Rate limit: 120 req/10s per IP across detail/collection/media API paths
+//      and /api/device/start (high on purpose - see RATELIMIT_RULE: must clear
+//      Next.js prefetch bursts; device/start has a tighter code-level budget)
 //   4. Bot Fight Mode: DISABLED — free-plan Bot Fight Mode runs outside the WAF
 //      phases and CANNOT be bypassed by the skip/allow rule below, so it
 //      challenges Googlebot/GSC and breaks sitemap fetching + indexing. Scraper
@@ -659,18 +660,23 @@ const CHALLENGE_DETAIL_SCRAPERS_RULE = {
 }
 
 const RATELIMIT_RULE = {
-  description: `${TAG} rate limit detail page scraping`,
+  description: `${TAG} rate limit scrapers and device sign-in`,
   // Free plan doesn't allow `matches` (regex) in rate-limit expressions;
   // starts_with is the closest. `/movies` and `/tv-shows` (list pages) don't
-  // have a trailing slash, so they're not caught — only detail pages match.
+  // have a trailing slash, so they're not caught - only detail pages match.
   // BUT `/movies/genre/<slug>` and `/tv-shows/genre/<slug>` also start with
   // `/movies/`/`/tv-shows/`, so without the `and not (...genre)` exclusion the
-  // genre browse pages share this detail bucket — and their infinite-scroll
+  // genre browse pages share this detail bucket - and their infinite-scroll
   // pagination fires server-action POSTs to the SAME path, which can trip the
   // limit and silently kill "load more" on scroll. Exclude genre paths (still
   // just starts_with, so free-plan compatible).
+  //
+  // /api/device/start rides the same single rule because the free plan allows
+  // only one rate-limit rule: 120/10s caps an unauthenticated flood at the
+  // edge, and lib/auth/device.ts enforces the real budget of 10 live codes per
+  // hashed IP.
   expression:
-    '(starts_with(http.request.uri.path, "/movies/") or starts_with(http.request.uri.path, "/tv-shows/") or starts_with(http.request.uri.path, "/collection/") or starts_with(http.request.uri.path, "/api/media/") or starts_with(http.request.uri.path, "/api/collection/") or starts_with(http.request.uri.path, "/api/season-details")) and not (starts_with(http.request.uri.path, "/movies/genre") or starts_with(http.request.uri.path, "/tv-shows/genre")) and not (starts_with(http.request.uri.path, "/movies/year") or starts_with(http.request.uri.path, "/tv-shows/year"))' +
+    '(starts_with(http.request.uri.path, "/movies/") or starts_with(http.request.uri.path, "/tv-shows/") or starts_with(http.request.uri.path, "/collection/") or starts_with(http.request.uri.path, "/api/media/") or starts_with(http.request.uri.path, "/api/collection/") or starts_with(http.request.uri.path, "/api/season-details") or starts_with(http.request.uri.path, "/api/device/start")) and not (starts_with(http.request.uri.path, "/movies/genre") or starts_with(http.request.uri.path, "/tv-shows/genre")) and not (starts_with(http.request.uri.path, "/movies/year") or starts_with(http.request.uri.path, "/tv-shows/year"))' +
     ` and ${PLAY_HOST_EXEMPT}`,
   // Free plan only allows `block` for rate limits (no managed_challenge).
   action: 'block',
@@ -1016,7 +1022,7 @@ async function main() {
   // Free plan allows only 1 rate-limit rule. We replace any existing rule
   // (e.g. the default "Leaked credential check") since Reely has no auth.
   await step(
-    'Rate limit: /movies/[id] and /tv-shows/[id] (needs Zone WAF: Edit)',
+    'Rate limit: scraper paths and /api/device/start (needs Zone WAF: Edit)',
     async () => {
       const rs = await getOrCreatePhaseEntrypoint(zoneId, 'http_ratelimit')
       await putRuleset(zoneId, rs, permissive ? [] : [RATELIMIT_RULE], {

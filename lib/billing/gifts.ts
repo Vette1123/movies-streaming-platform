@@ -10,6 +10,11 @@
  * The money is not involved in either. Nothing is charged, nothing recurs, and
  * no processor hears about it: both end up in `grantMonths`, which writes the
  * "paid through this date" shape the entitlement code already understands.
+ *
+ * A referral is stamped onto the new account at sign-up, but only counts once
+ * that account has done something on the site (started a play, saved a title,
+ * imported a library, or synced a change). A sign-up that never uses Reely
+ * earns nobody a month; see `activateReferral`.
  */
 
 import { loadSession, sessionCookieOf } from '@/lib/auth/session'
@@ -27,10 +32,10 @@ export const REFERRALS_PER_MONTH = 3
 /**
  * The most months referrals ever earn one account.
  *
- * ponytail: free accounts can refer now, and a Google account costs nothing,
- * so three throwaways would otherwise be a month forever. Six months bounds the
- * worst case; the upgrade path is crediting a referral only once the new
- * account has done something (a play, a save) rather than on account creation.
+ * Free accounts can refer, and a Google account costs nothing, so even with
+ * activation required a farm of accounts that each do one thing would earn
+ * months forever. Six bounds the worst case; activation (a play or a save) is
+ * what stops a pile of empty sign-ups from counting at all.
  */
 export const MAX_REFERRAL_MONTHS = 6
 
@@ -123,6 +128,122 @@ export function referralProgress(count: number): {
   return { earned, toNext: REFERRALS_PER_MONTH - (count % REFERRALS_PER_MONTH) }
 }
 
+/**
+ * Remember who sent a new account here, without paying anybody yet.
+ *
+ * Called once on the sign-in that created the account. The cookie carries an
+ * invite code or a public handle; `referrerLookup` picks the column and the
+ * shape of the cookie never reaches SQL. Self-referral is refused, and the
+ * conditional UPDATE means a second tab or a replay cannot rewrite the link.
+ * Returns the referrer's id, or null when nothing was stamped.
+ */
+export async function stampReferrer(
+  db: D1Database,
+  newUserId: string,
+  rawReferral: string | null
+): Promise<string | null> {
+  const lookup = referrerLookup(rawReferral)
+  if (!lookup) return null
+
+  const referrer = await db
+    .prepare(`SELECT id FROM users WHERE ${lookup.column} = ?`)
+    .bind(lookup.value)
+    .first<{ id: string }>()
+  if (!referrer || referrer.id === newUserId) return null
+
+  const stamped = await db
+    .prepare(
+      'UPDATE users SET referred_by = ? WHERE id = ? AND referred_by IS NULL'
+    )
+    .bind(referrer.id, newUserId)
+    .run()
+  const changes = Number(
+    (stamped.meta as { changes?: number } | undefined)?.changes ?? 0
+  )
+  return changes > 0 ? referrer.id : null
+}
+
+export interface ReferralActivation {
+  /** Whether this call was the one that made the referral count. */
+  activated: boolean
+  /** Months paid to the referrer by this call (0 or 1 in practice). */
+  monthsGranted: number
+}
+
+/**
+ * Count a referred account's first real activity and pay out what it earns.
+ *
+ * Every genuine "did something" path calls this: a playback ticket mint, a sync
+ * write with real rows, and the free-account client ping after a first play or
+ * save. The `referral_activated_at IS NULL` in the first UPDATE is the
+ * idempotence: only one caller can claim it, so a reload or a second device
+ * cannot count the same account twice.
+ *
+ * The payout is a ledger, not a count-and-grant: the target is computed from
+ * the table, and each month is only handed to `grantMonths` by the writer that
+ * actually advanced `referral_months_awarded` past its limit. Two activations
+ * crossing the same threshold at once therefore both see the same target and
+ * only one of them increments.
+ */
+export async function activateReferral(
+  db: D1Database,
+  userId: string,
+  now: number
+): Promise<ReferralActivation> {
+  const claimed = await db
+    .prepare(
+      `UPDATE users SET referral_activated_at = ?
+       WHERE id = ? AND referred_by IS NOT NULL AND referral_activated_at IS NULL`
+    )
+    .bind(now, userId)
+    .run()
+  const changes = Number(
+    (claimed.meta as { changes?: number } | undefined)?.changes ?? 0
+  )
+  if (changes === 0) return { activated: false, monthsGranted: 0 }
+
+  const row = await db
+    .prepare('SELECT referred_by FROM users WHERE id = ?')
+    .bind(userId)
+    .first<{ referred_by: string | null }>()
+  const referrerId = row?.referred_by
+  if (!referrerId || referrerId === userId) {
+    return { activated: true, monthsGranted: 0 }
+  }
+
+  const counted = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM users
+       WHERE referred_by = ? AND referral_activated_at IS NOT NULL`
+    )
+    .bind(referrerId)
+    .first<{ n: number }>()
+  const count = counted?.n ?? 0
+  const target = Math.min(
+    Math.floor(count / REFERRALS_PER_MONTH),
+    MAX_REFERRAL_MONTHS
+  )
+
+  let monthsGranted = 0
+  for (let attempt = 0; attempt < MAX_REFERRAL_MONTHS; attempt++) {
+    const advance = await db
+      .prepare(
+        `UPDATE users SET referral_months_awarded = referral_months_awarded + 1
+         WHERE id = ? AND referral_months_awarded < ?`
+      )
+      .bind(referrerId, target)
+      .run()
+    const advanced = Number(
+      (advance.meta as { changes?: number } | undefined)?.changes ?? 0
+    )
+    if (advanced === 0) break
+    await grantMonths(db, referrerId, 1, now)
+    monthsGranted += 1
+  }
+
+  return { activated: true, monthsGranted }
+}
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -162,6 +283,11 @@ export async function handleGifts(
     body = (await request.json()) as Record<string, unknown>
   } catch {
     return json({ success: false, error: 'Bad request' }, 400)
+  }
+
+  if (body.action === 'activate') {
+    const activation = await activateReferral(db, user.id, now)
+    return json({ success: true, ...activation })
   }
 
   if (body.action === 'redeem') return redeem(db, user.id, body.code, now)
@@ -277,13 +403,19 @@ async function overview(db: D1Database, userId: string, now: number) {
       .bind(userId)
       .all<CodeRow>(),
     db
-      .prepare('SELECT COUNT(*) AS n FROM users WHERE referred_by = ?')
+      .prepare(
+        `SELECT COUNT(*) AS total,
+                COALESCE(SUM(CASE WHEN referral_activated_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS activated
+         FROM users WHERE referred_by = ?`
+      )
       .bind(userId)
-      .first<{ n: number }>(),
+      .first<{ total: number; activated: number }>(),
     inviteCodeFor(db, userId),
   ])
 
-  const count = referrals?.n ?? 0
+  const activated = referrals?.activated ?? 0
+  const pending = Math.max(0, (referrals?.total ?? 0) - activated)
+  const progress = referralProgress(activated)
   return {
     success: true,
     now,
@@ -293,9 +425,11 @@ async function overview(db: D1Database, userId: string, now: number) {
       created_at: row.created_at,
       used: row.redeemed_by !== null,
     })),
-    referrals: count,
+    referrals: activated,
+    pendingReferrals: pending,
     inviteCode,
     maxMonths: MAX_REFERRAL_MONTHS,
-    ...referralProgress(count),
+    earned: Math.min(progress.earned, MAX_REFERRAL_MONTHS),
+    toNext: progress.toNext,
   }
 }

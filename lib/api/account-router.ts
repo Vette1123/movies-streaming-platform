@@ -144,7 +144,7 @@ export async function routeAccountApi(
     case '/api/auth/logout':
       return handleLogout(request, db)
     case '/api/device/start':
-      return handleDeviceStart(request, db)
+      return handleDeviceStart(request, db, env.PLAYBACK_TICKET_SECRET)
     case '/api/device/poll':
       return handleDevicePoll(request, db)
     case '/api/device/approve':
