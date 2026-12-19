@@ -4,12 +4,16 @@ import Link from 'next/link'
 import { getPeopleWithPages } from '@/services/people'
 
 import { siteConfig } from '@/config/site'
-import { hubPortraitSrc } from '@/lib/image-loader'
+import {
+  HUB_PORTRAIT_SIZES,
+  hubPortraitSrc,
+  POSTER_QUALITY,
+} from '@/lib/image-loader'
 import { SITE_CARD } from '@/lib/og/share-image'
 import { withSiteSocial } from '@/lib/page-metadata'
 import { breadcrumbJsonLd, itemListJsonLd, JsonLd } from '@/lib/structured-data'
 import { getPosterImageURL } from '@/lib/utils'
-import { BlurredImage, POSTER_QUALITY } from '@/components/blurred-image'
+import { BlurredImage } from '@/components/blurred-image'
 import { PersonPortraitFallback } from '@/components/media/person-portrait-fallback'
 
 export const revalidate = 86400
@@ -86,10 +90,13 @@ const PeoplePage = async () => {
                     )}
                     alt={person.name}
                     fill
-                    // One fixed URL, no srcset: a `fill` image gets all 13 of
-                    // Next's widths, and over ~800 tiles that srcset alone was
-                    // 1.5 MB of the 2.9 MB page. The tile paints at ~150 CSS px
-                    // on a desktop and ~110 on a phone, which 320 covers at 2x.
+                    // A `fill` image normally gets all 13 of Next's widths, and
+                    // over ~800 tiles that srcset alone was 1.5 MB of the 2.9 MB
+                    // page. `hubPortrait` replaces it with a two-entry srcset
+                    // (160w/320w) for the ~150px tile; `unoptimized` keeps Next's
+                    // srcset out so the two don't both ship.
+                    hubPortrait
+                    sizes={HUB_PORTRAIT_SIZES}
                     unoptimized
                     quality={POSTER_QUALITY}
                     className="object-cover transition-transform duration-300 group-hover:scale-105"

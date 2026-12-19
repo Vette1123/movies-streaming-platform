@@ -14,6 +14,7 @@
 
 import { loadSession } from '@/lib/auth/session'
 import { isEntitled } from '@/lib/billing/entitlement'
+import { activateReferral } from '@/lib/billing/gifts'
 import { TRIAL_WINDOW_MS } from '@/lib/player-trial'
 import { sha256Hex } from '@/lib/token'
 
@@ -166,6 +167,31 @@ async function trialSubject(
   return `ip:${await sha256Hex(`${secret}:${ip}`)}`
 }
 
+/**
+ * Minting a ticket IS playing something, so it is the server-side hook that
+ * lets a referred account activate its referrer even when the browser never
+ * sends the client ping (an old tab, a scripted client, a blocked request).
+ * The session row already carries the referral columns, so a not-referred or
+ * already-counted account spends nothing here.
+ */
+async function noteReferralActivity(
+  db: D1Database,
+  user: {
+    id: string
+    referred_by: string | null
+    referral_activated_at: number | null
+  } | null,
+  now: number
+): Promise<void> {
+  if (!user?.referred_by || user.referral_activated_at !== null) return
+  try {
+    await activateReferral(db, user.id, now)
+  } catch (error) {
+    // A referral is a bonus, never a reason playback fails.
+    console.error('ticket: could not activate referral', String(error))
+  }
+}
+
 /** Why this request gets no ticket, or null when it gets one. */
 export async function ticketDenial(
   db: D1Database | undefined,
@@ -182,9 +208,10 @@ export async function ticketDenial(
   if (credential && (await cachedSupporter(credential, now))) return null
   const user = await loadSession(db, credential, now)
   if (user && isEntitled(user, now)) {
-    // Seed the fast path — awaited, so the put is done before the ticket is
+    // Seed the fast path - awaited, so the put is done before the ticket is
     // handed out and the next boot needs no D1 read.
     if (credential) await rememberSupporter(credential, now)
+    await noteReferralActivity(db, user, now)
     return null
   }
   if (bearer) {
@@ -193,7 +220,9 @@ export async function ticketDenial(
 
   const subject = await trialSubject(user?.id, request)
   if (!subject) return SUPPORTER_FEATURE
-  return (await holdsTrial(db, subject, media, now)) ? null : SUPPORTER_FEATURE
+  if (!(await holdsTrial(db, subject, media, now))) return SUPPORTER_FEATURE
+  await noteReferralActivity(db, user, now)
+  return null
 }
 
 /**

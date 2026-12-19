@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { trackApiError, trackFeatureUsed } from '@/lib/analytics'
 import { parseImport, type ImportRow } from '@/lib/import/parse'
 import type { ResolvedRow } from '@/lib/import/routes'
+import { noteReferralActivity } from '@/lib/referral-activity'
 import { useAccount } from '@/hooks/use-account'
 import {
   readStore,
@@ -155,7 +156,8 @@ export function ImportPanel() {
       destination === 'history' ? 'watchedItems' : 'watchlist',
       items
     )
-    // The scores go to the reviews store, which is where a rating lives — see
+    if (matched > 0) noteReferralActivity()
+    // The scores go to the reviews store, which is where a rating lives - see
     // hooks/use-review. Same rows, so an unrated import writes nothing here.
     if (rated > 0) {
       mergeInto(

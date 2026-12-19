@@ -3,11 +3,12 @@
 import { EyeOff, Undo2 } from 'lucide-react'
 
 import { trackFeatureUsed } from '@/lib/analytics'
+import { POSTER_QUALITY } from '@/lib/image-loader'
 import { getPosterImageURL } from '@/lib/utils'
 import { useAccount } from '@/hooks/use-account'
 import { useHiddenMedia } from '@/hooks/use-hidden-media'
 import { Button } from '@/components/ui/button'
-import { BlurredImage, POSTER_QUALITY } from '@/components/blurred-image'
+import { BlurredImage } from '@/components/blurred-image'
 import { MediaPosterFallback } from '@/components/media/media-poster-fallback'
 
 import { SupporterGate } from './supporter-gate'

@@ -3,7 +3,12 @@
 import React from 'react'
 import Image, { ImageProps } from 'next/image'
 
-import { wsrvPortraitSrcSet } from '@/lib/image-loader'
+import {
+  HUB_PORTRAIT_SIZES,
+  hubPortraitSrcSet,
+  POSTER_QUALITY,
+  wsrvPortraitSrcSet,
+} from '@/lib/image-loader'
 import {
   imageShown,
   instantImageProps,
@@ -24,6 +29,8 @@ interface BlurImageProps extends ImageProps {
   intro?: boolean
   /** A backdrop: serve portrait phones a crop. Only read with `intro`. */
   portraitArt?: boolean
+  /** A tile in a long hub grid: a two-entry srcset instead of next/image's 13. */
+  hubPortrait?: boolean
 }
 
 // Every image on this site used to come through at q-82, which is a default
@@ -45,11 +52,6 @@ interface BlurImageProps extends ImageProps {
 // Set here rather than at the call sites so a new poster somewhere can't quietly
 // reintroduce the default. Any caller can still pass its own `quality` and win.
 export const HERO_QUALITY = 65
-// Exported because the `intro` branch (blur-up reveal) defaults to the BACKDROP
-// number, and two posters render through it — the big details poster and the
-// cast portraits. They are posters wearing the hero's reveal, so they name the
-// poster quality explicitly rather than inheriting 65 by accident.
-export const POSTER_QUALITY = 70
 
 // Stable server snapshot for useSyncExternalStore — an inline `() => false`
 // would be a new function every render.
@@ -85,6 +87,7 @@ export const BlurredImage = React.memo(function BlurredImage({
   className,
   intro = false,
   portraitArt = false,
+  hubPortrait = false,
   ...restProps
 }: BlurImageProps) {
   // An <img> is draggable by default, so a press-and-drag anywhere on a poster
@@ -232,7 +235,8 @@ export const BlurredImage = React.memo(function BlurredImage({
       <>
         {props.fill ? <ImageBacking /> : null}
         {portraitSrcSet ? (
-          <picture>
+          // `fill` needs a positioned parent, and a bare <picture> is static.
+          <picture className="absolute inset-0">
             <source
               media={PORTRAIT_ART_MEDIA}
               srcSet={portraitSrcSet}
@@ -309,6 +313,28 @@ export const BlurredImage = React.memo(function BlurredImage({
     'transition-opacity duration-500 ease-out motion-reduce:transition-none',
     veiled && 'opacity-0'
   )
+  const image = (
+    <Image
+      quality={HERO_QUALITY}
+      {...props}
+      ref={imgRef}
+      alt={alt}
+      src={effectiveSrc}
+      className={blurClassName}
+      onLoad={handleLoad}
+      onError={handleError}
+    />
+  )
+  // Hub tiles use `unoptimized` next/image so its 13-width srcset never lands in
+  // the HTML, then get a two-entry srcset from a <source> wrapper instead. The
+  // <source> is derived from effectiveSrc, so it disappears when the image falls
+  // back to the TMDB origin and the plain src takes over.
+  const hubSrcSet =
+    hubPortrait && typeof effectiveSrc === 'string'
+      ? hubPortraitSrcSet(effectiveSrc, POSTER_QUALITY)
+      : undefined
+  const hubSizes =
+    typeof props.sizes === 'string' ? props.sizes : HUB_PORTRAIT_SIZES
   return (
     <>
       {/* The person grids and the collection banner land here. Their boxes have
@@ -316,16 +342,14 @@ export const BlurredImage = React.memo(function BlurredImage({
           painted you saw the page's own background through a rounded rectangle
           — a hole, not a placeholder. */}
       <ImageBacking />
-      <Image
-        quality={HERO_QUALITY}
-        {...props}
-        ref={imgRef}
-        alt={alt}
-        src={effectiveSrc}
-        className={blurClassName}
-        onLoad={handleLoad}
-        onError={handleError}
-      />
+      {hubSrcSet ? (
+        <picture>
+          <source srcSet={hubSrcSet} sizes={hubSizes} />
+          {image}
+        </picture>
+      ) : (
+        image
+      )}
     </>
   )
 })

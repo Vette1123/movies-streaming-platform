@@ -3,6 +3,7 @@ import { Metadata } from 'next'
 import { getPeopleWithPages, populatePersonPage } from '@/services/people'
 
 import { siteConfig } from '@/config/site'
+import { POSTER_QUALITY } from '@/lib/image-loader'
 import { getMediaShareImage, toListEntries } from '@/lib/media'
 import { notFoundOrThrow } from '@/lib/not-found'
 import { withSiteSocial } from '@/lib/page-metadata'
@@ -15,7 +16,7 @@ import {
 } from '@/lib/structured-data'
 import { apiConfig } from '@/lib/tmdbConfig'
 import { getPosterImageURL } from '@/lib/utils'
-import { BlurredImage, POSTER_QUALITY } from '@/components/blurred-image'
+import { BlurredImage } from '@/components/blurred-image'
 import { Card } from '@/components/card'
 import { PersonPortraitFallback } from '@/components/media/person-portrait-fallback'
 

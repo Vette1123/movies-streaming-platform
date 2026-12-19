@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useRef } from 'react'
-import { motion } from 'framer-motion'
 import { CalendarDays, Check } from 'lucide-react'
 
 import { MediaType } from '@/types/media'
@@ -36,10 +35,10 @@ interface CardProps {
 }
 
 // The card's visual frame, shared by both branches below so the touch card and
-// the hover card cannot drift apart. Only the wrapper differs: a framer
-// motion.div where a hover can happen, a plain div where it cannot.
+// the hover card cannot drift apart. The hover lift is CSS (`.card-lift`,
+// styles/globals.css) so the component needs no motion runtime at all.
 const CARD_FRAME =
-  'group-hover/card:ring-primary/60 relative cursor-pointer rounded-lg shadow-lg ring-1 ring-transparent transition-shadow duration-500 ease-out group-hover/card:shadow-2xl group-hover/card:shadow-[0_0_40px_rgba(99,102,241,0.25)]'
+  'card-lift group-hover/card:ring-primary/60 relative cursor-pointer rounded-lg shadow-lg ring-1 ring-transparent group-hover/card:shadow-2xl group-hover/card:shadow-[0_0_40px_rgba(99,102,241,0.25)]'
 
 const CardComponent = ({
   item,
@@ -165,50 +164,29 @@ const CardComponent = ({
           already wraps every `group-hover/card:` rule in) does that job without
           costing desktop its hover. */}
       <div className="group/card">
-        {hasHover ? (
-          /* Hover lift+scale via a warm, gently-underdamped framer spring (scale
-             1.05, y -10; stiffness 200 / damping 21 / mass 1 → ζ≈0.74, ~0.45s
-             period). The earlier stiffness-300/mass-0.6 spring was fast and tight,
-             so a small 1.03/-6 move read as "instant and subtle"; a near-critical
-             spring fixed the snap but felt lifeless. Softer stiffness + full mass
-             slows the onset, and a sub-critical damping lets the card ease up,
-             kiss just past the target, and settle soft — the small overshoot is
-             what reads as "warm and alive" rather than mechanical.
-             A real spring is velocity-aware and interruptible — hovering out
-             mid-animation settles from current velocity instead of replaying a
-             fixed CSS curve backward, the smoothness the pure-CSS `linear()`
-             approximation lost. framer is already on these pages (carousel/hero/
-             nav) so it adds no bundle. ONE motion component per card (whileHover
-             on this node, not a parent orchestrator) — halves the motion
-             instances across a 100+ card grid vs a variant-propagating wrapper.
-             Shadow+ring stay CSS group-hover (500ms ease-out to match the spring's
-             unhurried feel); framer owns only the transform.
-             No `will-change`: it kept every card on the page (100+ on the
-             homepage) permanently promoted to its own GPU layer for a hover
-             that touches one at a time. The browser promotes the hovered card
-             itself the moment the spring starts. */
-          <motion.div
-            whileHover={{ scale: 1.05, y: -10 }}
-            transition={{
-              type: 'spring',
-              stiffness: 200,
-              damping: 21,
-              mass: 1,
-            }}
-            className={cn(CARD_FRAME, 'card-gradient-border')}
+        {/* Hover lift+scale in CSS (`.card-lift`, styles/globals.css): the
+            spring-sampled curve keeps the warm stiffness 200 / damping 21 /
+            mass 1 feel (scale 1.05, y -10), and the lift now responds on
+            hover before hydration instead of waiting for the client bundle.
+            No framer motion component per card — the old static import kept
+            the whole framer runtime in the shared chunk of every list,
+            person, collection and year page. The CSS transition starts from
+            the current computed transform, so hovering out mid-lift still
+            settles from where it is.
+            No `will-change`: it kept every card on the page (100+ on the
+            homepage) permanently promoted to its own GPU layer for a hover
+            that touches one at a time. The browser promotes the hovered card
+            itself the moment the transition starts. */}
+        <div className={cn(CARD_FRAME, hasHover && 'card-gradient-border')}>
+          {/* The tilt lives on its own layer: the lift owns translate/scale,
+              and the tilt writes `transform` on this inner box. */}
+          <div
+            ref={tiltRef}
+            className="relative rounded-lg transition-transform duration-200 ease-out"
           >
-            {/* The tilt lives on its own layer: framer owns the outer
-                transform (the lift), and two writers on one transform fight. */}
-            <div
-              ref={tiltRef}
-              className="relative rounded-lg transition-transform duration-200 ease-out"
-            >
-              {frame}
-            </div>
-          </motion.div>
-        ) : (
-          <div className={CARD_FRAME}>{frame}</div>
-        )}
+            {frame}
+          </div>
+        </div>
       </div>
     </MediaLink>
   )

@@ -17,6 +17,7 @@
     "takedown": "node scripts/takedown.mjs",
     "images:check": "node scripts/check-image-fallback.mjs",
     "images:check:live": "node scripts/check-image-fallback.mjs --live",
+    "images:warm": "node scripts/warm-images.mjs",
     "build:worker": "node scripts/build-worker.mjs",
     "build:cf": "node scripts/build-cf.mjs",
     "kodi:zip": "node scripts/build-kodi-zip.mjs",

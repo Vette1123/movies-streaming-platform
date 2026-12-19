@@ -67,6 +67,23 @@ and never demote an image that already painted, which was measured moving 17 of
 `<ImageHostTracker>` (providers/posthog-provider.tsx) fires the
 `image_host_fallback` PostHog event when it trips.
 
+## Cold vs warm, and the post-deploy warm-up
+
+wsrv caches a transformed URL at its edge for a year, but the FIRST request for
+a new variant pays the transform: a 2026-12-18 probe of ten fresh `/original`
+backdrops at w1920 q65 measured 741-1336 ms cold (`X-Cache-Status: MISS`)
+against ~200-350 ms warm, and their 750x1250 portrait crops measured 722-1225 ms
+cold. Cold was not the 9-14 s seen twice on one machine — those were local
+network stalls, the variant answered in ~400 ms on repeat.
+
+Every deploy rebuilds the homepage from `trending/all/day`, so a new hero's URL
+variants start cold right as traffic hits them. `scripts/cf-deploy.mjs`
+therefore warms the `imagesrcset` URLs of `out/index.html`'s image preloads
+(hero landscape, portrait crop, wordmark; ~20 URLs) right after the edge purge,
+through `scripts/lib/image-warm.mjs` (concurrency 4, 15 s per-URL timeout,
+misses logged, never fatal). `CF_WARM=false pnpm deploy` skips it, and
+`pnpm images:warm [file-or-url]` runs the same warm-up by hand.
+
 ## Homepage image audit (2026-08-13, headless Chrome)
 
 Cold vs warm, cache cleared between:

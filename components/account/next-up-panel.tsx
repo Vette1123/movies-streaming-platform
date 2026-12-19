@@ -3,13 +3,14 @@
 import Link from 'next/link'
 import { Play, PlayCircle } from 'lucide-react'
 
+import { POSTER_QUALITY } from '@/lib/image-loader'
 import type { NextUpItem } from '@/lib/nextup/routes'
 import { getPosterImageURL } from '@/lib/utils'
 import { useAccount } from '@/hooks/use-account'
 import { useNextUp } from '@/hooks/use-next-up'
 import { buttonVariants } from '@/components/ui/button'
 import { SkeletonMediaRows } from '@/components/ui/skeleton'
-import { BlurredImage, POSTER_QUALITY } from '@/components/blurred-image'
+import { BlurredImage } from '@/components/blurred-image'
 import { MediaPosterFallback } from '@/components/media/media-poster-fallback'
 
 import { SupporterGate } from './supporter-gate'

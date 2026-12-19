@@ -7,6 +7,7 @@ import {
   trackWatchlistAdded,
   trackWatchlistRemoved,
 } from '@/lib/analytics'
+import { noteReferralActivity } from '@/lib/referral-activity'
 import { maybeNudgeSupport } from '@/lib/support-nudge'
 import {
   buildWatchedItem,
@@ -65,6 +66,7 @@ export function useWatchlist(): WatchlistHookResult {
       const item = buildWatchedItem(media)
       const next = [...watchlist, item]
       setWatchlist(next)
+      noteReferralActivity()
       // Here rather than in the buttons: every route to a save goes through this
       // one function, so the ask cannot fire twice from two call sites or be
       // forgotten by a third.
@@ -127,6 +129,7 @@ export function useWatchlist(): WatchlistHookResult {
       }
       if (!added.length) return
       setWatchlist([...watchlist, ...added])
+      noteReferralActivity()
     },
     [watchlist, setWatchlist]
   )

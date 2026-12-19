@@ -8,9 +8,13 @@
  * cookie. Sharing that table is the point: the 90-day expiry, the five-session
  * cap and "sign out everywhere" all apply to a TV with no extra code.
  *
- * ponytail: /api/device/start is unauthenticated and writes one row. A flood
- * costs D1 writes (100k/day free), and rows clear themselves in ten minutes.
- * Add a WAF rate limit on this path if `pnpm cf:cpu` ever shows one.
+ * /api/device/start is unauthenticated and writes one row. The free-plan WAF
+ * rate limit only allows one rule, so edge protection on this path is shared
+ * with detail pages (120 req/10s per IP - still 720 D1 writes a minute). The
+ * tighter budget lives here: at most DEVICE_START_LIMIT live codes per hashed
+ * address in the ten minutes a row lives. The hash is keyed with the same
+ * secret as playback tickets; without an address header or that secret (local
+ * dev) the check is skipped rather than locking a TV out.
  */
 
 import { isEntitled } from '@/lib/billing/entitlement'
@@ -26,6 +30,8 @@ import { createSession, loadSession, sessionCookieOf } from './session'
 
 export const DEVICE_LINK_TTL_MS = 10 * 60 * 1000
 export const DEVICE_POLL_INTERVAL_S = 5
+/** Live codes one address may have in a ten-minute window. */
+export const DEVICE_START_LIMIT = 10
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -48,9 +54,33 @@ async function bodyOf(request: Request): Promise<Record<string, unknown>> {
 /** POST /api/device/start: the TV asks for a code to show. */
 export async function handleDeviceStart(
   request: Request,
-  db: D1Database
+  db: D1Database,
+  secret?: string
 ): Promise<Response> {
   const now = Date.now()
+  const ip = request.headers.get('CF-Connecting-IP')
+  const ipHash = ip && secret ? await sha256Hex(`${secret}:${ip}`) : null
+
+  // Counted before the sweep so an address at its limit costs one read and no
+  // write. Expired rows are already excluded by `expires_at > ?`.
+  if (ipHash) {
+    const recent = await db
+      .prepare(
+        'SELECT COUNT(*) AS n FROM device_links WHERE ip_hash = ? AND expires_at > ?'
+      )
+      .bind(ipHash, now)
+      .first<{ n: number }>()
+    if ((recent?.n ?? 0) >= DEVICE_START_LIMIT) {
+      return json(
+        {
+          success: false,
+          error: 'Too many sign-in codes. Wait a few minutes and try again.',
+        },
+        429
+      )
+    }
+  }
+
   await db
     .prepare('DELETE FROM device_links WHERE expires_at <= ?')
     .bind(now)
@@ -62,9 +92,15 @@ export async function handleDeviceStart(
   const deviceCode = crypto.randomUUID() + crypto.randomUUID()
   await db
     .prepare(
-      'INSERT INTO device_links (user_code, device_hash, created_at, expires_at) VALUES (?, ?, ?, ?)'
+      'INSERT INTO device_links (user_code, device_hash, ip_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)'
     )
-    .bind(userCode, await sha256Hex(deviceCode), now, now + DEVICE_LINK_TTL_MS)
+    .bind(
+      userCode,
+      await sha256Hex(deviceCode),
+      ipHash,
+      now,
+      now + DEVICE_LINK_TTL_MS
+    )
     .run()
 
   return json({

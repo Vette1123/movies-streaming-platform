@@ -2,8 +2,9 @@
 
 import { Star } from 'lucide-react'
 
+import { POSTER_QUALITY } from '@/lib/image-loader'
 import { getPosterImageURL, itemRedirect } from '@/lib/utils'
-import { BlurredImage, POSTER_QUALITY } from '@/components/blurred-image'
+import { BlurredImage } from '@/components/blurred-image'
 import { MediaLink } from '@/components/media/media-link'
 import { MediaPosterFallback } from '@/components/media/media-poster-fallback'
 

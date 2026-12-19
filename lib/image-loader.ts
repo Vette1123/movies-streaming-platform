@@ -12,6 +12,14 @@
 
 import { buildWsrvURL, extractTMDBPath, isWsrvURL } from './tmdbConfig'
 
+// Lives here, not in blurred-image.tsx: that is a client module, and a server
+// page importing a number from it gets a throwing function instead.
+// Exported because the `intro` branch (blur-up reveal) defaults to the BACKDROP
+// number, and two posters render through it — the big details poster and the
+// cast portraits. They are posters wearing the hero's reveal, so they name the
+// poster quality explicitly rather than inheriting 65 by accident.
+export const POSTER_QUALITY = 70
+
 interface LoaderArgs {
   src: string
   width: number
@@ -77,13 +85,33 @@ export function wsrvSrcSet(src: string, quality?: number) {
 export const HUB_PORTRAIT_WIDTH = 320
 
 /**
- * One URL for a tile in a very long grid, for `unoptimized` next/image.
+ * The two rungs a hub-grid tile needs: ~150 CSS px at 1x and 2x.
  *
- * ponytail: a single width overpays on a 1x screen and under-serves a 3x one;
- * the upgrade is a two-entry srcset built here, if a hub ever needs it.
+ * Deliberately not next/image's full candidate set: /people renders ~800
+ * tiles, and all 13 widths per tile was 1.5 MB of the page's HTML. Two entries
+ * cost a line per tile and still stop a 1x phone downloading the 2x file.
  */
+export const HUB_PORTRAIT_WIDTHS = [160, 320] as const
+export const HUB_PORTRAIT_SIZES = '150px'
+
+/** Fallback `src` for a tile in a very long grid. */
 export const hubPortraitSrc = (src: string, quality?: number): string =>
   imageLoader({ src, width: HUB_PORTRAIT_WIDTH, quality })
+
+/**
+ * The two-entry srcset for a hub-grid tile. Undefined off wsrv so the plain
+ * `src` can take over, the same contract as wsrvPortraitSrcSet.
+ */
+export function hubPortraitSrcSet(
+  src: string,
+  quality?: number
+): string | undefined {
+  if (!isWsrvURL(src)) return undefined
+  const max = sourceWidth(src)
+  return HUB_PORTRAIT_WIDTHS.filter((w) => w <= max)
+    .map((w) => `${imageLoader({ src, width: w, quality })} ${w}w`)
+    .join(', ')
+}
 
 const PORTRAIT_WIDTHS = [360, 480, 648, 750]
 

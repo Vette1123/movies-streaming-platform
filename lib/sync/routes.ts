@@ -15,6 +15,7 @@
 
 import { loadSession, sessionCookieOf } from '@/lib/auth/session'
 import { isEntitled } from '@/lib/billing/entitlement'
+import { activateReferral } from '@/lib/billing/gifts'
 
 /**
  * The stores, as an allowlist. `store` lands in a primary key, so an unbounded
@@ -192,6 +193,22 @@ export async function handleSync(
         )
       )
     )
+
+    // A real title written to the synced library is this account doing
+    // something. The session row already carries the referral columns, so the
+    // common case (not referred, or already counted) costs nothing extra.
+    if (
+      user.referred_by !== null &&
+      user.referral_activated_at === null &&
+      changes.some((change) => change.payload !== null)
+    ) {
+      try {
+        await activateReferral(db, user.id, now)
+      } catch (error) {
+        // A referral is a bonus, never a reason a sync fails.
+        console.error('sync: could not activate referral', String(error))
+      }
+    }
   }
 
   // Everything newer than the client's cursor, including tombstones — a delete

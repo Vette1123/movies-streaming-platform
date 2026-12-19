@@ -7,6 +7,10 @@
 //   1. Pings IndexNow with the URLs this build CHANGED (new to the sitemap, or
 //      a prerendered page whose indexed content differs), not every sitemap URL.
 //   2. Purges the CF edge cache, unless CF_PURGE=false (see below).
+//   3. Warms wsrv.nl's cache for the homepage's preloaded images, unless
+//      CF_WARM=false. Each deploy rebuilds the homepage from trending/all/day,
+//      and a new image URL's first wsrv transform is ~1s cold vs ~250ms warm
+//      (docs/image-cdn.md).
 //
 // It used to drive `opennextjs-cloudflare deploy`, whose populate-cache step
 // copied a prerender cache into the asset directory. There is no incremental
@@ -29,6 +33,7 @@ import { setDefaultResultOrder } from 'node:dns'
 import { readFile } from 'node:fs/promises'
 
 import { countFiles } from './lib/asset-budget.mjs'
+import { preloadImageUrls, warmImageUrls } from './lib/image-warm.mjs'
 import { planIndexNow, submitIndexNow } from './lib/indexnow.mjs'
 import { submitSitemapIndex } from './lib/submit-sitemaps.mjs'
 
@@ -149,6 +154,32 @@ async function postDeploy() {
     console.log('• skipping edge purge (CF_PURGE=false)')
   } else {
     purgeFailed('CLOUDFLARE_API_TOKEN not set')
+  }
+
+  // Warm wsrv's cache for the images the freshly deployed homepage preloads:
+  // hero landscape, hero portrait crop and wordmark (~20 URL variants). New
+  // trending titles mean cold transforms right after a deploy; fetching them
+  // once before visitors arrive turns a ~0.7-1.3s first paint delay into a
+  // ~250ms warm hit. Non-fatal and bounded; never fails the deploy.
+  if (process.env.CF_WARM === 'false') {
+    console.log('• skipping image warm-up (CF_WARM=false)')
+  } else {
+    try {
+      const html = await readFile('out/index.html', 'utf8')
+      const urls = preloadImageUrls(html)
+      if (urls.length) {
+        const warmed = await warmImageUrls(urls)
+        console.log(
+          `✓ Warmed ${warmed.ok}/${warmed.total} homepage preload images (${Math.round(warmed.bytes / 1024)} KB, ${warmed.elapsedMs} ms)`
+        )
+        for (const miss of warmed.failed)
+          console.warn(
+            `[cf-deploy] image warm miss: ${miss.error} — ${miss.url.slice(0, 120)}`
+          )
+      }
+    } catch (err) {
+      console.warn(`[cf-deploy] image warm-up skipped: ${err.message}`)
+    }
   }
 
   // IndexNow: notify Bing, Yandex, Seznam (and DDG via Bing) of CHANGED URLs.

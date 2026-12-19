@@ -33,8 +33,10 @@ describe('handing back a trial the provider could not serve', () => {
   beforeEach(async () => {
     const opened = sqliteD1(
       '0001_accounts.sql',
+      '0005_profiles_and_gifts.sql',
       '0014_player_trials.sql',
-      '0015_pro_until.sql'
+      '0015_pro_until.sql',
+      '0018_referral_activation.sql'
     )
     db = opened.db
     addUser(opened.sqlite, 'supporter', 'pro')

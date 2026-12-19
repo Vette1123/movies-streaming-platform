@@ -1,5 +1,4 @@
 import React from 'react'
-import { motion } from 'framer-motion'
 import { CalendarDays, X } from 'lucide-react'
 
 import {
@@ -21,11 +20,6 @@ interface WatchedItemCardProps {
   // When provided, a remove control is shown on the card (used by /watchlist so
   // the page is self-sufficient — no need to open the detail page to un-save).
   onRemove?: (id: number) => void
-}
-
-const CARD_VARIANT = {
-  rest: { scale: 1 },
-  hover: { scale: 1.05 },
 }
 
 export function WatchedItemCard({ item, onRemove }: WatchedItemCardProps) {
@@ -54,62 +48,62 @@ export function WatchedItemCard({ item, onRemove }: WatchedItemCardProps) {
         })
       }
     >
-      <motion.div initial="rest" whileHover="hover" animate="rest">
-        <motion.div variants={CARD_VARIANT}>
-          <Card className="overflow-hidden">
-            <div className="relative aspect-2/3 w-full">
-              <BlurredImage
-                src={`${getPosterImageURL(item.poster_path)}`}
-                width={250}
-                alt={item.title}
-                height={375}
-                className="cursor-pointer rounded-md object-cover shadow-xl"
-              />
-              <div className="absolute top-2 right-2">
-                <Badge variant="secondary">
-                  <MediaTypeIcon
-                    type={toAnalyticsMediaType(item.type)}
-                    className="size-4"
-                  />
-                </Badge>
-              </div>
-              {onRemove && (
-                <button
-                  type="button"
-                  aria-label={`Remove ${item.title} from watchlist`}
-                  onClick={(e) => {
-                    // The card is a <Link>; stop the click from navigating.
-                    e.preventDefault()
-                    e.stopPropagation()
-                    onRemove(item.id)
-                  }}
-                  className="absolute top-2 left-2 grid size-7 cursor-pointer place-items-center rounded-full bg-black/60 text-white backdrop-blur-sm transition hover:scale-110 hover:bg-black/80 lg:opacity-0 lg:group-hover:opacity-100"
-                >
-                  <X className="size-4" />
-                </button>
-              )}
+      {/* Hover scale in CSS: the framer variant was the only motion on this
+          card and kept the motion runtime in the watchlist/history bundle. */}
+      <div className="transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transition-none">
+        <Card className="overflow-hidden">
+          <div className="relative aspect-2/3 w-full">
+            <BlurredImage
+              src={`${getPosterImageURL(item.poster_path)}`}
+              width={250}
+              alt={item.title}
+              height={375}
+              className="cursor-pointer rounded-md object-cover shadow-xl"
+            />
+            <div className="absolute top-2 right-2">
+              <Badge variant="secondary">
+                <MediaTypeIcon
+                  type={toAnalyticsMediaType(item.type)}
+                  className="size-4"
+                />
+              </Badge>
             </div>
-            <CardContent className="p-4">
-              <div className="flex items-baseline justify-between">
-                <h2 className="truncate font-semibold">{item.title}</h2>
-                {/* Both, not just the type: a series SAVED rather than watched
+            {onRemove && (
+              <button
+                type="button"
+                aria-label={`Remove ${item.title} from watchlist`}
+                onClick={(e) => {
+                  // The card is a <Link>; stop the click from navigating.
+                  e.preventDefault()
+                  e.stopPropagation()
+                  onRemove(item.id)
+                }}
+                className="absolute top-2 left-2 grid size-7 cursor-pointer place-items-center rounded-full bg-black/60 text-white backdrop-blur-sm transition hover:scale-110 hover:bg-black/80 lg:opacity-0 lg:group-hover:opacity-100"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+          <CardContent className="p-4">
+            <div className="flex items-baseline justify-between">
+              <h2 className="truncate font-semibold">{item.title}</h2>
+              {/* Both, not just the type: a series SAVED rather than watched
                     carries no episode, and this printed a bare "S, E" at it. */}
-                {item.type === 'series' &&
-                  item.season !== undefined &&
-                  item.episode !== undefined && (
-                    <span className="ml-2 shrink-0 text-xs text-muted-foreground">
-                      S{item.season}, E{item.episode}
-                    </span>
-                  )}
-              </div>
-              <div className="mt-2 flex items-center text-xs text-muted-foreground">
-                <CalendarDays className="mr-1 size-3" />
-                {dateFormatter(item.added_at, true)}
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </motion.div>
+              {item.type === 'series' &&
+                item.season !== undefined &&
+                item.episode !== undefined && (
+                  <span className="ml-2 shrink-0 text-xs text-muted-foreground">
+                    S{item.season}, E{item.episode}
+                  </span>
+                )}
+            </div>
+            <div className="mt-2 flex items-center text-xs text-muted-foreground">
+              <CalendarDays className="mr-1 size-3" />
+              {dateFormatter(item.added_at, true)}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </MediaLink>
   )
 }
