@@ -6,3 +6,6 @@ minimumReleaseAge: 0
 # ponytail: drop once @remotion/renderer depends on ws >=8.23.0 (npm view @remotion/renderer dependencies.ws).
 overrides:
   'ws@<8.23.0': ^8.23.1
+  # @remotion pins semver 7.5.3 exactly; semver >=7.0.0 <7.8.6 has a ReDoS in range parsing (moderate).
+  # ponytail: drop once `pnpm why semver` shows nothing in that range.
+  'semver@>=7.0.0 <7.8.6': ^7.8.6
