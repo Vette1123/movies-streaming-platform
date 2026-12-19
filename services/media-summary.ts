@@ -1,5 +1,7 @@
 import { cache } from 'react'
 
+import type { Credit } from '@/types/credit'
+import { crewNamesByJob, trimCredits } from '@/lib/credits'
 import { fetchClient } from '@/lib/fetch-client'
 
 // The handful of fields needed to describe a title, and nothing else.
@@ -61,6 +63,15 @@ export interface MediaSummary {
 
   /** Slimmed out of `recommendations` by slimSummary — see below. */
   related?: RelatedTitle[]
+  /** Slimmed out of `credits` by slimSummary: the ten billed first. */
+  cast?: CastMember[]
+  directors?: string[]
+}
+
+export interface CastMember {
+  name: string
+  /** The character, or empty when TMDB has none. */
+  role: string
 }
 
 export interface RelatedTitle {
@@ -81,13 +92,14 @@ interface RawRelated {
 
 type RawSummary = MediaSummary & {
   recommendations?: { results?: RawRelated[] }
+  credits?: Credit
 }
 
 /** Enough "More like this" links to join a tail page to its neighbours. */
 export const RELATED_LIMIT = 8
 
 /**
- * The one exception to "plain detail fetch": `recommendations`.
+ * The two exceptions to "plain detail fetch": `recommendations` and `credits`.
  *
  * Search Console filed 14,677 tail pages "Crawled - currently not indexed" on
  * 2026-11-12. Each linked out to two genre hubs and no other title, so the
@@ -96,9 +108,14 @@ export const RELATED_LIMIT = 8
  * Bollywood film) and add ~13KB, against the 98KB the full payload costs, so
  * the parse stays well inside the 10ms budget. The raw list is dropped here,
  * before the Worker caches the summary, so a cache hit still parses ~2KB.
+ *
+ * `credits` (2026-12-19): 566 of the site's top 1,000 Search Console queries
+ * asked for a cast ("cast of madam satan"), and a tail page titled "Cast,
+ * Trailer & Where to Watch" named nobody in its HTML. Same request; The
+ * Godfather's answer goes 14KB -> 64KB and its parse 0.04ms -> 0.19ms.
  */
 export function slimSummary(raw: RawSummary): MediaSummary {
-  const { recommendations, ...summary } = raw
+  const { recommendations, credits, ...summary } = raw
   const seen = new Set([raw.id])
   const related: RelatedTitle[] = []
   for (const item of recommendations?.results ?? []) {
@@ -109,14 +126,26 @@ export function slimSummary(raw: RawSummary): MediaSummary {
     const date = item.release_date || item.first_air_date || ''
     related.push({ id: item.id, title, year: date.slice(0, 4) })
   }
-  return { ...summary, related }
+  const trimmed = trimCredits(credits, raw.id)
+  const cast = trimmed.cast
+    .filter((person) => person.name)
+    .map((person) => ({
+      name: person.name,
+      role: (person.character ?? '').trim(),
+    }))
+  return {
+    ...summary,
+    related,
+    cast,
+    directors: crewNamesByJob(trimmed, 'Director'),
+  }
 }
 
 export const getMediaSummary = cache(
   async (type: 'movie' | 'tv', id: string): Promise<MediaSummary> =>
     slimSummary(
       await fetchClient.get<RawSummary>(
-        `${type}/${id}?language=en-US&append_to_response=recommendations`,
+        `${type}/${id}?language=en-US&append_to_response=recommendations,credits`,
         {},
         true
       )

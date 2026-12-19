@@ -9,7 +9,7 @@
 const TOP = 3
 const COUNT_CAP = 10_000
 
-function joinNames(names: string[]): string {
+export function joinNames(names: string[]): string {
   if (names.length < 2) return names.join('')
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }

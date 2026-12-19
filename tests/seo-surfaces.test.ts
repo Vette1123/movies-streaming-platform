@@ -378,9 +378,24 @@ describe('mediaDocHeading', () => {
       kind: 'series',
     })
     expect(heading).toBe(
-      'My Years as the Dragon-Seeking Master (2026) — Where to Watch'
+      'My Years as the Dragon-Seeking Master (2026) — Seasons & Cast'
     )
     expect(docTitle(heading).length).toBeLessThanOrEqual(TITLE_MAX)
+  })
+
+  // 566 of the top 1,000 queries (90 days to 2026-12-19) ask for a cast.
+  it('keeps "Cast" whenever any modifier fits', () => {
+    for (const kind of ['movie', 'series'] as const) {
+      for (let length = 1; length <= 48; length++) {
+        const heading = mediaDocHeading({
+          title: 'T'.repeat(length),
+          year: '2001',
+          kind,
+        })
+        expect(heading).toContain('Cast')
+        expect(docTitle(heading).length).toBeLessThanOrEqual(TITLE_MAX)
+      }
+    }
   })
 
   it('never cuts the name itself', () => {

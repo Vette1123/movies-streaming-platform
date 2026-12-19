@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Credit } from '@/types/credit'
 import { personSearchHref } from '@/lib/constants'
 import { POSTER_QUALITY } from '@/lib/image-loader'
+import { castHeading } from '@/lib/seo-title'
 import { getPosterImageURL } from '@/lib/utils'
 import { BlurredImage } from '@/components/blurred-image'
 import { PersonPortraitFallback } from '@/components/media/person-portrait-fallback'
@@ -72,6 +73,7 @@ function PersonCard({
 }
 
 interface DetailsCreditsProps {
+  title: string
   movieCredits: Credit
   /** Cast ids this build prerendered a person page for. */
   linkedPersonIds?: number[]
@@ -80,6 +82,7 @@ interface DetailsCreditsProps {
 }
 
 export const DetailsCredits = ({
+  title,
   movieCredits,
   linkedPersonIds = [],
   movieCrew,
@@ -92,7 +95,9 @@ export const DetailsCredits = ({
   return (
     <>
       {cast.length > 0 && (
-        <h2 className="text-base font-semibold md:text-xl lg:text-2xl">Cast</h2>
+        <h2 className="text-base font-semibold text-balance wrap-anywhere md:text-xl lg:text-2xl">
+          {castHeading(title)}
+        </h2>
       )}
       <div className={GRID}>
         {cast.map((cast) => (

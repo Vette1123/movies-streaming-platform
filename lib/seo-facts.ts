@@ -10,7 +10,8 @@
 //
 // Everything below comes out of the SAME plain detail response the fallback
 // already fetches (services/media-summary.ts) — no second TMDB request, and
-// only `recommendations` appended (slimmed to 8 links before caching), so the
+// only `recommendations` and `credits` appended (slimmed to 8 links and 10
+// names before caching), so the
 // 10ms CPU budget pays for little beyond building a few strings.
 
 import type { MediaSummary } from '@/services/media-summary'
@@ -43,6 +44,8 @@ export interface MediaFacts {
   links: SeoLink[]
   /** "More like this": other titles, so a tail page is not a dead end. */
   related: SeoLink[]
+  /** "Marlon Brando as Don Vito Corleone", in billing order. */
+  cast: string[]
   /** For JSON-LD: only present when TMDB has votes to report. */
   rating: { value: number; count: number } | null
   /** ISO 8601, for JSON-LD `duration`. Empty when TMDB has no runtime. */
@@ -225,6 +228,7 @@ const introOf = (
 const movieFacts = (details: MediaSummary, facts: SeoFact[]) => {
   push(facts, 'Released', longDate(details.release_date))
   push(facts, 'Runtime', runtimeText(details.runtime))
+  push(facts, 'Director', readable(details.directors ?? []))
   push(facts, 'Studio', readable(names(details.production_companies)))
 }
 
@@ -293,6 +297,9 @@ export function mediaFacts(
       href: `${type === 'tv' ? '/tv-shows' : '/movies'}/${item.id}`,
       text: item.year ? `${item.title} (${item.year})` : item.title,
     })),
+    cast: (details.cast ?? []).map(({ name, role }) =>
+      role ? `${name} as ${role}` : name
+    ),
     rating: votes > 0 ? { value: score, count: votes } : null,
     duration: isoDuration(runtime),
     released: squash(details.release_date || details.first_air_date),

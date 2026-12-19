@@ -63,10 +63,21 @@ export const mediaHeading = ({ title, year }: MediaTitleInput) =>
 // severity, 2026-10-09: "My Years as the Dragon-Seeking Master (2026) —
 // Seasons, Cast & Where to Watch | Reely", 91), and a SERP truncates it there
 // anyway, so the modifier that does not fit is the one that gets cut — the
-// name never is.
+// name never is. "Cast" is the last to go: 566 of the top 1,000 queries over
+// the 90 days to 2026-12-19 asked for a cast, 2 asked where to watch.
 const TITLE_INTENTS: Record<MediaTitleInput['kind'], string[]> = {
-  movie: ['Cast, Trailer & Where to Watch', 'Where to Watch'],
-  series: ['Seasons, Cast & Where to Watch', 'Where to Watch'],
+  movie: [
+    'Cast, Trailer & Where to Watch',
+    'Cast & Where to Watch',
+    'Cast & Trailer',
+    'Cast',
+  ],
+  series: [
+    'Seasons, Cast & Where to Watch',
+    'Cast & Where to Watch',
+    'Seasons & Cast',
+    'Cast',
+  ],
 }
 
 /** The whole `<title>`, site name included. */
@@ -121,6 +132,9 @@ export const similarHeading = (title: string, kind: MediaTitleInput['kind']) =>
   `${LIKE_NOUN[kind]} like ${title}`
 
 export const recommendedHeading = (title: string) => `If you liked ${title}`
+
+// The cast section, on the prerendered page and in the Worker's tail block.
+export const castHeading = (title: string) => `Cast of ${title}`
 
 // The synopsis section on a detail page. Named for the title, like the rails
 // under it, so the heading says what it is about out of context too.

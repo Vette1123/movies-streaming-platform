@@ -17,6 +17,7 @@ import {
   JsonLd,
 } from '@/lib/structured-data'
 import { cn } from '@/lib/utils'
+import { yearIntro } from '@/lib/year-intro'
 import { isValidYear, yearRange } from '@/lib/year-range'
 import { chipVariants } from '@/components/ui/chip'
 import { Card } from '@/components/card'
@@ -133,7 +134,13 @@ export async function YearPage({
   )
 
   const heading = headingFor(config, year)
-  const description = descriptionFor(config, year)
+  const entries = toListEntries(results, config.mediaType)
+  const description = yearIntro(
+    year,
+    config.bodyPlural,
+    entries.map((entry) => entry.name),
+    descriptionFor(config, year)
+  )
   const canonicalPath = `${config.basePath}/year/${year}`
   const url = `${siteConfig.websiteURL}${canonicalPath}`
 
@@ -150,7 +157,7 @@ export async function YearPage({
         ])}
       />
       <JsonLd
-        data={itemListJsonLd(toListEntries(results, config.mediaType), {
+        data={itemListJsonLd(entries, {
           name: heading,
           url: canonicalPath,
         })}
