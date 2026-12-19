@@ -4,7 +4,7 @@ import { getPopularSeries } from '@/services/series'
 
 import { siteConfig } from '@/config/site'
 import { withSiteSocial } from '@/lib/page-metadata'
-import type { TastePick } from '@/lib/taste'
+import { tasteCandidates } from '@/lib/taste'
 import { TastePicker } from '@/components/start/taste-picker'
 
 export const metadata: Metadata = withSiteSocial({
@@ -31,22 +31,7 @@ export default async function StartPage() {
     getPopularSeries(),
   ])
 
-  const candidates: TastePick[] = [
-    ...(movies.results ?? []).slice(0, 12).map((item) => ({
-      id: item.id,
-      type: 'movie' as const,
-      title: item.title ?? '',
-      poster_path: item.poster_path ?? null,
-      genre_ids: item.genre_ids ?? [],
-    })),
-    ...(series.results ?? []).slice(0, 12).map((item) => ({
-      id: item.id,
-      type: 'series' as const,
-      title: item.name ?? '',
-      poster_path: item.poster_path ?? null,
-      genre_ids: item.genre_ids ?? [],
-    })),
-  ]
+  const candidates = tasteCandidates(movies.results, series.results)
 
   return (
     <section className="container min-h-svh max-w-6xl py-20 lg:py-28">

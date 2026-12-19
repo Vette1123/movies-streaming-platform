@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import {
   TASTE_MIN,
+  TASTE_PER_TYPE,
+  tasteCandidates,
   tasteMediaType,
   tastePrompt,
   tasteQuery,
   topGenres,
   type TastePick,
+  type TasteSourceItem,
 } from '@/lib/taste'
 
 const pick = (
@@ -68,5 +71,61 @@ describe('tastePrompt', () => {
     expect(tastePrompt(0)).toContain(String(TASTE_MIN))
     expect(tastePrompt(1)).toBe(`${TASTE_MIN - 1} more to go.`)
     expect(tastePrompt(5)).toBe('5 picked. Ready when you are.')
+  })
+})
+
+describe('tasteCandidates', () => {
+  const row = (id: number, extra: Partial<TasteSourceItem> = {}) => ({
+    id,
+    poster_path: `/p${id}.jpg`,
+    genre_ids: [28],
+    ...extra,
+  })
+
+  it('names series rows that went through the DTO (title, not name)', () => {
+    // seriesDTO renames `name` to `title`; the page read `item.name`, so every
+    // show on /start shipped aria-label="" and a nameless fallback tile.
+    const candidates = tasteCandidates(
+      [row(1, { title: 'A Film' })],
+      [row(2, { title: 'A Show' })]
+    )
+    expect(candidates.map((c) => [c.type, c.title])).toEqual([
+      ['movie', 'A Film'],
+      ['series', 'A Show'],
+    ])
+  })
+
+  it('also reads a raw TMDB series row that still carries name', () => {
+    const candidates = tasteCandidates([], [row(2, { name: 'A Show' })])
+    expect(candidates[0].title).toBe('A Show')
+  })
+
+  it('drops a nameless row instead of rendering an unlabelled button', () => {
+    const candidates = tasteCandidates(
+      [
+        row(1, { title: '' }),
+        row(2, { title: '   ' }),
+        row(3, { title: 'Kept' }),
+      ],
+      [row(4)]
+    )
+    expect(candidates).toEqual([
+      {
+        id: 3,
+        type: 'movie',
+        title: 'Kept',
+        poster_path: '/p3.jpg',
+        genre_ids: [28],
+      },
+    ])
+  })
+
+  it('fills each shelf up to the cap after dropping nameless rows', () => {
+    const rows = Array.from({ length: TASTE_PER_TYPE + 3 }, (_, i) =>
+      row(i, { title: `Film ${i}` })
+    )
+    expect(tasteCandidates(rows, []).map((c) => c.id)).toEqual(
+      rows.slice(0, TASTE_PER_TYPE).map((r) => r.id)
+    )
   })
 })
