@@ -13,8 +13,9 @@ const DISMISS_KEY = 'reely-pwa-install-dismissed'
 
 /** Routes that own the whole viewport. A floating bar over a full-bleed reel
  * is not "unobtrusive" - it sits on the video, and in focus mode it is the
- * only thing on screen that is not the film. */
-const IMMERSIVE_ROUTES = ['/reels']
+ * only thing on screen that is not the film. On /support it covered the prices
+ * at phone width (2026-12-22). */
+const QUIET_ROUTES = ['/reels', '/support']
 
 // Reads through a guard: localStorage throws in private mode / when storage is
 // blocked, and a nudge is never worth taking the page down over.
@@ -60,7 +61,7 @@ export function InstallPrompt() {
   }, [promptInstall, remember])
 
   if (!isMounted) return null
-  if (IMMERSIVE_ROUTES.some((route) => pathname?.startsWith(route))) return null
+  if (QUIET_ROUTES.some((route) => pathname?.startsWith(route))) return null
   if (dismissedNow || wasDismissed()) return null
   if (!canPrompt && !needsIosHint) return null
 
