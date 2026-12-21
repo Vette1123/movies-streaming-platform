@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -89,6 +90,21 @@ describe('paying for a plan', () => {
     expect(params.get('subject')).not.toMatch(/reely pro/i)
     expect(params.get('subject')).toContain('Yearly')
     expect(params.get('body')).toContain('a+b@example.com')
+  })
+
+  // 2026-12-22: the finish review. The button only opens a draft, some desktops
+  // have no mail app, and the install bar covered the prices on a phone.
+  it('says what "I have paid" does, and prints the address beside it', () => {
+    const ladder = readFileSync('components/support/plan-ladder.tsx', 'utf8')
+    expect(ladder).not.toMatch(/sends me your/)
+    expect(ladder).toContain('once the payment shows')
+    expect(ladder).toContain('{PRO_EMAIL}')
+  })
+
+  it('no install bar floats over the prices', () => {
+    expect(readFileSync('components/pwa/install-prompt.tsx', 'utf8')).toMatch(
+      /QUIET_ROUTES = \[[^\]]*'\/support'/
+    )
   })
 
   it('no buy button goes back to being a mail', () => {

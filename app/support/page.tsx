@@ -93,7 +93,7 @@ const FAQ = [
   },
   {
     q: 'How do I pay?',
-    a: 'Pick a plan at the top of this page. It opens that plan on GitHub Sponsors, where you pay with a card. Then press “I have paid”: it sends me the address you sign in with, and Pro is granted to it once the payment shows.',
+    a: 'Pick a plan at the top of this page. It opens that plan on GitHub Sponsors, where you pay with a card. Then press “I have paid”: it opens an email to me. Send it with the address you sign in with, and Pro is granted to that address once the payment shows.',
   },
   {
     q: 'I do not have a GitHub account',
@@ -151,11 +151,11 @@ const STEPS = [
   },
   {
     title: 'Press “I have paid”',
-    body: 'It opens a mail with your sign-in address already in it, and Pro is granted to that address once the payment shows. Not signed up yet? Pro waits for the first time you sign in.',
+    body: 'It opens an email to me. Check that it names the address you sign in with, send it, and Pro is granted to that address once the payment shows. Not signed up yet? Pro waits for the first time you sign in.',
   },
   {
     title: 'Nothing else to do',
-    body: 'Every feature above is on, on every device you sign in on, and Reely never asks you for money again.',
+    body: 'Every feature above is on, on every device you sign in on, for as long as your plan runs.',
   },
 ] as const
 

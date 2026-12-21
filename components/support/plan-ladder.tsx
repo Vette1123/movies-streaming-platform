@@ -5,6 +5,7 @@ import { ArrowUpRight, Mail } from 'lucide-react'
 
 import {
   paidMailto,
+  PRO_EMAIL,
   proMailto,
   sponsorCheckoutUrl,
   SUPPORT_PRICES,
@@ -56,6 +57,27 @@ const PLANS: {
   },
 ]
 
+// Signing in leaves the page, and somebody who does it after paying should come
+// back to a mail that still names the plan they bought.
+const OPENED_KEY = 'reely-plan-opened'
+
+function readOpened(): PaidPlan | null {
+  try {
+    const saved = window.sessionStorage.getItem(OPENED_KEY)
+    return PLANS.find(({ name }) => name === saved)?.name ?? null
+  } catch {
+    return null
+  }
+}
+
+function saveOpened(plan: PaidPlan) {
+  try {
+    window.sessionStorage.setItem(OPENED_KEY, plan)
+  } catch {
+    // Storage blocked: the plan still holds until the page is left.
+  }
+}
+
 /**
  * The three plans, each row a link straight to that tier's checkout.
  *
@@ -70,20 +92,38 @@ export function PlanLadder() {
   const [opened, setOpened] = React.useState<PaidPlan | null>(null)
   const account = signedIn ? email : null
 
+  React.useEffect(() => {
+    // Browser-only state with no server answer. Same shape as use-account.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOpened(readOpened())
+  }, [])
+
   return (
     <div
       id="plans"
       className="scroll-mt-24 divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70 bg-card/30"
     >
+      <p className="p-5 text-sm leading-relaxed text-muted-foreground sm:px-6">
+        You pay on GitHub Sponsors with a free GitHub account. Reely never sees
+        a card number. No GitHub?{' '}
+        <a
+          href={proMailto('Any plan', account)}
+          className="text-foreground underline underline-offset-4"
+        >
+          Email me instead
+        </a>
+        .
+      </p>
       {PLANS.map(({ name, key, price, per, note, badge, featured }) => (
         <a
           key={name}
           href={sponsorCheckoutUrl(name)}
           target="_blank"
           rel="noopener"
-          aria-label={`Get ${name}, $${price} ${per}, on GitHub Sponsors`}
+          aria-label={`Get ${name}, $${price} ${per}. ${note}.${badge ? ` ${badge}.` : ''} Opens GitHub Sponsors in a new tab`}
           onClick={() => {
             setOpened(name)
+            saveOpened(name)
             trackCheckoutStarted({
               plan: key,
               signedIn: signedIn === true,
@@ -99,7 +139,7 @@ export function PlanLadder() {
             <span className="flex flex-wrap items-center gap-2 font-semibold">
               {name}
               {badge && (
-                <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-primary">
+                <span className="shrink-0 rounded-full bg-background/70 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-primary ring-1 ring-primary/30">
                   {badge}
                 </span>
               )}
@@ -126,11 +166,11 @@ export function PlanLadder() {
         </a>
       ))}
 
-      <div
-        aria-live="polite"
-        className={cn('space-y-3 p-5 sm:p-6', opened && 'bg-primary/10')}
-      >
-        <p className="text-sm leading-relaxed text-muted-foreground">
+      <div className={cn('space-y-3 p-5 sm:p-6', opened && 'bg-primary/10')}>
+        <p
+          aria-live="polite"
+          className="text-sm leading-relaxed text-muted-foreground"
+        >
           <PayStep opened={opened} account={ready ? account : null} />
         </p>
         <a
@@ -140,22 +180,20 @@ export function PlanLadder() {
           }
           className={buttonVariants({
             variant: opened ? 'default' : 'outline',
-            size: 'sm',
+            size: 'lg',
           })}
         >
           <Mail className="mr-2 size-4 shrink-0" />
           I have paid
         </a>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          You pay on GitHub Sponsors, which needs a free GitHub account. Reely
-          never sees a card number. No GitHub?{' '}
-          <a
-            href={proMailto('Any plan', account)}
-            className="text-foreground underline underline-offset-4"
-          >
-            Email me instead
-          </a>
-          .
+        {/* A desktop with no mail app does nothing on a mailto: link, and this
+            is pressed after the money has left. */}
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          No email app here? Write to{' '}
+          <span className="font-medium whitespace-nowrap text-foreground select-all">
+            {PRO_EMAIL}
+          </span>{' '}
+          with your plan and the address you sign in with.
           {ready && !signedIn && (
             <>
               {' '}
@@ -163,9 +201,9 @@ export function PlanLadder() {
                 href={signInHref('/support')}
                 className="text-foreground underline underline-offset-4"
               >
-                Sign in first
+                Sign in
               </a>{' '}
-              and the mail names your account for you.
+              and the email fills that address in for you.
             </>
           )}
         </p>
@@ -181,24 +219,31 @@ function PayStep({
   opened: PaidPlan | null
   account: string | null
 }) {
-  const target = account ? (
-    <span className="font-medium break-all text-foreground">{account}</span>
+  // Exactly what the button does: it opens a draft, and Pro follows the payment.
+  const send = account ? (
+    <>
+      It opens an email with{' '}
+      <span className="inline-block max-w-full align-bottom font-medium wrap-anywhere text-foreground">
+        {account}
+      </span>{' '}
+      filled in. Send it
+    </>
   ) : (
-    'the address you sign in to Reely with'
+    'It opens an email. Add the address you sign in to Reely with and send it'
   )
-  if (!opened)
-    return (
-      <>
-        After you pay, press the button below. It sends me your sign-in address,
-        so Pro goes on the right account.
-      </>
-    )
   return (
     <>
-      <span className="font-semibold text-foreground">
-        {opened} opened in a new tab.
-      </span>{' '}
-      Once you have paid, press the button below and Pro goes on for {target}.
+      {opened ? (
+        <>
+          <span className="font-semibold text-foreground">
+            {opened} opened in a new tab.
+          </span>{' '}
+          Once you have paid, press “I have paid”.
+        </>
+      ) : (
+        'After you pay, press “I have paid”.'
+      )}{' '}
+      {send}, and Pro goes on for that address once the payment shows.
     </>
   )
 }

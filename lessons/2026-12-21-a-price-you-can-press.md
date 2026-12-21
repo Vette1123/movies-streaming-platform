@@ -35,6 +35,12 @@ A sweep of production found nothing broken (0 kills, 0 5xx, 99/99 `seo:verify`,
 - The 31 to 2 drop was visible in the funnel for weeks while the price rows were
   collecting dead clicks.
 
+- The new pricing shipped before an outside review. The review found the copy
+  said the button "sends" an address when it only opens a draft, no way through
+  for a desktop with no mail app, the GitHub requirement below the prices, and
+  the install bar sitting on the Lifetime price at 390px. My own mobile check
+  used an iframe, where the install bar never appears.
+
 ## What worked
 
 - Splitting `security_check` by route: `/` was search, which people ask for;
@@ -48,5 +54,6 @@ A sweep of production found nothing broken (0 kills, 0 5xx, 99/99 `seo:verify`,
 - A dialog needs a visitor who asked for something.
 - Never read a pass from a piped command: write to a file and print `$?`.
 - One backup path per file.
+- Review money screens from real screenshots of a fresh visit, before merging.
 - The "I have paid" subject must never contain the product's name plus "Pro": a
   Gmail filter answers that phrase with payment instructions.
