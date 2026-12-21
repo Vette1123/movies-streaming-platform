@@ -2,15 +2,15 @@ import React from 'react'
 import Link from 'next/link'
 
 import { siteConfig } from '@/config/site'
-import { proMailto, SUPPORT_EMAIL, supportMailto } from '@/config/support'
+import { SUPPORT_EMAIL, supportMailto } from '@/config/support'
 import { isAppRoute } from '@/lib/app-route'
 import { COMPANION_APPS } from '@/lib/apps'
 import { cn } from '@/lib/utils'
 import { AppPromo } from '@/components/app-promo'
 import { NewsletterSignup } from '@/components/newsletter-signup'
 import { FooterSupportCard } from '@/components/support/footer-support-card'
+import { SupportLink } from '@/components/support/support-link'
 
-import { Icons } from '../icons'
 import { StoreLink } from '../store-link'
 import { buttonVariants } from '../ui/button'
 
@@ -175,16 +175,15 @@ export function Footer() {
             ))}
             .
           </p>
-          <a
-            href={proMailto('Any plan', null)}
+          <SupportLink
+            surface="footer_bar"
             className={cn(
               'text-white',
               buttonVariants({ variant: 'outline', size: 'sm' })
             )}
           >
-            <Icons.mail className="mr-2 size-4" />
-            Get Pro by email
-          </a>
+            Get Pro
+          </SupportLink>
         </div>
       </div>
     </footer>

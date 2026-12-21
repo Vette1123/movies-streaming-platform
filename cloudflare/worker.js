@@ -988,7 +988,7 @@ function buildMeta(type, id, details, siteUrl) {
   // The SAME builders the prerendered detail pages use, so a tail id and a
   // baked one read identically — see lib/seo-title.ts, lib/seo-description.ts.
   const heading = mediaHeading({ title, year, kind })
-  const docHeading = mediaDocHeading({ title, year, kind })
+  const docHeading = mediaDocHeading({ title, year, kind, trailer: false })
   const description = mediaDescription({
     title,
     year,
@@ -1567,6 +1567,9 @@ async function handleCollectionFallback(match, request, env, ctx, url) {
   if (!collection) return notFoundAsset(env, url)
 
   const siteUrl = siteUrlOf(url)
+  const films = (collection.parts ?? []).filter(
+    (film) => film?.id && film.title
+  )
   const description = collectionDescription(
     collection.name,
     collection.overview
@@ -1583,8 +1586,18 @@ async function handleCollectionFallback(match, request, env, ctx, url) {
     canonical: `${siteUrl}/collection/${id}`,
     // The path app/collection-fallback fetches, byte for byte.
     preload: `/api/collection/${id}`,
+    // The films, as anchors in the first byte: without them a crawler that runs
+    // no script sees a franchise page that names none of its films.
+    links: films.map((film) => ({
+      href: `/movies/${film.id}`,
+      text: mediaHeading({
+        title: film.title,
+        year: (film.release_date || '').slice(0, 4),
+        kind: 'movie',
+      }),
+    })),
   }
-  const jsonLd = {
+  const page = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: meta.title,
@@ -1594,6 +1607,27 @@ async function handleCollectionFallback(match, request, env, ctx, url) {
       ? { image: getMediaCrawlerImageUrl(collection.backdrop_path) }
       : {}),
   }
+  const jsonLd = [
+    page,
+    breadcrumbJsonLd([
+      { name: 'Home', url: `${siteUrl}/` },
+      { name: 'Movies', url: `${siteUrl}/movies` },
+      { name: collection.name, url: meta.canonical },
+    ]),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: collection.name,
+      url: meta.canonical,
+      numberOfItems: films.length,
+      itemListElement: films.map((film, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        url: `${siteUrl}/movies/${film.id}`,
+        name: film.title,
+      })),
+    },
+  ]
 
   return (
     serveShellFromTemplate(SHELL_COLLECTION, meta, 'website', jsonLd) ??

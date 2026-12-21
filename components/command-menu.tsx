@@ -18,7 +18,7 @@ import { useDebouncedCallback } from 'use-debounce'
 
 import { MediaType } from '@/types/media'
 import { siteConfig } from '@/config/site'
-import { proMailto, SUPPORT_PRICES } from '@/config/support'
+import { SUPPORT_PRICES } from '@/config/support'
 import {
   trackCommandShortcutUsed,
   trackFeatureUsed,
@@ -878,20 +878,6 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
                       </CommandItem>
                     )
                   })}
-                  <CommandItem
-                    className="cursor-pointer"
-                    onSelect={() => {
-                      trackCommandShortcutUsed({ shortcut: 'pro_email' })
-                      runCommand(() => {
-                        window.location.href = proMailto('Any plan', null)
-                      })
-                    }}
-                  >
-                    <div className="flex items-center gap-4">
-                      <Icons.mail className="size-5" />
-                      Get Pro by email
-                    </div>
-                  </CommandItem>
                 </CommandGroup>
               )}
               {showShortcuts && <CommandSeparator />}

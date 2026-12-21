@@ -83,9 +83,16 @@ const TITLE_INTENTS: Record<MediaTitleInput['kind'], string[]> = {
 /** The whole `<title>`, site name included. */
 export const TITLE_MAX = 70
 
-export const mediaDocHeading = (input: MediaTitleInput) => {
+/**
+ * `trailer: false` is for a tail id: its document names no trailer, and a title
+ * must not promise what the page's own HTML does not carry.
+ */
+export const mediaDocHeading = (
+  input: MediaTitleInput & { trailer?: boolean }
+) => {
   const heading = mediaHeading(input)
   const fitted = TITLE_INTENTS[input.kind]
+    .filter((intent) => input.trailer !== false || !intent.includes('Trailer'))
     .map((intent) => `${heading} — ${intent}`)
     .find((candidate) => docTitle(candidate).length <= TITLE_MAX)
   return fitted ?? heading

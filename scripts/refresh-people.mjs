@@ -26,6 +26,8 @@
 //   pnpm people:refresh 4866792 …    # …plus these ids by hand
 //   pnpm people:refresh --only 524 … # just these ids, no catalogue walk
 //                                     # (the Search Console 404 report)
+//   pnpm people:refresh --files 13370 # no out/ here: the asset count from the
+//                                     # last deploy log (uploaded + already there)
 //
 // The cap is the asset budget: a static export writes ~6 files per route and
 // the ceiling is 20,000 files for the whole site (see .claude/rules/cloudflare.md). The script
@@ -155,11 +157,19 @@ const creditsFor = async (title) => {
   const people = [
     ...(res.cast ?? []).map((credit) => ({
       person: credit,
-      order: credit.order,
+      principal: credit.order < 6,
     })),
-    ...(res.crew ?? []).map((credit) => ({ person: credit, order: 999 })),
+    ...(res.crew ?? []).map((credit) => ({
+      person: credit,
+      principal: credit.job === 'Director',
+    })),
   ]
-  return people
+  // The first six billed and the director carry the title's votes. Everybody
+  // else only breaks ties: a stunt double is in more films than the lead.
+  return people.map(({ person, principal }) => ({
+    person,
+    weight: principal ? title.votes : 1,
+  }))
 }
 
 async function main() {
@@ -167,6 +177,11 @@ async function main() {
 
   const args = process.argv.slice(2)
   const only = args.includes('--only')
+  const filesAt = args.indexOf('--files')
+  const deployed = filesAt < 0 ? null : Number(args.splice(filesAt, 2)[1])
+  if (deployed !== null && !(deployed > 0)) {
+    throw new Error('--files needs the asset count of the last deploy')
+  }
   // `--only 1,2 3` and `--only '1 2'` both mean ids 1-3. Anything else that is
   // not a flag fails loudly: a comma list once matched nothing and the run
   // reported "0 by hand" as if it had worked.
@@ -183,9 +198,11 @@ async function main() {
 
   // How many files the last build wrote, and how many the person pages are
   // already costing. What is left is what the catalogue may spend.
-  const totalFiles = await countFiles(OUT_DIR)
+  const totalFiles = deployed ?? (await countFiles(OUT_DIR))
   const personFiles =
-    totalFiles === null ? null : await countFiles(path.join(OUT_DIR, 'person'))
+    deployed === null
+      ? await countFiles(path.join(OUT_DIR, 'person'))
+      : before * FILES_PER_PERSON
   const cap = peopleCap({
     before,
     totalFiles,
@@ -228,9 +245,9 @@ async function main() {
         titles.slice(i, i + 8).map((title) => creditsFor(title))
       )
       for (const credits of batch) {
-        for (const { person } of credits) {
+        for (const { person, weight } of credits) {
           if (!usable(person)) continue
-          score.set(person.id, (score.get(person.id) ?? 0) + 1)
+          score.set(person.id, (score.get(person.id) ?? 0) + weight)
           if (!details.has(person.id)) details.set(person.id, person)
         }
       }

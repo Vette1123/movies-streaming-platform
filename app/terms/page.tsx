@@ -62,14 +62,15 @@ export default function TermsPage() {
       <h2>Supporter memberships</h2>
       <p>
         Supporting {siteConfig.name} is voluntary and never required. It costs{' '}
-        {supportPriceLine()} It is arranged by email with {PRO_EMAIL}: an
-        automatic reply links the GitHub Sponsors tier to pay with, and
-        supporter status is granted once the payment is done.
+        {supportPriceLine()} You pay on GitHub Sponsors, then send the address
+        you sign in with to {PRO_EMAIL}, and supporter status is granted once
+        the payment is done.
       </p>
       <ul>
         <li>
-          A monthly or yearly membership runs until you ask, by email, to stop
-          it.
+          A monthly membership renews until you cancel it in your GitHub
+          settings. A yearly one is a single payment for 12 months and does not
+          renew.
         </li>
         <li>
           Cancelling takes effect at the end of the period you have already paid

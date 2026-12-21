@@ -8,7 +8,6 @@ import {
   SUPPORT_EMAIL,
   SUPPORT_PRICES,
   supportMailto,
-  yearlyAnchor,
 } from '@/config/support'
 import {
   FLAGSHIP_FEATURES,
@@ -21,8 +20,8 @@ import { withSiteSocial } from '@/lib/page-metadata'
 import { pageTitle } from '@/lib/seo-title'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
-import { CheckoutHint } from '@/components/support/checkout-link'
 import { FeaturePromise } from '@/components/support/feature-promise'
+import { PlanLadder } from '@/components/support/plan-ladder'
 import { PlanView } from '@/components/support/plan-view'
 import { PlayerDownNote } from '@/components/support/player-down-note'
 import { SupportCta } from '@/components/support/support-cta'
@@ -65,41 +64,6 @@ export const metadata: Metadata = withSiteSocial({
  * separately and had already drifted.
  */
 
-// The prices, and what each is worth against the others. Derived rather than
-// typed: the yearly saving is a fact about two numbers in config/support.ts, and
-// a hand-written "save $10" is how a price change turns into a lie.
-const YEARLY_SAVING = SUPPORT_PRICES.monthly * 12 - SUPPORT_PRICES.yearly
-const LIFETIME_YEARS = Math.round(
-  SUPPORT_PRICES.lifetime / SUPPORT_PRICES.yearly
-)
-
-const PLANS: {
-  name: string
-  price: number
-  note: string
-  badge?: string
-  featured?: boolean
-}[] = [
-  {
-    name: 'Monthly',
-    price: SUPPORT_PRICES.monthly,
-    note: 'Stop whenever you like',
-  },
-  {
-    name: 'Yearly',
-    price: SUPPORT_PRICES.yearly,
-    note: `${yearlyAnchor()} — two months cheaper than paying monthly`,
-    badge: `Save $${YEARLY_SAVING}`,
-    featured: true,
-  },
-  {
-    name: 'Lifetime',
-    price: SUPPORT_PRICES.lifetime,
-    note: `Paid once. Cheaper than yearly after ${LIFETIME_YEARS} years, and it covers everything I build`,
-    badge: 'Best value',
-  },
-]
-
 /**
  * Where the money goes, in the order it is spent.
  *
@@ -129,11 +93,11 @@ const FAQ = [
   },
   {
     q: 'How do I pay?',
-    a: `By email, for now. Write to ${PRO_EMAIL} with the plan you want and the address you sign in to Reely with, and an instant reply links the GitHub Sponsors tier for that plan. Pro is granted to that address once the payment is done.`,
+    a: 'Pick a plan at the top of this page. It opens that plan on GitHub Sponsors, where you pay with a card. Then press “I have paid”: it sends me the address you sign in with, and Pro is granted to it once the payment shows.',
   },
   {
-    q: 'Why email and not a checkout?',
-    a: 'The payment service Reely used closed the account, and a new one is not in place yet. Rather than send you to a dead page, every “Get Pro” button opens a mail that already names the plan and your account.',
+    q: 'I do not have a GitHub account',
+    a: `Making one is free and takes a minute. If you would rather not, write to ${PRO_EMAIL} with the plan you want and we will sort it out by email.`,
   },
   {
     q: 'I paid and nothing switched on. Now what?',
@@ -153,7 +117,7 @@ const FAQ = [
   },
   {
     q: 'Can I cancel?',
-    a: `Any time: just email ${PRO_EMAIL}. It runs to the end of the period you already paid for. Nothing you saved is deleted when support ends — your library stays in your browser exactly as it does for everyone else.`,
+    a: 'Any time. Monthly is cancelled from your GitHub settings and runs to the end of the month you paid for. Yearly and Lifetime are single payments, so there is nothing to cancel. Nothing you saved is deleted when support ends: your library stays in your browser exactly as it does for everyone else.',
   },
   {
     q: 'Is the Lifetime really once?',
@@ -182,16 +146,16 @@ const FREE_FOREVER = [
  */
 const STEPS = [
   {
-    title: 'Email for the plan you want',
-    body: `Monthly, yearly or lifetime, to ${PRO_EMAIL}. The button fills in the plan and your account for you, and an instant reply links the GitHub Sponsors tier to pay with.`,
+    title: 'Pick a plan and pay',
+    body: 'Monthly, yearly or lifetime. Each one opens its own checkout on GitHub Sponsors.',
   },
   {
-    title: 'Pro is granted once you pay',
-    body: 'Once the payment is done, Pro goes on for the address you sign in with. Not signed up yet? It is waiting for the first time you sign in.',
+    title: 'Press “I have paid”',
+    body: 'It opens a mail with your sign-in address already in it, and Pro is granted to that address once the payment shows. Not signed up yet? Pro waits for the first time you sign in.',
   },
   {
     title: 'Nothing else to do',
-    body: 'Every feature above is on, on every device you sign in on, and Reely never asks you for money again. To cancel, send one email; it runs to the end of the period you have already paid for.',
+    body: 'Every feature above is on, on every device you sign in on, and Reely never asks you for money again.',
   },
 ] as const
 
@@ -237,74 +201,21 @@ function Hero() {
     >
       <div className="space-y-6">
         <h1 className="text-4xl font-bold tracking-tighter text-balance md:text-5xl lg:text-6xl">
-          Reely is free. Support is what keeps it that way.
+          Start every title on the Reely Player. No sponsor cards.
         </h1>
         <p className="max-w-[46ch] text-lg leading-relaxed text-muted-foreground">
-          Everything here stays free for everyone. Supporting it moves your
-          library off this one browser, puts Reely on your TV, and gets you any
-          feature you ask for.
+          Pro puts our own player first on every film and episode, removes every
+          sponsor card, keeps your library on all your devices and brings Reely
+          to your TV. Everything that is free today stays free.
         </p>
-        <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center gap-3">
-            <SupportCta note="none" surface="support_hero" hint={false} />
-            <Link
-              href="/account"
-              className={buttonVariants({ size: 'lg', variant: 'outline' })}
-            >
-              Your account
-            </Link>
-          </div>
-          <CheckoutHint />
-        </div>
+        <PlayerDownNote />
+        {/* Beside the plans on a wide screen, where a jump to them goes nowhere. */}
+        <SupportCta note="none" className="lg:hidden" />
         <SupporterCount />
       </div>
 
       <PlanLadder />
     </section>
-  )
-}
-
-/**
- * The three levels, as a ladder rather than a row of cards.
- *
- * Stacked so the numbers land in one vertical column and can be compared in a
- * glance, which three side-by-side pricing cards never allow. The yearly is the
- * one lifted, because it is the one actually being recommended.
- */
-function PlanLadder() {
-  return (
-    <div className="divide-y divide-border/70 rounded-2xl border border-border/70 bg-card/30">
-      {PLANS.map(({ name, price, note, badge, featured }) => (
-        <div
-          key={name}
-          className={cn(
-            'flex items-start justify-between gap-6 p-6',
-            featured && 'bg-linear-to-r from-primary/10 to-transparent'
-          )}
-        >
-          <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2 font-semibold">
-              {name}
-              {badge && (
-                <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
-                  {badge}
-                </span>
-              )}
-            </p>
-            <p className="mt-1 max-w-[34ch] text-sm leading-relaxed text-muted-foreground">
-              {note}
-            </p>
-          </div>
-          <p className="font-mono text-4xl leading-none font-semibold tabular-nums">
-            <span className="align-super text-lg text-muted-foreground">$</span>
-            {price}
-          </p>
-        </div>
-      ))}
-      <p className="p-6 text-xs leading-relaxed text-muted-foreground">
-        Arranged by email for now. Reely never sees a card number.
-      </p>
-    </div>
   )
 }
 
@@ -430,7 +341,7 @@ function TheRest() {
         </div>
       ))}
       <FeaturePromise />
-      <SupportCta surface="support_features" />
+      <SupportCta />
     </section>
   )
 }
@@ -503,7 +414,7 @@ function HowItReachesYou() {
           </li>
         ))}
       </ol>
-      <SupportCta className="mt-12" surface="support_money" />
+      <SupportCta className="mt-12" />
     </section>
   )
 }
@@ -524,7 +435,7 @@ function Faq() {
           </div>
         ))}
       </dl>
-      <SupportCta className="mt-12" note="cancel" surface="support_faq" />
+      <SupportCta className="mt-12" note="cancel" />
     </section>
   )
 }

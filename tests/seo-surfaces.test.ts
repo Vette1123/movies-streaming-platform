@@ -364,6 +364,14 @@ describe('hubDocHeading / collectionDocHeading', () => {
 })
 
 describe('mediaDocHeading', () => {
+  it('promises a trailer only where the document has one', () => {
+    const film = { title: 'Heat', year: '1995', kind: 'movie' as const }
+    expect(mediaDocHeading(film)).toContain('Trailer')
+    expect(mediaDocHeading({ ...film, trailer: false })).toBe(
+      'Heat (1995) — Cast & Where to Watch'
+    )
+  })
+
   it('keeps the full search modifiers when they fit', () => {
     expect(
       mediaDocHeading({ title: 'Power', year: '2014', kind: 'series' })

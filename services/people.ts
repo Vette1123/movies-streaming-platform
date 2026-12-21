@@ -4,6 +4,7 @@ import PEOPLE from '@/data/people.json'
 import { Movie, Param } from '@/types/movie-result'
 import { fetchClient } from '@/lib/fetch-client'
 import { capListOverviews } from '@/lib/media'
+import { personCredits, type CombinedCredits } from '@/lib/person-credits'
 
 /**
  * Cast and crew, as pages of their own.
@@ -48,11 +49,6 @@ export interface PersonDetails extends PersonSummary {
   also_known_as?: string[]
 }
 
-interface CombinedCredits {
-  cast?: (Movie & { character?: string })[]
-  crew?: (Movie & { job?: string })[]
-}
-
 interface PersonWithCredits extends PersonDetails {
   combined_credits?: CombinedCredits
 }
@@ -65,22 +61,6 @@ interface PersonWithCredits extends PersonDetails {
  * consecutive deploys advertise the same ones.
  */
 export const getPeopleWithPages = (): PersonSummary[] => PEOPLE
-
-/**
- * Rank a person's credits by how likely somebody is looking for THAT one.
- *
- * TMDB returns combined credits in no useful order — a walk-on in a huge film
- * and a lead in an unknown one sit side by side. Vote count is the honest proxy
- * for "the thing this person is known for", and billing order breaks the ties.
- */
-const byProminence = (
-  a: Movie & { order?: number },
-  b: Movie & { order?: number }
-) => {
-  const votes = (b.vote_count ?? 0) - (a.vote_count ?? 0)
-  if (votes !== 0) return votes
-  return (a.order ?? 999) - (b.order ?? 999)
-}
 
 export const getPersonById = cache(
   async (id: string, params: Param = {}): Promise<PersonWithCredits> =>
@@ -106,18 +86,11 @@ export const populatePersonPage = async (
   if (!data?.id) throw new Error('Person not found')
 
   const { combined_credits: combined, ...person } = data
-  const seen = new Set<number>()
-  const credits: Movie[] = []
-  for (const credit of [...(combined?.cast ?? [])].sort(byProminence)) {
-    // A person can appear twice in one title (two roles, or cast AND crew).
-    if (!credit?.id || seen.has(credit.id)) continue
-    // Anything with no votes at all is a stub entry; a grid of those reads as
-    // a broken page rather than a filmography.
-    if (!credit.vote_count) continue
-    seen.add(credit.id)
-    credits.push(credit)
-    if (credits.length >= CREDIT_LIMIT) break
-  }
+  const credits = personCredits(
+    combined,
+    person.known_for_department,
+    CREDIT_LIMIT
+  )
 
   return { person, credits: capListOverviews(credits) }
 }

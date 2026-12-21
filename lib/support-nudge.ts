@@ -198,7 +198,7 @@ function showNudge(kind: keyof typeof NUDGE_COPY): void {
     description: NUDGE_COPY[kind].description,
     duration: 12000,
     action: {
-      label: 'See more',
+      label: 'See plans',
       // A full navigation rather than the router: this fires from a hook that
       // has no router in scope, on a static site where either costs the same.
       onClick: () => {

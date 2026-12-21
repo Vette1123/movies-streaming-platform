@@ -18,6 +18,7 @@ import {
   trackLoadMore,
 } from '@/lib/analytics'
 import { discoverApi } from '@/lib/api-client'
+import { allowCheckAgain } from '@/lib/challenge-hop'
 import { DEFAULT_WATCH_REGION } from '@/lib/filter-options'
 import { FILTER_DEFAULTS, toDiscoverParams } from '@/lib/filter-query'
 import { QUERY_KEYS } from '@/lib/queryKeys'
@@ -180,6 +181,7 @@ export const useMediaFilter = ({
   // Filter update functions
   const updateFilter = useCallback(
     (updates: Partial<MediaFilter>) => {
+      allowCheckAgain()
       Object.entries(updates).forEach(([key, value]) => {
         trackFilterChanged({ media_type: mediaType, filter_type: key, value })
       })
@@ -221,6 +223,7 @@ export const useMediaFilter = ({
   // exclusion this way finally wires the long-plumbed `without_genres`.
   const cycleGenre = useCallback(
     (genreId: number) => {
+      allowCheckAgain()
       const inInclude = urlState.selectedGenres.includes(genreId)
       const inExclude = urlState.excludedGenres.includes(genreId)
 
@@ -254,6 +257,7 @@ export const useMediaFilter = ({
   )
 
   const clearFilters = useCallback(() => {
+    allowCheckAgain()
     trackFiltersCleared({ media_type: mediaType })
     void setUrlState(defaultValues)
   }, [setUrlState, mediaType])

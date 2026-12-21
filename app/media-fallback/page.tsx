@@ -65,7 +65,7 @@ function servedMetadata(payload?: Payload) {
   const kind = isSeries(payload) ? ('series' as const) : ('movie' as const)
   return {
     title: mediaHeading({ title: name, year, kind }),
-    docHeading: mediaDocHeading({ title: name, year, kind }),
+    docHeading: mediaDocHeading({ title: name, year, kind, trailer: false }),
     description: mediaDescription({
       title: name,
       year,

@@ -1,13 +1,13 @@
 /**
  * How somebody gets Pro, and what it costs.
  *
- * The old payment provider suspended the account on 2026-11-06, so until a new
- * one is in place Pro is arranged by EMAIL: every buy button opens
- * a pre-addressed mail to `PRO_EMAIL`, the reply says how to pay, and the owner
- * switches Pro on by hand with `pnpm pro <address>` (scripts/grant-pro.mjs).
- * That writes the same `supporters` row every earlier supporter already has, so
- * nobody who paid before loses anything, and an address with no account yet is
- * claimed on its first sign-in (lib/billing/supporters.ts).
+ * Every plan is a GitHub Sponsors tier, and a plan's button opens that tier's
+ * checkout directly (`sponsorCheckoutUrl`). GitHub does not say which Reely
+ * account a payment is for, so the buyer then sends `paidMailto` with the
+ * address they sign in with, and the owner grants Pro with `pnpm pro <address>`
+ * (scripts/grant-pro.mjs). That writes the `supporters` row, and an address with
+ * no account yet is claimed on its first sign-in (lib/billing/supporters.ts).
+ * `proMailto` is the route for somebody with no GitHub account.
  */
 export const SUPPORT_TAG = 'Reely'
 
@@ -19,6 +19,44 @@ export const PRO_EMAIL = 'booogado@gmail.com'
 
 /** The plans, as the subject line names them. */
 export type ProPlan = 'Monthly' | 'Yearly' | 'Lifetime' | 'Any plan'
+
+/** A plan with a price, as opposed to "Any plan". */
+export type PaidPlan = Exclude<ProPlan, 'Any plan'>
+
+/**
+ * GitHub's own id for each tier. Changing a price on GitHub makes a NEW tier
+ * with a new id, so a price change is this table and SUPPORT_PRICES together.
+ */
+export const SPONSOR_TIER_IDS: Record<PaidPlan, number> = {
+  Monthly: 642517,
+  Yearly: 680005,
+  Lifetime: 680006,
+}
+
+/** Straight to that tier's checkout, past the profile page. */
+export const sponsorCheckoutUrl = (plan: PaidPlan): string =>
+  `${GITHUB_SPONSORS_URL}/sponsorships?tier_id=${SPONSOR_TIER_IDS[plan]}`
+
+/**
+ * "I have paid": what the owner needs to switch Pro on. The subject must never
+ * contain "Reely Pro": a Gmail filter answers that phrase with payment
+ * instructions, which is the wrong reply to somebody who has just paid.
+ */
+export function paidMailto(
+  plan: PaidPlan | null,
+  accountEmail: string | null
+): string {
+  const subject = `${SUPPORT_TAG} payment sent${plan ? `: ${plan}` : ''}`
+  const body = [
+    'Hi, I have paid on GitHub Sponsors.',
+    '',
+    `Plan: ${plan ?? ''}`,
+    `The email I sign in to Reely with: ${accountEmail ?? ''}`,
+    'My GitHub username: ',
+    '',
+  ].join('\n')
+  return `mailto:${PRO_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}
 
 /**
  * A pre-filled mail asking for Pro: the plan in the subject, and the address to
@@ -113,4 +151,4 @@ export const monthlyEquivalent = (yearly: number): string =>
   `$${(yearly / 12).toFixed(2)}`
 
 export const yearlyAnchor = (): string =>
-  `${monthlyEquivalent(SUPPORT_PRICES.yearly)} a month, paid once a year`
+  `${monthlyEquivalent(SUPPORT_PRICES.yearly)} a month`

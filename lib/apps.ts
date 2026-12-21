@@ -1,5 +1,3 @@
-import { proMailto } from '@/config/support'
-
 // Our companion apps. Shared metadata + a store-open helper reused by the
 // header, mobile drawer, footer and command menu — one list so a new app only
 // lands here.
@@ -111,7 +109,7 @@ export function storeHref(app: CompanionApp): string {
 export interface ExternalLink {
   label: string
   href: string
-  icon: 'gitHub' | 'twitter' | 'portfolio' | 'mail'
+  icon: 'gitHub' | 'twitter' | 'portfolio'
   /** Right-aligned qualifier in the drawer. */
   hint?: string
   iconClassName?: string
@@ -134,11 +132,6 @@ export const EXTERNAL_LINKS: ExternalLink[] = [
     label: 'Portfolio',
     href: 'https://www.mohamedgado.com/',
     icon: 'portfolio',
-  },
-  {
-    label: 'Get Pro by email',
-    href: proMailto('Any plan', null),
-    icon: 'mail',
   },
 ]
 
