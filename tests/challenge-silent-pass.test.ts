@@ -234,6 +234,36 @@ describe('the challenge is passed without leaving the page', () => {
     expect(seen.map((o) => o.how)).toEqual(['abandoned'])
   })
 
+  // 2026-12-21: page 2 loads by itself, and its check opened over people who
+  // were only scrolling: 17 pressed "Not now" on /movies against 10 who passed.
+  it('never opens or hops for a list page that loaded by itself', async () => {
+    const browser = installFakeBrowser({})
+    const { seen, report } = outcomes()
+    const mod = await import('@/lib/challenge-hop')
+    mod.installChallengeHop(report)
+    const pending = window.fetch('/api/filter?mediaType=movie&page=2')
+    await vi.advanceTimersByTimeAsync(SILENT_PASS_TIMEOUT_MS + 100)
+    expect((await pending).status).toBe(403)
+    expect(browser.wraps[0].attrs.get('role')).toBeUndefined()
+    expect(browser.assign).not.toHaveBeenCalled()
+    expect(seen.map((o) => o.how)).toEqual(['unasked'])
+
+    // "Try again" is the visitor asking, so now it may, and soon.
+    mod.retryWithCheck()
+    void window.fetch('/api/filter?mediaType=movie&page=2')
+    await vi.advanceTimersByTimeAsync(mod.RETRY_PASS_TIMEOUT_MS + 100)
+    expect(browser.wraps[1].attrs.get('role')).toBe('dialog')
+  })
+
+  it('still opens for page 1 of a filter, which the visitor chose', async () => {
+    const browser = installFakeBrowser({})
+    const { installChallengeHop } = await import('@/lib/challenge-hop')
+    installChallengeHop()
+    void window.fetch('/api/filter?mediaType=movie&page=1')
+    await vi.advanceTimersByTimeAsync(SILENT_PASS_TIMEOUT_MS + 100)
+    expect(browser.wraps[0].attrs.get('role')).toBe('dialog')
+  })
+
   it('still opens when the new page is waiting on the same check', async () => {
     const browser = installFakeBrowser({})
     const { installChallengeHop } = await import('@/lib/challenge-hop')

@@ -24,6 +24,18 @@ describe('the Worker crawler block', () => {
     expect(template?.endsWith(`</${open}>`)).toBe(true)
   })
 
+  // 2026-12-21: a tail franchise page named none of its films to a crawler that
+  // runs no script.
+  it('links the films of a tail collection, and lists them as data', () => {
+    const page = worker.slice(
+      worker.indexOf('async function handleCollectionFallback')
+    )
+    const body = page.slice(0, page.indexOf('\n}\n'))
+    expect(body).toMatch(/links: films\.map\(/)
+    expect(body).toContain("'@type': 'ItemList'")
+    expect(body).toContain('breadcrumbJsonLd([')
+  })
+
   it('stays clipped, not hidden', () => {
     const open = /^<[^>]+>/.exec(template ?? '')?.[0] ?? ''
     expect(open).toContain('data-fallback-seo')

@@ -79,9 +79,9 @@ export default function PrivacyPage() {
         leave it published.
       </p>
       <p>
-        Supporter payments are arranged by email for now. {siteConfig.name}{' '}
-        never receives a card number. What it stores is the email address
-        supporter status is switched on for, and that it is on.
+        Supporter payments go through GitHub Sponsors. {siteConfig.name} never
+        receives a card number. What it stores is the email address supporter
+        status is switched on for, and that it is on.
       </p>
 
       <h2>What is never stored, for anyone</h2>

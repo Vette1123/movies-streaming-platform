@@ -795,6 +795,7 @@ export const FEATURE_AREA = {
   for_you: 'discover',
   taste_picker: 'onboarding',
   gifts: 'support',
+  pro_payment: 'support',
   library_import: 'account',
   data_export: 'account',
   library_sync: 'account',

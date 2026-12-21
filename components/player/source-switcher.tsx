@@ -395,7 +395,9 @@ export function SourceSwitcher({
                 <ProMark label="FREE TODAY" />
               </span>
               <span className="inline-flex h-8 items-center rounded-full px-3 group-hover:bg-white/15">
-                Every title
+                {/* Two pills share the bar, and 320px has no room for the long one. */}
+                <span className="sm:hidden">Unlock all</span>
+                <span className="max-sm:hidden">Unlock every title</span>
               </span>
             </Link>
           </Bar>

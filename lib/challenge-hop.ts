@@ -82,6 +82,9 @@ export const SILENT_PASS_LANDING = '/robots.txt'
  */
 export const SILENT_PASS_TIMEOUT_MS = 10_000
 
+/** After "Try again" the hidden wait has already run out once: ask soon. */
+export const RETRY_PASS_TIMEOUT_MS = 1500
+
 /**
  * How long the check stays on screen once shown. Long enough to read it and
  * tick the box; after that the visible hop is the last resort.
@@ -90,7 +93,7 @@ export const SHOWN_CHECK_TIMEOUT_MS = 60_000
 
 /** How the pass ended, for the caller's analytics. Counts only. */
 export interface PassOutcome {
-  how: 'hidden' | 'shown' | 'hop' | 'dismissed' | 'abandoned'
+  how: 'hidden' | 'shown' | 'hop' | 'dismissed' | 'abandoned' | 'unasked'
   ok: boolean
   ms: number
 }
@@ -127,6 +130,23 @@ let pending: Promise<boolean> | null = null
 // "Not now" holds until the visitor asks for something again (allowCheckAgain).
 let dismissed = false
 
+// The visitor pressed "Try again" on a list, so its next page is asked for.
+let retryAsked = false
+
+/**
+ * A list's next page loads by itself near the bottom of the screen. 2026-12-21:
+ * that load put this dialog over people who were only scrolling, and on /movies
+ * 17 people pressed "Not now" against 10 who passed. It may solve out of sight,
+ * and the list offers "Try again" when that is not enough.
+ */
+export function loadsByItself(url: string, origin: string): boolean {
+  const target = new URL(url, origin)
+  if (target.pathname !== '/api/filter' && target.pathname !== '/api/popular') {
+    return false
+  }
+  return Number(target.searchParams.get('page') ?? 1) > 1
+}
+
 /**
  * The visitor asked: a "Try again" press, or search opened. 2026-11-29: "Not
  * now" used to hold for the whole visit, so 17 people in 9 days pressed "Try
@@ -136,9 +156,15 @@ export function allowCheckAgain() {
   dismissed = false
 }
 
+/** The same, for a list's "Try again": its next page may now ask on screen. */
+export function retryWithCheck() {
+  allowCheckAgain()
+  retryAsked = true
+}
+
 // Who is waiting on the check. A request whose page is gone, or that was
 // aborted, no longer needs an answer.
-let waiters: Array<() => boolean> = []
+let waiters: Array<{ stillWanted: () => boolean; asked: boolean }> = []
 
 /** Events the card keeps from an open Radix modal (search, a sheet). */
 const KEPT_EVENTS = ['pointerdown', 'focusin', 'mousedown', 'touchstart']
@@ -173,7 +199,10 @@ function shieldFromModals(wrap: HTMLElement): () => void {
  * never moved in the DOM (that reloads an iframe); only its wrapper's style
  * changes. One check at a time, shared by every fetch challenged meanwhile.
  */
-function solveInPlace(report: (o: PassOutcome) => void): Promise<boolean> {
+function solveInPlace(
+  report: (o: PassOutcome) => void,
+  hiddenMs: number
+): Promise<boolean> {
   if (pending) return pending
   const started = Date.now()
   pending = new Promise<boolean>((resolve) => {
@@ -191,7 +220,7 @@ function solveInPlace(report: (o: PassOutcome) => void): Promise<boolean> {
 
     let shown = false
     let unshield = () => {}
-    let timer = setTimeout(() => show(), SILENT_PASS_TIMEOUT_MS)
+    let timer = setTimeout(() => show(), hiddenMs)
     const finish = (ok: boolean, how: PassOutcome['how']) => {
       clearTimeout(timer)
       unshield()
@@ -204,8 +233,9 @@ function solveInPlace(report: (o: PassOutcome) => void): Promise<boolean> {
 
     function show() {
       // Nobody on this page is waiting: do not put a dialog over it.
-      if (!waiters.some((stillWanted) => stillWanted())) {
-        finish(false, 'abandoned')
+      const wanted = waiters.filter((waiter) => waiter.stillWanted())
+      if (!wanted.some((waiter) => waiter.asked)) {
+        finish(false, wanted.length > 0 ? 'unasked' : 'abandoned')
         return
       }
       shown = true
@@ -292,15 +322,19 @@ export function installChallengeHop(
     const res = await original(input, init)
     if (!challenged(res, input) || dismissed) return res
     let abandoned = false
+    const hiddenMs = retryAsked ? RETRY_PASS_TIMEOUT_MS : SILENT_PASS_TIMEOUT_MS
+    const asked =
+      retryAsked || !loadsByItself(requestUrl(input), window.location.origin)
+    retryAsked = false
     if (isReplayable(input, init)) {
       const page = window.location.pathname
       const stillWanted = () =>
         window.location.pathname === page && !init?.signal?.aborted
-      waiters.push(stillWanted)
+      waiters.push({ stillWanted, asked })
       const passed = await solveInPlace((o) => {
         if (o.how === 'dismissed') dismissed = true
         report(o)
-      })
+      }, hiddenMs)
       abandoned = !passed && !stillWanted()
       if (passed) {
         const retry = await original(input, init)
@@ -308,7 +342,7 @@ export function installChallengeHop(
       }
     }
     // Moving the page for a request nobody waits for would lose their place.
-    if (!dismissed && !abandoned) hopVisibly(report)
+    if (asked && !dismissed && !abandoned) hopVisibly(report)
     return res
   }
 }

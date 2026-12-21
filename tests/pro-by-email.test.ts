@@ -1,7 +1,13 @@
 import { spawnSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
 
-import { PRO_EMAIL, proMailto } from '@/config/support'
+import {
+  paidMailto,
+  PRO_EMAIL,
+  proMailto,
+  SPONSOR_TIER_IDS,
+  sponsorCheckoutUrl,
+} from '@/config/support'
 
 // The Buy Me a Coffee account was suspended on 2026-11-06. Every link to it now
 // sends money (or a supporter) to a dead page, so nothing live may name it.
@@ -62,5 +68,36 @@ describe('proMailto', () => {
       proMailto('Lifetime', null).split('?')[1]
     )
     expect(params.get('body')).toContain('The email I sign in to Reely with:')
+  })
+})
+
+// 2026-12-21: every buy button was a mail to the owner, and 2 of the 31 people
+// who followed a support link started a purchase.
+describe('paying for a plan', () => {
+  it('each plan opens its own checkout', () => {
+    expect(sponsorCheckoutUrl('Yearly')).toBe(
+      'https://github.com/sponsors/Vette1123/sponsorships?tier_id=680005'
+    )
+    expect(new Set(Object.values(SPONSOR_TIER_IDS)).size).toBe(3)
+  })
+
+  it('the "I have paid" mail names the account and skips the Gmail filter', () => {
+    const params = new URLSearchParams(
+      paidMailto('Yearly', 'a+b@example.com').split('?')[1]
+    )
+    // The filter answers "Reely Pro" with instructions to go and pay.
+    expect(params.get('subject')).not.toMatch(/reely pro/i)
+    expect(params.get('subject')).toContain('Yearly')
+    expect(params.get('body')).toContain('a+b@example.com')
+  })
+
+  it('no buy button goes back to being a mail', () => {
+    // A member changing plan, and a buyer with no GitHub account.
+    expect(trackedHits('proMailto\\(').sort()).toEqual([
+      'components/account/account-panel.tsx',
+      'components/support/plan-ladder.tsx',
+      'components/support/plan-view.tsx',
+      'config/support.ts',
+    ])
   })
 })
