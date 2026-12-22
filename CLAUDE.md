@@ -28,6 +28,7 @@ pnpm waf:apply          # push Cloudflare WAF + CDN cache rules
 pnpm share:probe        # a real list and profile unfurled through D1, the Worker and wsrv
 pnpm hop:probe          # a played stream is never taken from the viewer (real page AND real player)
 pnpm resume:probe       # resume + playback prefs through the real page AND real player
+pnpm tap:probe          # main-thread cost of search, menu and Watch Now taps on a slowed CPU
 pnpm relay:canary       # can the Reely Player play? ticket, shell, relay walk to a segment
 pnpm cf:health [hours]  # production health: kills, invocations, eyeball 5xx, crawlers
 pnpm cf:cpu [hours]     # production Worker CPU BY ROUTE (Workers Logs)

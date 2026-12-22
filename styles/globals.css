@@ -868,6 +868,29 @@ html[data-pro] .sponsor-slot {
   html body[data-scroll-locked] {
     margin-right: 0 !important;
   }
+  /*
+    Opening any Radix overlay used to restyle the whole page inside the tap.
+    It writes `pointer-events: none` on <body> to block what is behind, and
+    both that and the scroll lock's variable (see @property at the end of this
+    file) are INHERITED, so ~1,600 elements were recomputed: more main-thread
+    time than all the script in the same tap (`pnpm tap:probe`, 2026-12-22).
+    So <body> keeps `auto`, and one fixed layer does the blocking instead:
+    above the page and the header (z-40), below the overlays (z-50, portaled
+    after it in the document).
+  */
+  body {
+    pointer-events: auto !important;
+  }
+  body[data-scroll-locked]::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+  }
+  /* These float above the overlays and used to inherit the body's none. */
+  body[data-scroll-locked] :is(.pwa-install-prompt, [data-sonner-toaster]) {
+    pointer-events: none;
+  }
   body {
     @apply bg-background text-foreground;
     font-feature-settings:
@@ -1057,4 +1080,11 @@ body[data-remote-open] {
   body[data-player-open] .site-header {
     display: none;
   }
+}
+
+/* react-remove-scroll sets this on <body> with every overlay. Nothing here
+   reads it, and an inherited variable restyles every element on the page. */
+@property --removed-body-scroll-bar-size {
+  syntax: '*';
+  inherits: false;
 }

@@ -276,6 +276,56 @@ describe('the challenge is passed without leaving the page', () => {
     expect(browser.wraps[0].attrs.get('role')).toBe('dialog')
   })
 
+  // 2026-12-22: the check solves on this page's main thread and froze the
+  // search field for up to 6s when it started under somebody's typing.
+  it('waits for a pause in typing before it starts', async () => {
+    const browser = installFakeBrowser({ solvesAt: 4000 })
+    let type = () => {}
+    Object.assign(window, {
+      addEventListener: (name: string, fn: () => void) => {
+        if (name === 'input') type = fn
+      },
+    })
+    const { installChallengeHop, TYPING_QUIET_MS } =
+      await import('@/lib/challenge-hop')
+    installChallengeHop()
+    const first = new AbortController()
+    type()
+    void window.fetch('/api/search?q=du', { signal: first.signal })
+    await vi.advanceTimersByTimeAsync(TYPING_QUIET_MS - 100)
+    expect(browser.frames).toHaveLength(0)
+    type()
+    first.abort()
+    const last = window.fetch('/api/search?q=dune')
+    await vi.advanceTimersByTimeAsync(TYPING_QUIET_MS - 100)
+    expect(browser.frames).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(browser.frames).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(4000)
+    expect((await last).status).toBe(200)
+  })
+
+  it('keeps a running check when the search it serves is retyped', async () => {
+    const browser = installFakeBrowser({})
+    let type = () => {}
+    Object.assign(window, {
+      addEventListener: (name: string, fn: () => void) => {
+        if (name === 'input') type = fn
+      },
+    })
+    const { installChallengeHop } = await import('@/lib/challenge-hop')
+    installChallengeHop()
+    const first = new AbortController()
+    void window.fetch('/api/search?q=du', { signal: first.signal })
+    await vi.advanceTimersByTimeAsync(SILENT_PASS_TIMEOUT_MS - 200)
+    type()
+    first.abort()
+    void window.fetch('/api/search?q=dune')
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(browser.frames).toHaveLength(1)
+    expect(browser.wraps[0].attrs.get('role')).toBe('dialog')
+  })
+
   it('drops an aborted search instead of asking for it', async () => {
     const browser = installFakeBrowser({})
     const { installChallengeHop } = await import('@/lib/challenge-hop')

@@ -1,0 +1,178 @@
+#!/usr/bin/env node
+/**
+ * pnpm tap:probe [base] [--runs 3] [--cpu 6] [--css "<rules>"] [--trace]
+ *
+ * What the taps real phones report as slow cost the main thread: search, the
+ * menu, and Watch Now, on a phone viewport with the CPU throttled. `--css`
+ * injects rules, so a suspected cost can be switched off and compared;
+ * `--trace` prints the top self-time functions of the first run of each tap.
+ *
+ * Limits: this machine rasterises without the phone's GPU, so trust `script`,
+ * `style` and `layout` (milliseconds of main thread) and read `total` only
+ * against another run of this same probe.
+ */
+import { openHeadlessChrome, sleep } from './lib/headless-chrome.mjs'
+
+const args = process.argv.slice(2)
+const arg = (name, fallback) => {
+  const i = args.indexOf(`--${name}`)
+  return i === -1 ? fallback : args[i + 1]
+}
+const base = args[0]?.startsWith('http') ? args[0] : 'http://localhost:3000'
+const RUNS = Number(arg('runs', '3'))
+const CPU = Number(arg('cpu', '6'))
+const CSS = arg('css', '')
+const TRACE = args.includes('--trace')
+
+const TAPS = [
+  {
+    name: 'search on /',
+    path: '/',
+    find: `[...document.querySelectorAll('header button')].find((b) => /Search\\.\\.\\./.test(b.textContent))`,
+  },
+  {
+    name: 'menu on /',
+    path: '/',
+    find: `[...document.querySelectorAll('header button')].find((b) => /Toggle Menu/.test(b.textContent))`,
+  },
+  {
+    name: 'search on title',
+    path: '/movies/27205',
+    find: `[...document.querySelectorAll('header button')].find((b) => /Search\\.\\.\\./.test(b.textContent))`,
+  },
+  {
+    name: 'menu on title',
+    path: '/movies/27205',
+    find: `[...document.querySelectorAll('header button')].find((b) => /Toggle Menu/.test(b.textContent))`,
+  },
+  {
+    name: 'Watch Now',
+    path: '/movies/27205',
+    find: `document.querySelector('button:has(> span.tabular-nums)')`,
+  },
+]
+const RECORDER = `window.__events = []
+new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId) window.__events.push({ d: e.duration, delay: e.processingStart - e.startTime, proc: e.processingEnd - e.processingStart }) }).observe({ type: 'event', durationThreshold: 16, buffered: true })`
+const median = (xs) => [...xs].sort((a, b) => a - b)[xs.length >> 1]
+
+const chrome = await openHeadlessChrome({ port: 9341, label: 'tap-probe' })
+const { send, evaluate } = chrome
+const metrics = async () =>
+  Object.fromEntries(
+    (await send('Performance.getMetrics')).result.metrics.map((m) => [
+      m.name,
+      m.value,
+    ])
+  )
+const touch = (type, x, y) =>
+  send('Input.dispatchTouchEvent', {
+    type,
+    touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+  })
+
+async function tapOnce(tap, traced) {
+  await send('Page.navigate', { url: base + tap.path })
+  let at
+  for (let i = 0; i < 80 && !at; i++) {
+    await sleep(250)
+    at = await evaluate(`(() => {
+      const b = ${tap.find}
+      if (document.readyState !== 'complete' || !b || !Object.keys(b).some((k) => k.startsWith('__reactProps'))) return null
+      const r = b.getBoundingClientRect()
+      return r.width && r.y > 0 && r.y < innerHeight ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null
+    })()`)
+  }
+  if (!at)
+    throw new Error(
+      `${tap.name}: no hydrated button (${await evaluate('document.title')})`
+    )
+  if (CSS)
+    await evaluate(
+      `document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(CSS)} }))`
+    )
+  await sleep(4000)
+  await evaluate('window.__events = []')
+  await send('Emulation.setCPUThrottlingRate', { rate: CPU })
+  await sleep(500)
+  if (traced) await send('Profiler.start')
+  const before = await metrics()
+  await touch('touchStart', at.x, at.y)
+  await sleep(60)
+  await touch('touchEnd')
+  await sleep(2500)
+  const after = await metrics()
+  if (traced) printProfile((await send('Profiler.stop')).result.profile)
+  await send('Emulation.setCPUThrottlingRate', { rate: 1 })
+  const events = await evaluate('window.__events')
+  const worst = events.sort((a, b) => b.d - a.d)[0] ?? {
+    d: 0,
+    delay: 0,
+    proc: 0,
+  }
+  const ms = (k) => (after[k] - before[k]) * 1000
+  return {
+    total: worst.d,
+    delay: worst.delay,
+    proc: worst.proc,
+    script: ms('ScriptDuration'),
+    style: ms('RecalcStyleDuration'),
+    layout: ms('LayoutDuration'),
+    nodes: after.Nodes,
+  }
+}
+
+function printProfile(profile) {
+  const byId = new Map(profile.nodes.map((n) => [n.id, n]))
+  const self = new Map()
+  profile.samples.forEach((id, i) => {
+    const { functionName, url, lineNumber, columnNumber } =
+      byId.get(id).callFrame
+    const key = `${functionName || '(anon)'} ${url.split('/').pop()}:${lineNumber}:${columnNumber}`
+    self.set(key, (self.get(key) ?? 0) + profile.timeDeltas[i] / 1000)
+  })
+  for (const [key, ms] of [...self]
+    .sort((a, b) => b[1] - a[1])
+    .filter(([k]) => !/^\((idle|program)\)/.test(k))
+    .slice(0, 12))
+    console.log(`     ${ms.toFixed(0)}ms ${key}`)
+}
+
+try {
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 2,
+    mobile: true,
+  })
+  await send('Emulation.setTouchEmulationEnabled', {
+    enabled: true,
+    maxTouchPoints: 5,
+  })
+  await send('Emulation.setUserAgentOverride', {
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 14; SM-A736B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',
+  })
+  await send('Page.enable')
+  await send('Performance.enable')
+  await send('Profiler.enable')
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: RECORDER })
+  console.log(
+    `${base}, CPU ${CPU}x slower, median of ${RUNS}${CSS ? ', with injected css' : ''}`
+  )
+  for (const tap of TAPS) {
+    const runs = []
+    for (let i = 0; i < RUNS; i++)
+      runs.push(await tapOnce(tap, TRACE && i === 0))
+    console.log(
+      tap.name.padEnd(16),
+      Object.keys(runs[0])
+        .map((k) => `${k} ${Math.round(median(runs.map((r) => r[k])))}`)
+        .join('  ')
+    )
+  }
+} catch (error) {
+  console.error(`tap-probe FAILED: ${error.message}`)
+  process.exitCode = 1
+} finally {
+  await chrome.close()
+}
