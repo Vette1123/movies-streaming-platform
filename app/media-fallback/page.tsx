@@ -3,6 +3,7 @@
 import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 
+import type { Credit } from '@/types/credit'
 import { MultiMovieDetailsRequestProps } from '@/types/movie-details'
 import { MultiSeriesDetailsRequestProps } from '@/types/series-details'
 import { getJson } from '@/lib/api-client'
@@ -80,6 +81,14 @@ function servedMetadata(payload?: Payload) {
   }
 }
 
+/**
+ * A browser may replay an answer from before 2026-12-22 for up to an hour, and
+ * its crew is all ~300 people. Only an answer that names its linked people has
+ * the short list.
+ */
+const trimmedCrew = (payload: Payload, crew: Credit['crew']) =>
+  payload.linkedPersonIds ? crew : undefined
+
 export default function MediaFallbackPage() {
   const pathname = useLocationPathname()
   const target = React.useMemo(() => parseLocation(pathname), [pathname])
@@ -127,6 +136,8 @@ export default function MediaFallbackPage() {
           <SeriesDetailsContent
             series={data.seriesDetails}
             seriesCredits={data.seriesCredits}
+            seriesCrew={trimmedCrew(data, data.seriesCrew)}
+            linkedPersonIds={data.linkedPersonIds}
             similarSeries={data.similarSeries}
             recommendedSeries={data.recommendedSeries}
           />
@@ -145,6 +156,8 @@ export default function MediaFallbackPage() {
       <MoviesDetailsContent
         movie={data.movieDetails}
         movieCredits={data.movieCredits}
+        movieCrew={trimmedCrew(data, data.movieCrew)}
+        linkedPersonIds={data.linkedPersonIds}
         similarMovies={data.similarMovies}
         recommendedMovies={data.recommendedMovies}
       />

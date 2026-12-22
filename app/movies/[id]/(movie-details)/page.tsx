@@ -92,7 +92,6 @@ const MoviePage = async (props: PageDetailsProps) => {
   }
   const {
     movieCredits,
-    movieCast,
     movieCrew,
     movieDetails,
     similarMovies,
@@ -105,25 +104,16 @@ const MoviePage = async (props: PageDetailsProps) => {
 
   const blurDataURL = await getHeroPlaceholder(movieDetails.backdrop_path)
 
-  // Which of this film's cast and crew have a page on this site. Resolved on
-  // the server so the client only ever receives the handful that do. Cast is
-  // billed order; crew is Director, Writer, Producer — the jobs a person page
-  // is worth linking to.
-  const linkedPersonIds = await linkablePersonIds([
-    ...movieCast.map((person) => person.id),
-    ...movieCrew
-      .filter(
-        (person) =>
-          person.job === 'Director' ||
-          person.job === 'Writer' ||
-          person.job === 'Producer'
-      )
-      .map((person) => person.id),
-  ])
+  // Which of the names this page prints have a page on this site. Resolved on
+  // the server so the client only ever receives the handful that do.
+  const linkedPersonIds = await linkablePersonIds(
+    [...movieCredits.cast, ...movieCrew].map((person) => person.id)
+  )
 
   const schemaInput = {
     id: movieDetails.id,
     title: movieDetails.title,
+    alternateNames: movieDetails.aka,
     description: movieDetails.overview,
     releaseDate: movieDetails.release_date,
     runtime: movieDetails.runtime,

@@ -28,6 +28,8 @@ const BASE_APPEND = [
   'recommendations',
   'videos',
   'images',
+  // 0-3KB, slimmed to six names by lib/alternate-titles.ts.
+  'alternative_titles',
 ]
 
 export const detailQuery = (extra: string[] = []): string =>

@@ -58,7 +58,10 @@ export const DetailsExtraInfoLayout = ({
       {prose && prose.paragraphs.length > 0 && (
         <div className="mt-4 max-w-[68ch] space-y-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
           {prose.paragraphs.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
+            // A foreign title can be one word wider than a phone.
+            <p key={paragraph} className="wrap-anywhere">
+              {paragraph}
+            </p>
           ))}
           {prose.related.length > 0 && (
             <p>

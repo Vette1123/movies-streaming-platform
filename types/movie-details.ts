@@ -2,11 +2,14 @@ import { Credit } from '@/types/credit'
 import { MovieGenre } from '@/types/movie-genre'
 import { Movie, MovieResponse } from '@/types/movie-result'
 import { VideosResponse } from '@/types/video'
+import type { RawAlternativeTitles } from '@/lib/alternate-titles'
 import type { TMDBLogo } from '@/lib/logos'
 import type { TmdbWatchProviders } from '@/lib/push/providers'
 import type { RatingTile } from '@/lib/ratings'
 
 interface MovieDetails {
+  /** Other names it is searched by (lib/alternate-titles.ts). */
+  aka?: string[]
   adult: boolean
   backdrop_path: string
   belongs_to_collection: {
@@ -57,11 +60,12 @@ interface MovieDetails {
 interface MultiMovieDetailsRequestProps {
   movieDetails: MovieDetails
   movieCredits: Credit
-  // Full cast/crew arrays for person-page link resolution. `movieCredits` is
-  // trimmed (10 cast, directors only); these hold every name TMDB returned so
-  // link resolution can ask about all of them without changing what renders.
-  movieCast: Credit['cast']
+  // Directors, writers and producers: the crew the page prints (lib/credits.ts
+  // shownCrew). `movieCredits` holds directors only.
   movieCrew: Credit['crew']
+  // Which of the people above have a page here. The Worker's answer only: a
+  // prerendered page resolves its own (lib/person-links.ts).
+  linkedPersonIds?: number[]
   similarMovies: Movie[]
   recommendedMovies: Movie[]
   // Best YouTube trailer/teaser key, if any (see lib/videos.ts).
@@ -83,6 +87,7 @@ interface MovieDetailsWithExtras extends MovieDetails {
   recommendations?: MovieResponse
   videos?: VideosResponse
   images?: { logos?: TMDBLogo[] }
+  alternative_titles?: RawAlternativeTitles
   // TMDB names an appended block after its endpoint path, slash included. Only
   // ever present on a build/dev fetch — see lib/tmdb-append.ts.
   'watch/providers'?: TmdbWatchProviders

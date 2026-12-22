@@ -247,6 +247,13 @@ const liveJson = (body, init = {}) =>
  * same cached entry, and the page stays dead until s-maxage runs out. Keying by
  * build id makes a deploy start from an empty cache instead.
  */
+/**
+ * Ids with a prerendered /person page, inlined by scripts/build-worker.mjs.
+ * Any other id is a hard 404 (app/person/[id]), so only these are linked.
+ */
+const PERSON_PAGES = new Set(
+  typeof __PERSON_PAGE_IDS__ === 'object' ? __PERSON_PAGE_IDS__ : []
+)
 const BUILD_ID = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev'
 
 // Sorted, because the Cache API keys on the literal URL: `?page=2&mediaType=tv`
@@ -442,6 +449,18 @@ async function loadSummary(type, id) {
   }
 }
 
+/** The cast and crew in this payload who have a page here. */
+const linkedPeople = (data) => [
+  ...new Set(
+    [
+      ...(data.movieCredits ?? data.seriesCredits).cast,
+      ...(data.movieCrew ?? data.seriesCrew),
+    ]
+      .map((person) => person.id)
+      .filter((id) => PERSON_PAGES.has(id))
+  ),
+]
+
 /**
  * /api/media/<type>/<id>: the full detail payload. One cache entry, shared by
  * the route and by the tail page that inlines it for a rendering crawler
@@ -456,7 +475,7 @@ const mediaPayload = (request, ctx, origin, type, id) =>
     async () => {
       const data = await loadDetails(type, id)
       if (!data) return json({ error: 'not found' }, { status: 404 })
-      return json(data)
+      return json({ ...data, linkedPersonIds: linkedPeople(data) })
     },
     `${origin}/api/media/${type}/${id}`
   )
@@ -1235,7 +1254,11 @@ const relatedBlock = (detail) =>
 const castBlock = (title, cast) =>
   cast?.length
     ? `<h2>${escapeHtml(castHeading(title))}</h2><ul>${cast
-        .map((person) => `<li>${escapeHtml(person)}</li>`)
+        .map(({ id, text }) =>
+          PERSON_PAGES.has(id)
+            ? `<li><a href="/person/${id}">${escapeHtml(text)}</a></li>`
+            : `<li>${escapeHtml(text)}</li>`
+        )
         .join('')}</ul>`
     : ''
 
@@ -1516,6 +1539,7 @@ async function handleDetailFallback(match, request, env, ctx, url) {
     type,
     id,
     name: meta.title,
+    alternateNames: details.aka,
     canonical: meta.canonical,
     description: detail.overview || meta.description,
     image: getMediaCrawlerImageUrl(details.backdrop_path, details.poster_path),

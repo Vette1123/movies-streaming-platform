@@ -1,6 +1,10 @@
 import { cache } from 'react'
 
 import type { Credit } from '@/types/credit'
+import {
+  alternateTitles,
+  type RawAlternativeTitles,
+} from '@/lib/alternate-titles'
 import { crewNamesByJob, trimCredits } from '@/lib/credits'
 import { fetchClient } from '@/lib/fetch-client'
 
@@ -66,9 +70,12 @@ export interface MediaSummary {
   /** Slimmed out of `credits` by slimSummary: the ten billed first. */
   cast?: CastMember[]
   directors?: string[]
+  /** Slimmed out of `alternative_titles`: the other names it is searched by. */
+  aka?: string[]
 }
 
 export interface CastMember {
+  id: number
   name: string
   /** The character, or empty when TMDB has none. */
   role: string
@@ -93,13 +100,15 @@ interface RawRelated {
 type RawSummary = MediaSummary & {
   recommendations?: { results?: RawRelated[] }
   credits?: Credit
+  alternative_titles?: RawAlternativeTitles
 }
 
 /** Enough "More like this" links to join a tail page to its neighbours. */
 export const RELATED_LIMIT = 8
 
 /**
- * The two exceptions to "plain detail fetch": `recommendations` and `credits`.
+ * The exceptions to "plain detail fetch": `recommendations`, `credits` and
+ * `alternative_titles` (0-3KB, see lib/alternate-titles.ts).
  *
  * Search Console filed 14,677 tail pages "Crawled - currently not indexed" on
  * 2026-11-12. Each linked out to two genre hubs and no other title, so the
@@ -115,7 +124,12 @@ export const RELATED_LIMIT = 8
  * Godfather's answer goes 14KB -> 64KB and its parse 0.04ms -> 0.19ms.
  */
 export function slimSummary(raw: RawSummary): MediaSummary {
-  const { recommendations, credits, ...summary } = raw
+  const {
+    recommendations,
+    credits,
+    alternative_titles: alternatives,
+    ...summary
+  } = raw
   const seen = new Set([raw.id])
   const related: RelatedTitle[] = []
   for (const item of recommendations?.results ?? []) {
@@ -130,6 +144,7 @@ export function slimSummary(raw: RawSummary): MediaSummary {
   const cast = trimmed.cast
     .filter((person) => person.name)
     .map((person) => ({
+      id: person.id,
       name: person.name,
       role: (person.character ?? '').trim(),
     }))
@@ -138,6 +153,11 @@ export function slimSummary(raw: RawSummary): MediaSummary {
     related,
     cast,
     directors: crewNamesByJob(trimmed, 'Director'),
+    aka: alternateTitles(
+      raw.title || raw.name || '',
+      raw.original_title || raw.original_name,
+      alternatives
+    ),
   }
 }
 
@@ -145,7 +165,7 @@ export const getMediaSummary = cache(
   async (type: 'movie' | 'tv', id: string): Promise<MediaSummary> =>
     slimSummary(
       await fetchClient.get<RawSummary>(
-        `${type}/${id}?language=en-US&append_to_response=recommendations,credits`,
+        `${type}/${id}?language=en-US&append_to_response=recommendations,credits,alternative_titles`,
         {},
         true
       )

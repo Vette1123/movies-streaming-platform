@@ -52,6 +52,7 @@ export function tailTitleJsonLd(input: {
   type: 'movie' | 'tv'
   id: number | string
   name: string
+  alternateNames?: string[]
   canonical: string
   description: string
   image?: string | null
@@ -76,6 +77,7 @@ export function tailTitleJsonLd(input: {
     description: input.description,
     sameAs: titleSameAs(input.type, input.id, input.imdbId),
   }
+  if (input.alternateNames?.length) schema.alternateName = input.alternateNames
   if (input.image) schema.image = input.image
   if (input.genres?.length) schema.genre = input.genres
   if (input.released) {

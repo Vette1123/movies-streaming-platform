@@ -17,6 +17,7 @@ import type { Credit } from '@/types/credit'
 import type { MovieDetails } from '@/types/movie-details'
 import type { Movie } from '@/types/movie-result'
 import type { SeriesDetails } from '@/types/series-details'
+import { titleSeparator } from '@/lib/alternate-titles'
 
 export type TitleKind = 'movie' | 'tv'
 
@@ -51,6 +52,8 @@ export interface TitleProseInput {
   seasons?: number
   episodes?: number
   related?: ProseRelated[]
+  /** Other names it is searched by, original first. */
+  aka?: string[]
 }
 
 export interface TitleProse {
@@ -64,6 +67,7 @@ export interface TitleProse {
 export const MIN_VOTES = 50
 const MAX_GENRES = 3
 const MAX_CAST = 3
+const MAX_AKA = 4
 const MAX_RELATED = 3
 
 function pick<T>(options: T[], id: number): T {
@@ -268,11 +272,20 @@ function relatedLinks(i: TitleProseInput): TitleProse['related'] {
   return out
 }
 
+/** The names people search a title by, in the page's own words. */
+function akaSentence(i: TitleProseInput): string {
+  const names = cleanNames(i.aka).slice(0, MAX_AKA)
+  if (names.length === 0) return ''
+  const separator = titleSeparator(names)
+  const list = separator === ', ' ? joinList(names) : names.join(separator)
+  return `It is also known as ${list}.`
+}
+
 export function buildTitleProse(input: TitleProseInput): TitleProse {
   const identity =
     input.kind === 'movie' ? movieIdentity(input) : tvIdentity(input)
   const paragraphs = [
-    identity,
+    [identity, akaSentence(input)].filter(Boolean).join(' '),
     castSentence(input),
     [receptionSentence(input), standingSentence(input)]
       .filter(Boolean)
@@ -309,6 +322,7 @@ export function movieProse(
     kind: 'movie',
     id: movie.id,
     title: movie.title,
+    aka: movie.aka,
     date: movie.release_date,
     genres: movie.genres?.map((g) => g.name),
     runtime: movie.runtime,
@@ -334,6 +348,7 @@ export function seriesProse(
     kind: 'tv',
     id: series.id,
     title: series.name,
+    aka: series.aka,
     date: series.first_air_date,
     endDate: series.last_air_date,
     genres: series.genres?.map((g) => g.name),

@@ -8,8 +8,9 @@ import {
   SeriesDetailsWithExtras,
 } from '@/types/series-details'
 import { SeriesResponse } from '@/types/series-result'
+import { alternateTitles } from '@/lib/alternate-titles'
 import { RAIL_LIMIT } from '@/lib/constants'
-import { trimCredits } from '@/lib/credits'
+import { shownCrew, trimCredits } from '@/lib/credits'
 import { fetchClient, isNotFoundError } from '@/lib/fetch-client'
 import { pickLogoPath } from '@/lib/logos'
 import { detailQuery } from '@/lib/tmdb-append'
@@ -87,20 +88,24 @@ const populateSeriesDetailsPageData = async (
     // Same peel as populateMovieDetailsPage — see the note there. `external_ids`
     // stays on seriesDetails: unlike the others it is not re-exposed in a
     // sibling field, and it is what imdbRating is derived from.
-    const { credits, similar, recommendations, videos, images, ...details } =
-      data
+    const {
+      credits,
+      similar,
+      recommendations,
+      videos,
+      images,
+      alternative_titles: alternatives,
+      ...details
+    } = data
     const trailer = pickTrailer(videos?.results)
     return {
       seriesDetails: {
         ...details,
+        aka: alternateTitles(data.name, data.original_name, alternatives),
         imdbRating: await getImdbRating(data.external_ids?.imdb_id),
       },
       seriesCredits: trimCredits(credits, data.id),
-      // Full cast/crew arrays for person-page link resolution. The trimmed
-      // `seriesCredits` above is what renders; these are only used to ask which
-      // names have a page on this site.
-      seriesCast: credits?.cast ?? [],
-      seriesCrew: credits?.crew ?? [],
+      seriesCrew: shownCrew(credits),
       similarSeries: (similar ? seriesDTO(similar).results : []).slice(
         0,
         RAIL_LIMIT

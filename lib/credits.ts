@@ -37,6 +37,20 @@ export const crewNamesByJob = (
   return [...new Set(names)].slice(0, limit)
 }
 
+/** The crew jobs a title page shows, and a person page is worth linking from. */
+const CREW_JOBS = new Set(['Director', 'Writer', 'Producer'])
+
+/**
+ * The crew a title page prints, out of the ~300 TMDB lists.
+ *
+ * The services hand THIS out, never the raw list: from 2026-10-22 to
+ * 2026-12-22 they returned every cast and crew member beside the trimmed
+ * credits, and /api/media/movie/27205 was 221KB, 201KB of it unread, on the
+ * busiest route the Worker has. tests/media-payload.test.ts
+ */
+export const shownCrew = (credits: Credit | undefined): Credit['crew'] =>
+  (credits?.crew ?? []).filter((person) => CREW_JOBS.has(person.job))
+
 /**
  * The credits block reduced to what the site actually renders.
  *

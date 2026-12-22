@@ -187,6 +187,15 @@ function publicEnvDefines() {
   return defines
 }
 
+/** Ids only: the names and photos in the file are ~190KB the Worker never reads. */
+async function personPageIds() {
+  const people = JSON.parse(
+    await readFile(path.join(root, 'data', 'people.json'), 'utf8')
+  )
+  if (!people.length) throw new Error('data/people.json holds 0 people')
+  return people.map((person) => person.id)
+}
+
 const result = await esbuild.build({
   entryPoints: [path.join(root, 'cloudflare', 'worker.js')],
   outfile,
@@ -207,6 +216,7 @@ const result = await esbuild.build({
     // Bundled for production; nothing here should take a dev-only branch.
     'process.env.NODE_ENV': '"production"',
     __BUILD_ID__: JSON.stringify(buildId),
+    __PERSON_PAGE_IDS__: JSON.stringify(await personPageIds()),
     __SHELL_TEMPLATES__: JSON.stringify(await shellTemplates()),
     ...publicEnvDefines(),
   },
