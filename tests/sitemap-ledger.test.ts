@@ -1,7 +1,12 @@
 import SITEMAP_LEDGER from '@/data/sitemap-ledger.json'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { ledgerShards, ledgerSitemapEntries } from '@/lib/sitemap-ledger'
+import {
+  DETAIL_PAGES_CHANGED_AT,
+  ledgerShards,
+  ledgerSitemapEntries,
+} from '@/lib/sitemap-ledger'
 import { LEDGER_SHARDS } from '@/lib/sitemap-sections'
 
 import {
@@ -47,6 +52,21 @@ describe('sitemap ledger', () => {
   it('drops a title taken down since it was listed', () => {
     const urls = ledgerSitemapEntries({ movie: [969681] }, new Set(), BASE)
     expect(urls).toEqual([])
+  })
+
+  // 2026-12-22: ~92,800 title URLs carried no lastmod, so Google kept ranking
+  // copies from before the cast and the other names were added. The date is
+  // typed by hand: a build timestamp here says every page changed every deploy,
+  // and Google stops believing the field.
+  it('dates a title by the last real change, never by the build', () => {
+    const [entry] = ledgerSitemapEntries({ movie: [550] }, new Set(), BASE)
+    expect(entry.lastModified).toBe(DETAIL_PAGES_CHANGED_AT)
+    expect(DETAIL_PAGES_CHANGED_AT).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(Date.parse(DETAIL_PAGES_CHANGED_AT)).toBeLessThanOrEqual(Date.now())
+    const source = readFileSync('lib/sitemap-ledger.ts', 'utf8')
+    expect(source).toContain(
+      `DETAIL_PAGES_CHANGED_AT = '${DETAIL_PAGES_CHANGED_AT}'`
+    )
   })
 
   it('reads ids as numbers', () => {

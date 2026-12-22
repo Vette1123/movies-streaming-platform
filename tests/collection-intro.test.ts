@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { collectionIntro } from '@/lib/collection-intro'
+import { byReleaseDate, collectionIntro } from '@/lib/collection-intro'
+import { scoreText } from '@/lib/media'
 
 /**
  * GSC filed 24 /collection/<id> pages as "Crawled - currently not indexed"
@@ -14,6 +16,41 @@ const part = (
   vote_count = 0
 ) => ({ title, release_date, vote_average, vote_count })
 
+describe('the franchise page', () => {
+  it('lists films in release order, an undated one last', () => {
+    const films = [
+      part('Undated', ''),
+      part('Second', '2003-05-15'),
+      part('First', '1999-03-31'),
+    ]
+    expect(films.sort(byReleaseDate).map((f) => f.title)).toEqual([
+      'First',
+      'Second',
+      'Undated',
+    ])
+  })
+
+  // TMDB sends 0 for "nobody has voted"; the chip printed "0.0".
+  it('never prints a score nobody gave', () => {
+    expect(scoreText(0)).toBeNull()
+    expect(scoreText(null)).toBeNull()
+    expect(scoreText(Number.NaN)).toBeNull()
+    expect(scoreText(8)).toBe('8.0')
+  })
+
+  // GSC, 2026-12-22: 25 of 56 franchise pages crawled and not indexed. A film's
+  // name was only in its poster's alt text, on a page about those films.
+  it('prints each film name as text, and says it is a collection page', () => {
+    const view = readFileSync(
+      'components/collection/collection-view.tsx',
+      'utf8'
+    )
+    expect(view).toMatch(/<h2[^>]*>\s*\{film\.title\}/)
+    expect(view).toContain('<FilmCaption film={movie} />')
+    expect(view).toContain('collectionPageJsonLd({')
+  })
+})
+
 describe('collectionIntro', () => {
   it('names the span, the first and latest film, and the best rated', () => {
     expect(
@@ -24,8 +61,8 @@ describe('collectionIntro', () => {
         part('The Matrix Revolutions', '2003-11-05', 6.7, 9000),
       ])
     ).toBe(
-      'The Matrix Collection spans 4 movies released from 1999 to 2021, ' +
-        'from The Matrix to The Matrix Resurrections. ' +
+      'The Matrix Collection spans 4 movies from 1999 to 2021, ' +
+        'starting with The Matrix and ending with The Matrix Resurrections. ' +
         'The best rated on TMDB is The Matrix at 8.2/10. ' +
         'They are listed below in release order, each with its rating, cast and where to watch it.'
     )
@@ -41,7 +78,17 @@ describe('collectionIntro', () => {
         part('A', '2020-01-01'),
         part('B', '2020-06-01'),
       ])
-    ).toContain('spans 2 movies released in 2020, from A to B.')
+    ).toContain('spans 2 movies from 2020, starting with A and ending with B.')
+  })
+
+  // Air Bud Returns is dated 2027, and the page said it was already released.
+  it('does not call an announced film released', () => {
+    expect(
+      collectionIntro('Air Bud Collection', [
+        part('Air Bud', '1997-08-01'),
+        part('Air Bud Returns', '2027-01-22'),
+      ])
+    ).not.toContain('released')
   })
 
   it('skips a rating nobody voted on, and an undated sequel cannot be the latest', () => {
@@ -51,7 +98,7 @@ describe('collectionIntro', () => {
       part('Three', ''),
     ])
     expect(text).toContain(
-      'spans 3 movies released from 2010 to 2012, from One to Two.'
+      'spans 3 movies from 2010 to 2012, starting with One and ending with Two.'
     )
     expect(text).not.toContain('best rated')
   })

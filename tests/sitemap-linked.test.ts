@@ -43,6 +43,17 @@ describe('sitemap: titles the baked pages link to', () => {
     expect(out.trimEnd().endsWith('</urlset>')).toBe(true)
   })
 
+  it('dates them like the titles already in the file', () => {
+    const dated = urlset(`${BASE}/movies/550`).replace(
+      '</loc>',
+      '</loc><lastmod>2026-12-22</lastmod>'
+    )
+    const { xml: out } = addLinkedTitles(dated, new Set([9]), '/movies', BASE)
+    expect(out).toContain(
+      `<loc>${BASE}/movies/9</loc><lastmod>2026-12-22</lastmod>`
+    )
+  })
+
   it('leaves the file alone when nothing is missing', () => {
     const xml = urlset(`${BASE}/movies/550`)
     expect(addLinkedTitles(xml, new Set([550]), '/movies', BASE)).toEqual({

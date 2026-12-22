@@ -1,3 +1,4 @@
+import { scoreText } from '@/lib/media'
 import { cn } from '@/lib/utils'
 import { Chip } from '@/components/ui/chip'
 import { SpriteIcon } from '@/components/icon-sprite'
@@ -39,10 +40,7 @@ export function ScoreChip({
   showSource = false,
   className,
 }: ScoreChipProps) {
-  const score =
-    typeof voteAverage === 'number' && Number.isFinite(voteAverage)
-      ? voteAverage.toFixed(1)
-      : null
+  const score = scoreText(voteAverage)
 
   if (showSource) {
     return (

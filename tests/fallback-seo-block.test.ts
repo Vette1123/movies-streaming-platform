@@ -33,6 +33,10 @@ describe('the Worker crawler block', () => {
     const body = page.slice(0, page.indexOf('\n}\n'))
     expect(body).toMatch(/links: films\.map\(/)
     expect(body).toContain("'@type': 'ItemList'")
+    // The same intro, order and uncut overview the prerendered page shows.
+    expect(body).toContain('.sort(byReleaseDate)')
+    expect(body).toContain('intro: collectionIntro(collection.name, films)')
+    expect(body).toContain('overview: collection.overview')
     expect(body).toContain('breadcrumbJsonLd([')
   })
 

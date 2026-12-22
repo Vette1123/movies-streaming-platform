@@ -12,6 +12,16 @@ export type IntroPart = {
   vote_count?: number
 }
 
+/**
+ * Release order, earliest first. An undated film sorts last, so a sequel nobody
+ * has dated yet does not open the row. Shared by the page and the Worker's
+ * crawler copy, which both say "listed below in release order".
+ */
+export const byReleaseDate = (
+  a: Pick<IntroPart, 'release_date'>,
+  b: Pick<IntroPart, 'release_date'>
+) => (a.release_date || '9999').localeCompare(b.release_date || '9999')
+
 /** Below this many TMDB votes a rating is a handful of fans, not a verdict. */
 const MIN_VOTES = 50
 
@@ -30,8 +40,9 @@ function spanSentence(name: string, count: number, dated: IntroPart[]): string {
     return `${name} holds ${countPhrase(count)}, starting with ${first.title} (${yearOf(first)}).`
   const from = yearOf(first)
   const to = yearOf(last)
-  const years = from === to ? `in ${from}` : `from ${from} to ${to}`
-  return `${name} spans ${countPhrase(count)} released ${years}, from ${first.title} to ${last.title}.`
+  // Never "released": the last film is often one that is not out yet.
+  const years = from === to ? `from ${from}` : `from ${from} to ${to}`
+  return `${name} spans ${countPhrase(count)} ${years}, starting with ${first.title} and ending with ${last.title}.`
 }
 
 function bestRatedSentence(parts: IntroPart[]): string {

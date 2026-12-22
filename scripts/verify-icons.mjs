@@ -10,6 +10,8 @@
 //      pnpm icons:verify http://localhost:3000
 import sharp from 'sharp'
 
+import { declaredSize } from './lib/splash-size.mjs'
+
 const ORIGIN = process.argv[2] || 'https://reely.space'
 // The WAF challenges empty-UA subrequests and returns HTML instead of the asset.
 const UA =
@@ -239,14 +241,14 @@ let splashOk = splashTags.length > 0
 const splashDetail = []
 for (const [, href] of splashTags) {
   const r = await get(href)
-  const [, ew, eh] = /-(\d+)x(\d+)\.png$/.exec(href) ?? []
+  const [ew, eh] = declaredSize(href)
   if (r.status !== 200 || !(r.cache || '').includes(WEEK)) {
     splashOk = false
     splashDetail.push(`${href} status=${r.status} cache=${r.cache ?? 'none'}`)
     continue
   }
   const meta = await sharp(Buffer.from(await r.res.arrayBuffer())).metadata()
-  if (meta.width !== Number(ew) || meta.height !== Number(eh)) {
+  if (meta.width !== ew || meta.height !== eh) {
     splashOk = false
     splashDetail.push(`${href} is ${meta.width}x${meta.height}`)
   }

@@ -21,7 +21,9 @@ export function linkedTitleIds(html) {
 
 /**
  * `xml` (one <urlset>) with a <url> appended for every id in `ids` it does not
- * already list. Same priority as the ledger's tail ring.
+ * already list. Same priority as the ledger's tail ring, and the same <lastmod>
+ * the file's own titles carry, read from the file so the date has one home
+ * (DETAIL_PAGES_CHANGED_AT in lib/sitemap-ledger.ts).
  */
 export function addLinkedTitles(xml, ids, pathPrefix, baseUrl) {
   const end = xml.lastIndexOf('</urlset>')
@@ -34,9 +36,10 @@ export function addLinkedTitles(xml, ids, pathPrefix, baseUrl) {
     .map((id) => `${baseUrl}${pathPrefix}/${id}`)
     .filter((url) => !listed.has(url))
   if (!urls.length) return { xml, added: 0 }
+  const lastmod = /<lastmod>[^<]+<\/lastmod>/.exec(xml)?.[0] ?? ''
   const entries = urls.map(
     (url) =>
-      `<url><loc>${url}</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>\n`
+      `<url><loc>${url}</loc>${lastmod}<changefreq>monthly</changefreq><priority>0.4</priority></url>\n`
   )
   return {
     xml: `${xml.slice(0, end)}${entries.join('')}${xml.slice(end)}`,

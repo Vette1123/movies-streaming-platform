@@ -157,3 +157,13 @@ export function toListEntries(
     })
     .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
 }
+
+/**
+ * A TMDB average as a chip prints it: one decimal, or null when there is none.
+ * TMDB sends 0 for "nobody has voted" (the lowest real vote is 0.5), and a card
+ * that printed it told people an unreleased film had scored 0.0.
+ */
+export const scoreText = (average?: number | null): string | null =>
+  typeof average === 'number' && Number.isFinite(average) && average > 0
+    ? average.toFixed(1)
+    : null

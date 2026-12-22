@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { APPLE_SPLASH } from '@/app/_icons/apple-splash'
 import { ICON_VERSION, versionedIcon } from '@/app/_icons/version'
 
+import { declaredSize } from '../scripts/lib/splash-size.mjs'
+
 /**
  * The icon cache-busting version has to be identical in four places, and three
  * of them are static files no compiler reads: `public/site.webmanifest`,
@@ -55,6 +57,14 @@ describe('icon versioning', () => {
       const path = `public${src.split('?')[0]}`
       expect(existsSync(path), `${path} is missing`).toBe(true)
     }
+  })
+
+  // 2026-12-22: `pnpm icons:verify` failed on 39 healthy icons, because its size
+  // pattern ended at `.png` and every href had gained a `?v=`.
+  it('the live check reads a size off a versioned launch-screen href', () => {
+    expect(declaredSize('/splash/a-1170x2532.png?v=2')).toEqual([1170, 2532])
+    expect(declaredSize('/splash/a-1170x2532.png')).toEqual([1170, 2532])
+    expect(declaredSize('/splash/a.png')).toEqual([undefined, undefined])
   })
 
   it('renders every launch screen the layout links', () => {

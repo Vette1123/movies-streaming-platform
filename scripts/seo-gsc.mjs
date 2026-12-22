@@ -9,10 +9,18 @@
 //
 // LIMITS. Search Console data lags 2-3 days, and Google hides rare queries for privacy, so the
 // query rows add up to less than the totals. Operator queries (-site:, intitle:) are scrapers
-// and are dropped from the lists; the totals still count them.
+// and are dropped from the lists, and so are rank trackers (rankTrackerQueries: named in the
+// output, never silently); the totals still count both.
 import process from 'node:process'
 
-import { flatten, seenNotClicked, strikingDistance } from './lib/gsc-rank.mjs'
+import {
+  allRows,
+  flatten,
+  PAGE_SIZE,
+  rankTrackerQueries,
+  seenNotClicked,
+  strikingDistance,
+} from './lib/gsc-rank.mjs'
 import { BASE_URL as baseUrl } from './lib/indexnow.mjs'
 import { googleAccessToken } from './lib/search-engines.mjs'
 import { GSC_SITE } from './lib/submit-sitemaps.mjs'
@@ -47,10 +55,10 @@ const day = (offset) =>
   new Date(Date.now() - offset * 864e5).toISOString().slice(0, 10)
 const [startDate, endDate] = [day(days), day(1)]
 
-// Google's per-request maximum. Totals are exact; a list that fills it is the top rows only.
-const ROW_LIMIT = 1000
+const query = (dimensions) =>
+  allRows((startRow) => queryPage(dimensions, startRow))
 
-async function query(dimensions) {
+async function queryPage(dimensions, startRow) {
   const res = await fetch(
     `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(GSC_SITE)}/searchAnalytics/query`,
     {
@@ -63,7 +71,8 @@ async function query(dimensions) {
         startDate,
         endDate,
         dimensions,
-        rowLimit: ROW_LIMIT,
+        rowLimit: PAGE_SIZE,
+        startRow,
       }),
     }
   )
@@ -78,20 +87,22 @@ async function query(dimensions) {
   return (await res.json()).rows ?? []
 }
 
-const [totalsRows, queryRows, pageRows] = await Promise.all([
-  query([]),
+const [totalsRows, queryRows, pageRows, originRows] = await Promise.all([
+  queryPage([], 0),
   query(['query']),
   query(['page']),
+  query(['query', 'country', 'device']),
 ])
+const trackers = rankTrackerQueries(originRows)
 const total = totalsRows[0] ?? { clicks: 0, impressions: 0, position: 0 }
-const queries = flatten(queryRows)
+const queries = flatten(queryRows).filter((r) => !trackers.has(r.key))
 const pages = flatten(pageRows).map((r) => ({
   ...r,
   key: r.key.replace(baseUrl, '') || '/',
 }))
 const report = {
   window: { startDate, endDate },
-  capped: [queryRows.length, pageRows.length].some((n) => n >= ROW_LIMIT),
+  trackers: flatten(queryRows).filter((r) => trackers.has(r.key)),
   total: {
     clicks: total.clicks,
     impressions: total.impressions,
@@ -116,10 +127,12 @@ if (json) {
   console.log(
     `total: ${report.total.clicks} clicks, ${report.total.impressions} impressions, avg position ${report.total.position}`
   )
-  if (report.capped)
+  if (report.trackers.length) {
     console.log(
-      `lists capped at ${ROW_LIMIT} rows (Google's limit): top rows only; totals are exact`
+      `\nrank trackers, left out below (desktop only, many countries, no click): ${report.trackers.length}`
     )
+    report.trackers.slice(0, 10).forEach((r) => console.log(row(r)))
+  }
   console.log(`\ntop queries by impressions: ${queries.length}`)
   report.topQueries.slice(0, 20).forEach((r) => console.log(row(r)))
   console.log(

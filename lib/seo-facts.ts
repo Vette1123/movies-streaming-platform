@@ -267,7 +267,9 @@ export function mediaFacts(
   push(
     facts,
     'Rating',
-    votes > 0 ? `${score.toFixed(1)}/10 from ${votes} TMDB votes` : ''
+    votes > 0
+      ? `${score.toFixed(1)}/10 from ${votes} TMDB ${votes === 1 ? 'vote' : 'votes'}`
+      : ''
   )
   const original = squash(details.original_title || details.original_name)
   push(facts, 'Original title', original && original !== title ? original : '')
