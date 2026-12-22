@@ -8,7 +8,9 @@ import { describe, expect, it } from 'vitest'
 describe('client router cache', () => {
   it('keeps pages 5 h, under the 6 h rebuild cadence', async () => {
     const { default: config } = await import('../next.config.mjs')
-    const stale = config.experimental?.staleTimes
+    // An object here: the PostHog wrapper only applies in CI with its key.
+    const plain = typeof config === 'function' ? undefined : config
+    const stale = plain?.experimental?.staleTimes
     expect(stale?.static).toBe(18000) // 5 h; the deploy cron fires every 6 h
     expect(stale?.dynamic).toBe(18000)
   })

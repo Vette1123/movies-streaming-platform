@@ -63,7 +63,10 @@ export function NewsletterSignup({ className }: NewsletterSignupProps) {
           One email a week: what&apos;s trending, what&apos;s new, and
           what&apos;s worth your time. No spam, unsubscribe anytime.
         </p>
-        <form onSubmit={handleSubmit} className="flex gap-2 sm:flex-row">
+        <form
+          onSubmit={handleSubmit}
+          className="flex gap-2 max-[14rem]:flex-col"
+        >
           <Label htmlFor="newsletter-email" className="sr-only">
             Email address
           </Label>

@@ -5,6 +5,7 @@ import * as SheetPrimitive from '@radix-ui/react-dialog'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { X } from 'lucide-react'
 
+import { focusSheetAfterPaint } from '@/lib/overlay-focus'
 import { cn } from '@/lib/utils'
 import { OVERLAY_CLOSE_BUTTON } from '@/components/ui/dialog'
 
@@ -169,6 +170,7 @@ const SheetContent = React.forwardRef<
         // No transition while the finger is down — the sheet has to track it
         // exactly — and a short one on release so a spring-back is not a jump.
         data-dragging={dragging ? '' : undefined}
+        onOpenAutoFocus={focusSheetAfterPaint}
         {...props}
       >
         {draggable && (

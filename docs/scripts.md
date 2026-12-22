@@ -62,7 +62,7 @@ imports) — `process.env` reads only; nothing was guessed.
 | `share:probe`          | E2E probe of the share cards against a real deployment                        | Cloudflare           |
 | `trial:probe`          | E2E probe of the trial refund against a real deployment                       | Cloudflare           |
 | `search:probe`         | Proves the search palette results scroll on a phone                           | none                 |
-| `tap:probe`            | Main-thread cost of the taps phones report as slow (title pages: localhost)   | none                 |
+| `tap:probe`            | Main-thread cost of the taps phones report as slow, server switcher included  | none                 |
 | `restyle:sweep`        | Presses every control: no tap restyles the page, no page restyles at rest     | none                 |
 | `cls:probe`            | Measures layout shifts on a phone viewport                                    | none                 |
 | `shots`                | Screenshots pages for UI review                                               | none                 |

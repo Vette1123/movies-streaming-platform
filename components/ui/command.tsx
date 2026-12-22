@@ -31,7 +31,9 @@ interface CommandDialogProps
     Omit<
       React.ComponentPropsWithoutRef<typeof CommandPrimitive>,
       keyof DialogProps
-    > {}
+    > {
+  onCloseAutoFocus?: (event: Event) => void
+}
 
 // Matches Tailwind's `sm` breakpoint — below it we treat the dialog as the
 // mobile, keyboard-aware variant.
@@ -60,6 +62,7 @@ const CommandDialog = ({
   onOpenChange,
   defaultOpen,
   modal,
+  onCloseAutoFocus,
   ...commandProps
 }: CommandDialogProps) => {
   const isMobile = useIsMobile()
@@ -88,6 +91,7 @@ const CommandDialog = ({
     >
       <DialogContent
         style={contentStyle}
+        onCloseAutoFocus={onCloseAutoFocus}
         scrollable={false}
         className="top-[7dvh] flex max-h-[calc(93dvh-1rem)] w-[calc(100%-1.5rem)] max-w-xl translate-y-0 flex-col overflow-hidden rounded-xl p-0 shadow-2xl sm:w-full sm:max-w-xl sm:rounded-xl lg:top-[9dvh] lg:max-h-[calc(91dvh-1rem)]"
       >

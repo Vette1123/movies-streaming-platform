@@ -1,5 +1,5 @@
 overrides:
-  "@types/react": 19.3.3
+  "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
   # One sharp for the whole tree. The build scripts use sharp directly to
   # squeeze the pre-rendered PNGs in public/, and adding it as a devDependency
@@ -37,3 +37,7 @@ allowBuilds:
   core-js: false
   esbuild: false
   unrs-resolver: false
+
+permissions:
+  posthog-js:
+    skills: false

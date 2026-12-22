@@ -77,7 +77,9 @@ export function InstallPrompt() {
   if (!canPrompt && !needsIosHint) return null
 
   return (
-    <div className="pwa-install-prompt fixed inset-x-3 bottom-3 z-70 mx-auto flex max-h-[calc(100dvh-1.5rem)] max-w-md flex-wrap items-center gap-3 overflow-y-auto rounded-2xl border border-white/15 bg-[rgba(10,12,20,0.82)] px-4 py-3 shadow-[0_10px_40px_rgba(0,0,0,0.55)] backdrop-blur-md backdrop-saturate-150 duration-500 animate-in fade-in slide-in-from-bottom-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2">
+    <div className="pwa-install-prompt fixed inset-x-3 bottom-3 z-70 mx-auto flex max-h-[calc(100dvh-1.5rem)] max-w-md flex-wrap items-center gap-3 overflow-y-auto rounded-2xl border border-white/15 bg-[rgba(10,12,20,0.82)] px-4 py-3 shadow-[0_10px_40px_rgba(0,0,0,0.55)] backdrop-blur-md backdrop-saturate-150 duration-500 animate-in fade-in slide-in-from-bottom-4 max-[14rem]:gap-2 max-[14rem]:px-3 max-[14rem]:py-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2">
+      {/* Under 14rem (a 320px phone at 200% zoom or double text size) the card
+          drops the tile and the second line, or it fills most of the screen. */}
       {/* The whole card installs, not just the 60px button on the right.
           PostHog logged four dead clicks on this card in a fortnight and not
           one of them was on a control: two on the card itself, one on the cyan
@@ -112,7 +114,7 @@ export function InstallPrompt() {
       {/* On the iOS hint the tile is a picture of Safari's Share button. */}
       <div
         className={cn(
-          'grid size-10 shrink-0 place-items-center rounded-xl',
+          'grid size-10 shrink-0 place-items-center rounded-xl max-[14rem]:hidden',
           needsIosHint
             ? 'border border-white/15 bg-white/5 text-white/80'
             : 'bg-linear-to-br from-cyan-300 to-cyan-500 text-[#04121a]'
@@ -126,7 +128,7 @@ export function InstallPrompt() {
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-white">Install Reely</p>
-        <p className="text-xs text-white/70">
+        <p className="text-xs text-white/70 max-[14rem]:hidden">
           {needsIosHint
             ? 'Add it from your browser in two steps.'
             : 'Full-screen, fast, right on your home screen.'}
@@ -145,7 +147,7 @@ export function InstallPrompt() {
         <button
           type="button"
           onClick={install}
-          className="relative z-10 shrink-0 rounded-lg bg-linear-to-br from-cyan-300 to-cyan-500 px-3 py-1.5 text-sm font-semibold text-[#04121a] transition hover:brightness-105 active:scale-95"
+          className="relative z-10 shrink-0 rounded-lg bg-linear-to-br from-cyan-300 to-cyan-500 px-3 py-1.5 text-sm font-semibold text-[#04121a] transition hover:brightness-105 active:scale-95 max-[14rem]:order-last max-[14rem]:basis-full"
         >
           Install
         </button>
