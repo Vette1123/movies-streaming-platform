@@ -38,18 +38,20 @@ import { useSeriesPlayback } from '@/components/series/playback-context'
 // recently-aired episode lights up automatically.
 const NEW_EPISODE_DAYS = 14
 
-// What each still paints at: a 144px thumb beside the text on a phone, then a
+// What each still paints at: a 9rem thumb beside the text on a phone, then a
 // 2/3/4-column grid inside the container (1536px cap, 2rem gutters).
 const STILL_SIZES =
-  '(min-width: 1280px) 360px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 144px'
+  '(min-width: 1280px) 360px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 9rem'
 
 // Shared by the card and its placeholder, so the list lands exactly where the
-// placeholder stood. The 45% cap keeps a phone's thumb from squeezing out the
-// text at a large font size, and self-start keeps it 16:9 beside a long title; from `sm` up the still is the card's full width.
+// placeholder stood. On a phone the still sits beside the text, 16:9 however
+// long the title is. It moves above the text from `sm` up, and on a phone whose
+// font is so large that the list is under 12rem wide.
 const EPISODE_GRID =
-  'grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4'
+  '@container grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4'
+const EPISODE_CARD = 'flex gap-3 sm:flex-col @max-[12rem]:flex-col'
 const STILL_BOX =
-  'aspect-video w-36 max-w-[45%] shrink-0 self-start rounded-lg sm:w-full sm:max-w-none'
+  'aspect-video w-36 max-w-[45%] shrink-0 self-start rounded-lg sm:w-full sm:max-w-none @max-[12rem]:w-full @max-[12rem]:max-w-none'
 const TEXT_COLUMN = 'flex min-w-0 flex-1 flex-col gap-1 py-0.5 sm:py-0'
 const TITLE_TEXT = 'text-sm leading-snug sm:text-base'
 const OVERVIEW_TEXT = 'text-xs leading-relaxed sm:text-sm'
@@ -510,7 +512,7 @@ const EpisodeCard = React.memo(function EpisodeCard({
   ].filter(Boolean)
 
   return (
-    <div className="group/ep relative flex gap-3 sm:flex-col sm:gap-3">
+    <div className={cn(EPISODE_CARD, 'group/ep relative')}>
       {/* The whole card, as one target, and first in the tab order. The
           artwork and text paint over it but take no pointer events, so a
           click anywhere lands here; only the two controls on the still
@@ -709,7 +711,7 @@ export const EpisodeSkeletons = ({
   <div aria-hidden className="animate-pulse">
     <ol className={EPISODE_GRID}>
       {Array.from({ length: cards }, (_, index) => (
-        <li key={index} className="flex gap-3 sm:flex-col">
+        <li key={index} className={EPISODE_CARD}>
           <span className={cn(STILL_BOX, 'block bg-muted/60')} />
           <span className={TEXT_COLUMN}>
             <span className="flex h-lh items-center text-xs">

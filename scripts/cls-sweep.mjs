@@ -51,6 +51,10 @@ const CASES = [
   { name: 'home, phone', path: '/', w: 390, h: 760, mobile: true },
   { name: 'tv, phone', path: '/tv-shows/1399', w: 390, h: 760, mobile: true },
 ].filter((c) => c.name.includes(only) || c.path === only)
+if (CASES.length === 0) {
+  console.error(`No page matches "${only}", so nothing was measured.`)
+  process.exit(1)
+}
 
 const OBSERVER = `window.__shifts = []
 const label = (n) => {

@@ -16,7 +16,8 @@
   4. The placeholder for a season was always eight cards. A ten-episode season grew by 274px on a phone,
      and the restored scroll position moved with it. It now takes the season's own episode count and
      shares its boxes with the real card (`seasonPlaceholder` in `lib/season-tabs.ts`).
-- From tablet width up, episode pictures had filled only 45% of their card since 2026-10-31. They fill it now.
+- From tablet width up, episode pictures had filled only 45% of their card since 2026-10-31. They fill it now. On a small
+  phone with a very large font the picture sits above the text, so titles no longer break mid-word.
 - `/advertise` and the README say where the sponsor card sits on a long list.
 - `seo:verify` says when the sitemap files come from two different builds, and rereads them past the cache.
 - PostHog now records which element moved in a layout jump.
@@ -33,6 +34,7 @@
 - The 45% cap was a fix for a 320px phone at double font size, with no breakpoint on it. Its own
   placeholder kept the full width, so the two disagreed in plain sight for seven weeks.
 - Two browser probes shared a debugging port and each read the other's page.
+- The sweep took a filter that matched no page, measured nothing and passed ("0 of 0"). It now fails.
 
 ## What worked
 

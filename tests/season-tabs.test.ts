@@ -95,6 +95,7 @@ describe('seasonPlaceholder', () => {
     const source = readFileSync('components/series/episodes.tsx', 'utf8')
     for (const box of [
       'EPISODE_GRID',
+      'EPISODE_CARD',
       'STILL_BOX',
       'TEXT_COLUMN',
       'TITLE_TEXT',
@@ -107,5 +108,12 @@ describe('seasonPlaceholder', () => {
   it('lets the still fill its card once the text sits under it', () => {
     const source = readFileSync('components/series/episodes.tsx', 'utf8')
     expect(source).toMatch(/max-w-\[45%\][^']*sm:w-full sm:max-w-none/)
+  })
+
+  it('puts the still above the text when a large font leaves no room', () => {
+    const source = readFileSync('components/series/episodes.tsx', 'utf8')
+    expect(source).toMatch(/EPISODE_GRID =\s*'@container /)
+    expect(source).toMatch(/EPISODE_CARD = '[^']*@max-\[12rem\]:flex-col/)
+    expect(source).toMatch(/STILL_BOX =\s*'[^']*@max-\[12rem\]:max-w-none/)
   })
 })
