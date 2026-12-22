@@ -34,3 +34,18 @@ describe('nothing looks like a button and ignores the tap', () => {
     )
   })
 })
+
+describe('install card on a very small screen', () => {
+  // A 320px phone at 200% zoom is 160px wide: the full card filled most of it.
+  it('drops the tile and the second line under 14rem', () => {
+    const source = readFileSync('components/pwa/install-prompt.tsx', 'utf8')
+    expect(source.match(/max-\[14rem\]:hidden/g)).toHaveLength(2)
+  })
+
+  // An auto grid column grows to its widest child and widened the whole page,
+  // which pushed the fixed card past the bottom edge.
+  it('the footer column can shrink to the screen', () => {
+    const source = readFileSync('components/layouts/footer.tsx', 'utf8')
+    expect(source).toContain('container grid grid-cols-1 ')
+  })
+})

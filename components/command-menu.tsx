@@ -34,6 +34,7 @@ import { allowCheckAgain } from '@/lib/challenge-hop'
 import { SEARCH_DEBOUNCE } from '@/lib/constants'
 import { mediaDetailHref, resolveMediaType } from '@/lib/media'
 import { tintBackground } from '@/lib/monogram'
+import { returnFocusTo } from '@/lib/overlay-focus'
 import { chipRowState } from '@/lib/search-chip-row'
 import { shortcutsVisible } from '@/lib/search-shortcuts'
 import { handleImageFallbackError } from '@/lib/tmdbConfig'
@@ -256,6 +257,8 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
   // above `resultsShown` for why cmdk cannot be left to pick it.
   const [selected, setSelected] = React.useState('')
   const listRef = React.useRef<HTMLDivElement>(null)
+  const openerRef = React.useRef<HTMLButtonElement>(null)
+  const leavingRef = React.useRef(false)
   const {
     recent,
     add: addRecent,
@@ -378,6 +381,19 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
     }
   }
 
+  const goTo = (href: string) => {
+    leavingRef.current = true
+    runCommand(() => router.push(href))
+  }
+
+  // Dismissed, focus goes back to the button. After picking a page it must not:
+  // the next Space there would open search again instead of scrolling.
+  const handleCloseFocus = (event: Event) => {
+    if (leavingRef.current) event.preventDefault()
+    else returnFocusTo(openerRef.current, event)
+    leavingRef.current = false
+  }
+
   const visibleResults = React.useMemo(
     () =>
       (data ?? [])
@@ -454,6 +470,7 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
   return (
     <>
       <Button
+        ref={openerRef}
         variant="outline"
         className={cn(
           // Widens only where there is room to spare. It used to jump to 16rem
@@ -476,6 +493,7 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
       <CommandDialog
         open={open}
         onOpenChange={handleOpenChange}
+        onCloseAutoFocus={handleCloseFocus}
         shouldFilter={false}
         value={selected}
         onValueChange={setSelected}
@@ -707,7 +725,7 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
                             title: movie.title,
                             position: index,
                           })
-                          runCommand(() => router.push(href))
+                          goTo(href)
                         }}
                         onMouseEnter={() => router.prefetch(href)}
                         onFocus={() => router.prefetch(href)}
@@ -789,7 +807,7 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
                     className="cursor-pointer"
                     onSelect={() => {
                       trackCommandShortcutUsed({ shortcut: 'movies' })
-                      runCommand(() => router.push(`/movies`))
+                      goTo(`/movies`)
                     }}
                   >
                     <Icons.playIcon className="mr-2 size-4" />
@@ -799,7 +817,7 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
                     className="cursor-pointer"
                     onSelect={() => {
                       trackCommandShortcutUsed({ shortcut: 'series' })
-                      runCommand(() => router.push(`/tv-shows`))
+                      goTo(`/tv-shows`)
                     }}
                   >
                     <Tv className="mr-2 size-4" />
@@ -809,7 +827,7 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
                     className="cursor-pointer"
                     onSelect={() => {
                       trackCommandShortcutUsed({ shortcut: 'home' })
-                      runCommand(() => router.push(`/`))
+                      goTo(`/`)
                     }}
                   >
                     <Home className="mr-2 size-4" />
@@ -825,7 +843,7 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
                     onSelect={() => {
                       if (!supporter)
                         trackSupportCtaClicked({ surface: 'command_menu' })
-                      runCommand(() => router.push(`/support`))
+                      goTo(`/support`)
                     }}
                   >
                     <Heart className="mr-2 size-4" />

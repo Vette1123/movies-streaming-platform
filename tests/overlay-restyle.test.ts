@@ -22,7 +22,7 @@ describe('opening an overlay does not restyle the page', () => {
   // the install prompt over the open menu must still reach the menu.
   it('the install prompt does not cover an open panel', () => {
     expect(css).toContain(
-      'body[data-scroll-locked] .pwa-install-prompt { visibility: hidden; }'
+      'body[data-scroll-locked] .pwa-install-prompt { visibility: hidden; transition: none; }'
     )
   })
 

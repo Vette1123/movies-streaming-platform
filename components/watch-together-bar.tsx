@@ -7,6 +7,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { trackFeatureUsed } from '@/lib/analytics'
 import { ApiError, togetherBeatApi, togetherStateApi } from '@/lib/api-client'
 import { parseEmbedProgress } from '@/lib/embed-progress'
+import { returnFocusTo } from '@/lib/overlay-focus'
 import { formatPlaybackTime } from '@/lib/playback-positions'
 import {
   followHost,
@@ -128,6 +129,7 @@ export function WatchTogetherBar({
 
   // Phone-as-remote QR dialog (host only).
   const [remoteOpen, setRemoteOpen] = React.useState(false)
+  const remoteButtonRef = React.useRef<HTMLButtonElement>(null)
   const { share } = useShare()
 
   // The newest remote command the host loop has already drained. Commands are
@@ -288,6 +290,7 @@ export function WatchTogetherBar({
           the key, which the detail hero reads to mount the pad. */}
       {isHost && !ended && remoteHref(location.href) ? (
         <button
+          ref={remoteButtonRef}
           type="button"
           onClick={() => {
             setRemoteOpen(true)
@@ -326,7 +329,12 @@ export function WatchTogetherBar({
         Invite
       </button>
       <Dialog open={remoteOpen} onOpenChange={setRemoteOpen}>
-        <DialogContent className="max-w-sm">
+        <DialogContent
+          className="max-w-sm"
+          onCloseAutoFocus={(event) =>
+            returnFocusTo(remoteButtonRef.current, event)
+          }
+        >
           <DialogHeader>
             <DialogTitle>Use your phone as the remote</DialogTitle>
             <DialogDescription>

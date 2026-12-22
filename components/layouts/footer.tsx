@@ -95,7 +95,7 @@ export function Footer() {
           <AppPromo placement="footer" />
         </div>
       </div>
-      <div className="container grid gap-10 py-12 lg:grid-cols-[1.6fr_1fr_1.1fr] lg:gap-12">
+      <div className="container grid grid-cols-1 gap-10 py-12 lg:grid-cols-[1.6fr_1fr_1.1fr] lg:gap-12">
         {/* The app named and explained on every page, not only the homepage:
             anyone who lands deep in the catalogue should be able to tell what
             this site is without scrolling back to a poster wall. */}
@@ -136,12 +136,15 @@ export function Footer() {
                 {isAppRoute(href) ? (
                   <Link
                     href={href}
-                    className={cn(linkClass, 'inline-block py-1')}
+                    className={cn(linkClass, 'inline-block py-1 wrap-anywhere')}
                   >
                     {label}
                   </Link>
                 ) : (
-                  <a href={href} className={cn(linkClass, 'inline-block py-1')}>
+                  <a
+                    href={href}
+                    className={cn(linkClass, 'inline-block py-1 wrap-anywhere')}
+                  >
                     {label}
                   </a>
                 )}

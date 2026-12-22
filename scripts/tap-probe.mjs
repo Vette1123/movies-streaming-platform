@@ -3,12 +3,15 @@
  * pnpm tap:probe [base] [--runs 3] [--cpu 6] [--only menu,season] [--css "<rules>"] [--trace]
  *
  * What the taps real phones report as slow cost the main thread: search, the
- * menu, Watch Now, a season, a mood and a poster, on a
+ * menu, Watch Now, the server switcher, a season, a mood and a poster, on a
  * phone viewport with the CPU throttled. `--css`
  * injects rules, so a suspected cost can be switched off and compared;
  * `--trace` prints the top self-time functions of the first run of each tap.
  *
- * Limits: the server switcher needs an account, so it is not timed. This machine rasterises without the phone's GPU, so trust `script`,
+ * The server switcher needs an account, so that one tap runs with the sign-in
+ * answered here and the provider frame replaced by an empty page.
+ *
+ * Limits: this machine rasterises without the phone's GPU, so trust `script`,
  * `style` and `layout` (milliseconds of main thread) and read `total` only
  * against another run of this same probe.
  */
@@ -58,6 +61,13 @@ const TAPS = [
     find: `[...document.querySelectorAll('button')].find((b) => /Season 2/.test(b.textContent))`,
   },
   {
+    name: 'server switcher',
+    path: '/movies/27205',
+    signedIn: true,
+    before: `document.querySelector('button:has(> span.tabular-nums)')`,
+    find: `document.querySelector('button[aria-label^="Streaming server"]')`,
+  },
+  {
     name: 'mood',
     path: '/mood',
     find: `[...document.querySelectorAll('main button')].filter((b) => b.offsetWidth)[1]`,
@@ -76,6 +86,20 @@ const TAPS = [
 const RECORDER = `window.__events = []
 new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId) window.__events.push({ d: e.duration, delay: e.processingStart - e.startTime, proc: e.processingEnd - e.processingStart }) }).observe({ type: 'event', durationThreshold: 16, buffered: true })`
 const median = (xs) => [...xs].sort((a, b) => a - b)[xs.length >> 1]
+
+// A free account: the switcher is the same control for a supporter, with one
+// more row.
+const ACCOUNT = {
+  success: true,
+  token: 'probe',
+  expiresAt: Date.now() + 15 * 60_000,
+  userId: 'probe',
+  pro: false,
+  email: 'probe@example.test',
+  name: 'Probe',
+  prefs: '{}',
+}
+let signedIn = false
 
 const chrome = await openHeadlessChrome({ port: 9341, label: 'tap-probe' })
 const { send, evaluate } = chrome
@@ -101,8 +125,52 @@ const locate = (find) =>
     return r.width && r.y > 0 && r.y < innerHeight ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null
   })()`)
 
+async function signIn(on) {
+  signedIn = on
+  const cookie = { name: 'reely_account', url: base }
+  if (!on) {
+    await send('Fetch.disable')
+    return send('Network.deleteCookies', cookie)
+  }
+  await send('Network.setCookie', { ...cookie, value: '1' })
+  await send('Fetch.enable', {
+    patterns: [
+      { urlPattern: `${base}/api/auth/refresh` },
+      { urlPattern: '*', resourceType: 'Document' },
+    ],
+  })
+}
+
+const fulfil = (requestId, type, body) =>
+  send('Fetch.fulfillRequest', {
+    requestId,
+    responseCode: 200,
+    responseHeaders: [{ name: 'content-type', value: type }],
+    body: Buffer.from(body).toString('base64'),
+  })
+
+chrome.onEvent(({ method, params }) => {
+  if (method !== 'Fetch.requestPaused' || !signedIn) return
+  const { requestId, request } = params
+  if (request.url === `${base}/api/auth/refresh`)
+    return fulfil(requestId, 'application/json', JSON.stringify(ACCOUNT))
+  if (!request.url.startsWith(base)) return fulfil(requestId, 'text/html', '')
+  return send('Fetch.continueRequest', { requestId })
+})
+
+/** The tap that has to happen first, untimed (Watch Now, for the switcher). */
+async function clickWhenReady({ name, before }) {
+  for (let i = 0; i < 80; i++) {
+    await sleep(250)
+    if (await locate(before)) return evaluate(`${before}.click()`)
+  }
+  throw new Error(`${name}: the button before it never hydrated`)
+}
+
 async function tapOnce(tap, traced) {
+  await signIn(tap.signedIn === true)
   await send('Page.navigate', { url: base + tap.path })
+  if (tap.before) await clickWhenReady(tap)
   let at
   for (let i = 0; i < 80 && !at; i++) {
     await sleep(250)
@@ -180,6 +248,7 @@ try {
       'Mozilla/5.0 (Linux; Android 14; SM-A736B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',
   })
   await send('Page.enable')
+  await send('Network.enable')
   await send('Performance.enable')
   await send('Profiler.enable')
   await send('Page.addScriptToEvaluateOnNewDocument', { source: RECORDER })
