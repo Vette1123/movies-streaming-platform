@@ -66,10 +66,12 @@ export function silentIsFailure({
  * frame DID paint, it just plays nothing — which is what a gated or dead
  * provider looks like from outside its iframe. No hop is attempted on this
  * signal (an embed waiting for its own play button looks identical), so the
- * copy must not promise one.
+ * copy must not promise one. Nor may it blame the server: with autoplay blocked
+ * the usual cause is the embed's own play button, sitting right under the
+ * notice (seen on a working server, 2026-12-22), so it names that first.
  */
 export function silentNoticeText(): string {
-  return 'This server is not playing'
+  return 'Not playing? Tap play in the video'
 }
 
 /**
