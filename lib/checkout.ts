@@ -2,8 +2,8 @@ import { trackSignedIn, trackSupporterActivated } from '@/lib/analytics'
 
 // The half of a purchase the site can see.
 //
-// Pro is switched on by hand after an email (config/support.ts), so the site
-// never sees the payment itself. What it can see is the last account state this
+// Payment happens on GitHub Sponsors (config/support.ts), so the site never
+// sees the payment itself. What it can see is the last account state this
 // browser saw, which makes the moment somebody becomes signed in or a supporter
 // countable at all.
 

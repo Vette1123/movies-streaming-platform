@@ -95,15 +95,21 @@ function Bar({
   )
 }
 
-/** The one thing this component can actually detect, said plainly. */
+/**
+ * The one thing this component can actually detect, said plainly.
+ *
+ * A caption, not a pill. It wore the same rounded shape as the two buttons
+ * under it, so viewers tapped the sentence and nothing happened (PostHog, Dec
+ * 2026). Only what can be pressed is shaped like a button here.
+ */
 function StallNotice({ children }: { children: React.ReactNode }) {
   return (
     <span
       role="status"
-      className="pointer-events-auto inline-flex max-w-full items-center gap-1.5 rounded-full bg-amber-950/90 px-3 py-1 text-[11px] font-medium text-amber-200 ring-1 ring-amber-400/30 backdrop-blur-md"
+      className="inline-flex max-w-full items-center gap-1.5 rounded-sm bg-black/70 px-2 py-0.5 text-xs font-medium text-amber-200"
     >
       <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
-      <span className="truncate">{children}</span>
+      <span>{children}</span>
     </span>
   )
 }
