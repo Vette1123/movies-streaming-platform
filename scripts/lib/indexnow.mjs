@@ -153,7 +153,10 @@ async function diffAgainstLive(urls, liveSitemap, outDir) {
         .readFile(path.join(outDir, route), 'utf8')
         .catch(() => null)
     }
-    const live = built !== null ? await fetchText(url) : null
+    // A page this build adds has no live copy: asking filed 787 404s against our
+    // own site in one deploy (2026-12-21), and changeReason needs no answer.
+    const live =
+      built !== null && liveSitemap.has(url) ? await fetchText(url) : null
     const reason = changeReason({ url, liveSitemap, built, live })
     if (reason) changed.set(url, reason)
   })

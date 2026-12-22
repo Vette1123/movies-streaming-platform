@@ -1,21 +1,7 @@
 // Eyeball 4xx classification for cf-health.mjs, kept apart so a test can
 // import it (cf-health.mjs runs its checks at import time).
 
-import people from '../../data/people.json' with { type: 'json' }
 import { relayHostBucket } from './relay-4xx.mjs'
-
-const PEOPLE = new Set(people.map((person) => String(person.id)))
-
-/**
- * Only the people in data/people.json have a page and nothing links to the
- * rest, so a 404 outside the set is a crawler counting through ids (787 in one
- * hour on 2026-12-21). An id INSIDE the set stays unclassified: that is a page
- * that should exist.
- */
-const isUnlistedPerson = (path, status) => {
-  const id = /^\/person\/(\d+)$/.exec(path)?.[1]
-  return status === 404 && id !== undefined && !PEOPLE.has(id)
-}
 
 /**
  * Eyeball 4xx, bucketed. Every bucket here has been traced to a benign cause;
@@ -235,8 +221,6 @@ export const bucketFor = ({
   )
   if (exact) return exact[0]
   const path = decodePath(clientRequestPath)
-  if (isUnlistedPerson(path, edgeResponseStatus))
-    return 'bot: person id we do not publish (404, nothing links to it)'
   return (
     BUCKETS.find(
       ([, re]) => re.test(path) || re.test(clientRequestPath)
