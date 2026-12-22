@@ -91,6 +91,27 @@ export const RETRY_PASS_TIMEOUT_MS = 1500
  */
 export const SHOWN_CHECK_TIMEOUT_MS = 60_000
 
+/**
+ * The check computes on this page's own main thread (a same-origin frame), for
+ * up to six seconds, and a search asks for it 400ms after a keystroke: people
+ * still typing saw the field freeze (PostHog slow_interaction, 2026-12-12 to
+ * 12-22). It now waits for this much quiet first, but never longer than the cap.
+ */
+export const TYPING_QUIET_MS = 700
+export const TYPING_WAIT_CAP_MS = 3000
+
+let lastInputAt = Number.NEGATIVE_INFINITY
+
+async function typingPaused(stillWanted: () => boolean) {
+  const giveUpAt = Date.now() + TYPING_WAIT_CAP_MS
+  while (stillWanted()) {
+    const now = Date.now()
+    const wait = Math.min(lastInputAt + TYPING_QUIET_MS, giveUpAt) - now
+    if (wait <= 0) return
+    await new Promise((resolve) => setTimeout(resolve, wait))
+  }
+}
+
 /** How the pass ended, for the caller's analytics. Counts only. */
 export interface PassOutcome {
   how: 'hidden' | 'shown' | 'hop' | 'dismissed' | 'abandoned' | 'unasked'
@@ -311,6 +332,10 @@ export function installChallengeHop(
   if (w.__reelyChallengeHop) return
   w.__reelyChallengeHop = true
   const original = window.fetch.bind(window)
+  window.addEventListener('input', () => (lastInputAt = Date.now()), {
+    capture: true,
+    passive: true,
+  })
   const challenged = (res: Response, input: RequestInfo | URL) =>
     isChallengedApi(
       res.status,
@@ -330,6 +355,10 @@ export function installChallengeHop(
       const page = window.location.pathname
       const stillWanted = () =>
         window.location.pathname === page && !init?.signal?.aborted
+      // A check already running costs the same either way, and needs a waiter.
+      if (!pending) await typingPaused(stillWanted)
+      // Typed on: the search that replaced this one asks for the check itself.
+      if (init?.signal?.aborted || dismissed) return res
       waiters.push({ stillWanted, asked })
       const passed = await solveInPlace((o) => {
         if (o.how === 'dismissed') dismissed = true
