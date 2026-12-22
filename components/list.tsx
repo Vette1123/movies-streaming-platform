@@ -199,7 +199,7 @@ export const List = ({
               aria-hidden
               className="h-5 w-[3px] shrink-0 origin-center rounded-full bg-linear-to-b from-cyan-300 to-cyan-500 opacity-85 shadow-[0_0_8px_rgba(103,232,249,0.5)] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/heading:scale-y-[1.35] group-hover/heading:opacity-100 motion-reduce:transition-none"
             />
-            <span className="truncate bg-linear-to-r from-white via-cyan-200 to-white bg-clip-text text-transparent transition-all duration-300 group-hover/heading:from-cyan-300 group-hover/heading:via-cyan-100 group-hover/heading:to-cyan-300">
+            <span className="truncate bg-linear-to-r from-white via-cyan-200 to-white bg-clip-text text-transparent group-hover/heading:from-cyan-300 group-hover/heading:via-cyan-100 group-hover/heading:to-cyan-300">
               {title}
             </span>
           </h2>

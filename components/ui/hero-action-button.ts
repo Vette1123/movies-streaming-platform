@@ -43,7 +43,12 @@ export const heroActionIconOnly = 'sm:w-11 sm:gap-0 sm:px-0 sm:[&>span]:hidden'
 // replaces it. Tighter pill below sm: at 367px wide the full-size pill made the
 // homepage row 345px against a 327px container, so Save wrapped to a second
 // row and ate ~54px of vertical space the copy needed.
+//
+// The halo is painted once. It used to breathe three times on arrival and kept
+// the main thread a quarter busy for the nine seconds people press it in. A
+// shadow utility, not a CSS class: a class outside the layers also overrode the
+// focus ring, which is a box-shadow too.
 export const heroWatchButton = cn(
   buttonVariants({ variant: 'watchNow', size: '2xl' }),
-  'hero-pulse rounded-full px-5 text-lg sm:px-12 sm:text-xl'
+  'rounded-full px-5 text-lg shadow-[0_0_28px_-4px_rgb(99_102_241/0.55)] sm:px-12 sm:text-xl'
 )

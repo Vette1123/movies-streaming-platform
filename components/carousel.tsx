@@ -385,6 +385,9 @@ export function Carousel({
         step <= 0 || !Number.isFinite(offset)
           ? true
           : Math.abs(offset * step + tx) < step
+      // This runs on every frame of the spring and the answer changes about
+      // twice a swipe, so say nothing when nothing changed.
+      if (el.inert === !reachable && el.style.pointerEvents) continue
       el.style.pointerEvents = reachable ? 'auto' : 'none'
       el.toggleAttribute('inert', !reachable)
       if (reachable) el.removeAttribute('aria-hidden')
@@ -558,7 +561,7 @@ export function Carousel({
             )}
           </span>
         ) : (
-          <span className="size-2.5 rounded-full bg-white/40 transition-all duration-300 group-hover/dot:scale-110 group-hover/dot:bg-white/70 sm:size-3" />
+          <span className="size-2.5 rounded-full bg-white/40 transition-[scale,background-color] duration-300 group-hover/dot:scale-110 group-hover/dot:bg-white/70 sm:size-3" />
         )}
       </button>
     )

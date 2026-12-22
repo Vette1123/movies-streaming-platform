@@ -91,9 +91,11 @@
       background-position: 100% 50%;
     }
   }
+  /* 200%: the sheen starts a full width to the left (`translate: -100%`), and
+     at 100% it stopped dead over the middle of the block. */
   @keyframes shimmer {
     100% {
-      transform: translateX(100%);
+      transform: translateX(200%);
       opacity: 0.5;
     }
   }
@@ -139,22 +141,6 @@
       transform: scaleX(1);
     }
   }
-  /* A soft, slow outer-glow pulse on the primary Watch button so it breathes
-     and draws the eye without demanding a click. Reduced motion freezes it. */
-  @keyframes hero-pulse {
-    0%,
-    100% {
-      opacity: 0;
-      transform: scale(1);
-    }
-    15% {
-      opacity: 0.4;
-    }
-    50% {
-      opacity: 0;
-      transform: scale(1.12, 1.35);
-    }
-  }
   @keyframes nav-pending {
     from {
       opacity: 1;
@@ -198,29 +184,6 @@
   -webkit-text-fill-color: transparent;
 }
 
-/* A soft outer-glow pulse on the primary Watch button that draws the eye on
-   arrival, then STOPS; three breaths is the whole point. A ring on a layer of
-   its own, scaled and faded: animating the button's box-shadow repainted it on
-   the main thread every frame, while the page was still hydrating. */
-.hero-pulse {
-  position: relative;
-}
-.hero-pulse::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: rgb(99, 102, 241);
-  opacity: 0;
-  pointer-events: none;
-  z-index: -1;
-  animation: hero-pulse 3s cubic-bezier(0.4, 0, 0.2, 1) 3;
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-pulse::after {
-    animation: none;
-  }
-}
 .animate-float {
   animation: float 6s ease-in-out infinite;
 }
@@ -234,6 +197,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
   .animate-float {
     animation: none;
   }
@@ -890,6 +854,11 @@ html[data-pro] .sponsor-slot {
   /* These float above the overlays and used to inherit the body's none. */
   body[data-scroll-locked] :is(.pwa-install-prompt, [data-sonner-toaster]) {
     pointer-events: none;
+  }
+  /* A card nobody can press must not cover the panel under it: on a phone it
+     hid the last filters. Visibility, so it returns without sliding in again. */
+  body[data-scroll-locked] .pwa-install-prompt {
+    visibility: hidden;
   }
   body {
     @apply bg-background text-foreground;

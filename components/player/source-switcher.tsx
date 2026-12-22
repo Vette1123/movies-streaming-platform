@@ -495,7 +495,7 @@ export function SourceSwitcher({
               // the whole accessible name of the only way off a dead stream.
               aria-label={`Streaming server: ${source.label}`}
               className={cn(
-                'tap-target inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full px-3 whitespace-nowrap transition-all focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/60 focus-visible:outline-hidden',
+                'tap-target inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full px-3 whitespace-nowrap transition-[color,background-color,border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/60 focus-visible:outline-hidden',
                 triggerClass(onHouse, open)
               )}
             >

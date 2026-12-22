@@ -679,19 +679,20 @@ const EpisodeCard = React.memo(function EpisodeCard({
   )
 })
 
-// The loading state, in the shape of what it stands in for.
+// The loading state, in the shape of what it stands in for. The list pulses as
+// ONE element: a pulse per bar was 32 animations restyled every frame.
 export const EpisodeSkeletons = () => (
   <ol
     aria-hidden
-    className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4"
+    className="grid animate-pulse grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4"
   >
     {Array.from({ length: 8 }, (_, index) => (
       <li key={index} className="flex gap-3 sm:flex-col">
-        <span className="block aspect-video w-36 shrink-0 animate-pulse rounded-lg bg-muted/60 sm:w-full" />
+        <span className="block aspect-video w-36 shrink-0 rounded-lg bg-muted/60 sm:w-full" />
         <span className="flex flex-1 flex-col gap-2 py-1">
-          <span className="block h-3 w-24 animate-pulse rounded bg-muted/50" />
-          <span className="block h-4 w-3/4 animate-pulse rounded bg-muted/60" />
-          <span className="block h-3 w-full animate-pulse rounded bg-muted/40" />
+          <span className="block h-3 w-24 rounded bg-muted/50" />
+          <span className="block h-4 w-3/4 rounded bg-muted/60" />
+          <span className="block h-3 w-full rounded bg-muted/40" />
         </span>
       </li>
     ))}

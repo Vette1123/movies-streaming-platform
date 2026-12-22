@@ -139,7 +139,7 @@ export function SponsorCard({
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <p className="min-w-0 wrap-anywhere">{label}</p>
         {preview ? null : (
-          <p className="flex shrink-0 flex-wrap gap-x-3">
+          <p className="flex flex-wrap gap-x-3">
             <Link
               href="/support"
               onClick={() =>

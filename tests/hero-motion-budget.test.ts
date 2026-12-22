@@ -53,8 +53,12 @@ describe('nothing animates forever that nobody is looking at', () => {
     expect(ruleBody('.card-gradient-border::before')).not.toMatch(/animation/)
   })
 
-  it('the Watch pulse stops after a few breaths', () => {
-    expect(ruleBody('.hero-pulse')).not.toMatch(/infinite/)
+  it('the Watch button halo is painted once, not animated', () => {
+    // A class in globals.css sits outside the layers and hides the focus ring.
+    expect(css).not.toMatch(/hero-pulse|hero-watch/)
+    expect(source('components/ui/hero-action-button.ts')).toMatch(
+      /'rounded-full [^']*shadow-\[0_0_28px/
+    )
   })
 
   it('there is no roaming full-screen hero glow', () => {

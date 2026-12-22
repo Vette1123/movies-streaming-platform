@@ -20,6 +20,12 @@ describe('opening an overlay does not restyle the page', () => {
 
   // They sit above every overlay and used to inherit the body's none: a tap on
   // the install prompt over the open menu must still reach the menu.
+  it('the install prompt does not cover an open panel', () => {
+    expect(css).toContain(
+      'body[data-scroll-locked] .pwa-install-prompt { visibility: hidden; }'
+    )
+  })
+
   it('the install prompt and toasts stay untappable over an overlay', () => {
     expect(css).toContain(
       'body[data-scroll-locked] :is(.pwa-install-prompt, [data-sonner-toaster]) { pointer-events: none; }'

@@ -61,6 +61,7 @@
     "trial:probe": "node scripts/trial-probe.mjs",
     "search:probe": "node scripts/search-scroll-probe.mjs",
     "tap:probe": "node scripts/tap-probe.mjs",
+    "restyle:sweep": "node scripts/restyle-sweep.mjs",
     "cls:probe": "node scripts/cls-probe.mjs",
     "shots": "node scripts/ui-shots.mjs",
     "vt:probe": "node scripts/view-transition-probe.mjs",

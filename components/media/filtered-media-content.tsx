@@ -1,10 +1,11 @@
 'use client'
 
-import React, { useCallback, useState } from 'react'
+import React from 'react'
 import { FilterX, SearchX } from 'lucide-react'
 import { useInView } from 'react-intersection-observer'
 
 import { MediaResponse, MediaType } from '@/types/media'
+import { FIRST_SCREEN_POSTERS } from '@/lib/image-sizes'
 import { useHiddenMedia } from '@/hooks/use-hidden-media'
 import { useMediaFilter } from '@/hooks/use-media-filter'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -33,8 +34,6 @@ export const FilteredMediaContent = ({
   mediaType,
   layout = 'dialog',
 }: FilteredMediaContentProps) => {
-  // Local state for filter open/close to prevent URL pollution and mobile refresh issues
-  const [isFilterOpen, setIsFilterOpen] = useState(false)
   // Titles marked "not interested". Empty on the server and until localStorage
   // has been read, which is correct: the grid renders the same markup a crawler
   // sees, then drops the hidden rows once the browser knows about them.
@@ -106,11 +105,6 @@ export const FilteredMediaContent = ({
     }
   }, [hasNextPage])
 
-  // Handle filter close on mobile to prevent issues
-  const handleFilterOpenChange = useCallback((open: boolean) => {
-    setIsFilterOpen(open)
-  }, [])
-
   const pages = data?.pages || []
   const hasItems = pages.some((page) => (page?.results?.length ?? 0) > 0)
   // A settled query with zero pages can only mean the first fetch failed — a
@@ -139,8 +133,6 @@ export const FilteredMediaContent = ({
         return (
           <FilterSheet
             mediaType={mediaType}
-            isOpen={isFilterOpen}
-            onOpenChange={handleFilterOpenChange}
             filter={filter}
             updateFilter={updateFilter}
             cycleGenre={cycleGenre}
@@ -153,8 +145,6 @@ export const FilteredMediaContent = ({
         return (
           <FilterDialog
             mediaType={mediaType}
-            isOpen={isFilterOpen}
-            onOpenChange={handleFilterOpenChange}
             filter={filter}
             updateFilter={updateFilter}
             cycleGenre={cycleGenre}
@@ -200,8 +190,6 @@ export const FilteredMediaContent = ({
             <div className="mb-6 lg:hidden">
               <FilterSheet
                 mediaType={mediaType}
-                isOpen={isFilterOpen}
-                onOpenChange={handleFilterOpenChange}
                 filter={filter}
                 updateFilter={updateFilter}
                 cycleGenre={cycleGenre}
@@ -250,11 +238,14 @@ export const FilteredMediaContent = ({
                       <React.Fragment key={index}>
                         {page?.results
                           ?.filter((item) => !hiddenIds.has(item.id))
-                          .map((item) => (
+                          .map((item, position) => (
                             <Card
                               key={item.id}
                               item={item as MediaType}
                               isTruncateOverview={false}
+                              posterPriority={
+                                index === 0 && position < FIRST_SCREEN_POSTERS
+                              }
                               itemType={mediaType}
                             />
                           ))}

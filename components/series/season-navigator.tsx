@@ -20,11 +20,11 @@ import {
 // a different layout that then swaps out.
 export const SeasonNavigatorFallback = () => (
   <div aria-hidden>
-    <div className="flex gap-2 overflow-hidden">
+    <div className="flex animate-pulse gap-2 overflow-hidden">
       {[0, 1, 2, 3].map((index) => (
         <span
           key={index}
-          className="h-11 w-28 shrink-0 animate-pulse rounded-full bg-muted/50"
+          className="h-11 w-28 shrink-0 rounded-full bg-muted/50"
         />
       ))}
     </div>

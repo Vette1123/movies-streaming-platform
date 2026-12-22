@@ -32,6 +32,8 @@ interface CardProps {
   posterSizes?: string
   /** First cards of a rail: prefetch in view, not only on intent. */
   eager?: boolean
+  /** The poster is on the first screen: fetch it now, ahead of the rest. */
+  posterPriority?: boolean
 }
 
 // The card's visual frame, shared by both branches below so the touch card and
@@ -46,6 +48,7 @@ const CardComponent = ({
   isTruncateOverview = true,
   posterSizes,
   eager,
+  posterPriority = false,
 }: CardProps) => {
   const title = getMediaTitle(item)
   const releaseDate = getMediaReleaseDate(item)
@@ -101,6 +104,8 @@ const CardComponent = ({
           width={250}
           height={375}
           sizes={posterSizes}
+          loading={posterPriority ? 'eager' : 'lazy'}
+          fetchPriority={posterPriority ? 'high' : 'auto'}
           className="rounded-lg object-cover transition-transform duration-500 ease-out group-hover/card:scale-105"
         />
       ) : (

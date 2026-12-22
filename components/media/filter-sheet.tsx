@@ -2,6 +2,7 @@
 
 import React from 'react'
 
+import { usePaintedOpen } from '@/hooks/use-painted-open'
 import {
   Sheet,
   SheetContent,
@@ -21,8 +22,6 @@ import { FilterSidebar } from './filter-sidebar'
 
 export const FilterSheet = ({
   mediaType,
-  isOpen,
-  onOpenChange,
   filter,
   updateFilter,
   cycleGenre,
@@ -30,11 +29,13 @@ export const FilterSheet = ({
   hasActiveFilters,
   activeFilterCount,
 }: FilterOverlayProps) => {
-  const { handleOpenChange, handleTriggerClick } =
-    useFilterOverlay(onOpenChange)
+  const { isOpen, setIsOpen, handleTriggerClick } = useFilterOverlay()
+  // Every section, chip and slider mounts one frame after the tap: building
+  // them inside it held a phone for 640ms before the panel moved.
+  const bodyReady = usePaintedOpen(isOpen)
 
   return (
-    <Sheet open={isOpen} onOpenChange={handleOpenChange}>
+    <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger asChild>
         <FilterTriggerButton
           activeFilterCount={activeFilterCount}
@@ -52,15 +53,17 @@ export const FilterSheet = ({
           </SheetTitle>
         </SheetHeader>
         <div className="mt-6 min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <FilterSidebar
-            mediaType={mediaType}
-            className="max-w-none"
-            filter={filter}
-            updateFilter={updateFilter}
-            cycleGenre={cycleGenre}
-            clearFilters={clearFilters}
-            hasActiveFilters={hasActiveFilters}
-          />
+          {bodyReady && (
+            <FilterSidebar
+              mediaType={mediaType}
+              className="max-w-none"
+              filter={filter}
+              updateFilter={updateFilter}
+              cycleGenre={cycleGenre}
+              clearFilters={clearFilters}
+              hasActiveFilters={hasActiveFilters}
+            />
+          )}
         </div>
       </SheetContent>
     </Sheet>

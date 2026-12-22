@@ -1,6 +1,7 @@
 import React from 'react'
 
 import { MediaResponse, MediaType } from '@/types/media'
+import { FIRST_SCREEN_POSTERS } from '@/lib/image-sizes'
 import { Card } from '@/components/card'
 
 interface MediaListFallbackProps {
@@ -33,12 +34,13 @@ export const MediaListFallback = ({
         className="mb-6 h-10 w-32 rounded-md bg-muted/50 lg:hidden"
       />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-        {media?.results?.map((item) => (
+        {media?.results?.map((item, index) => (
           <Card
             key={item.id}
             item={item as MediaType}
             itemType={mediaType}
             isTruncateOverview={false}
+            posterPriority={index < FIRST_SCREEN_POSTERS}
           />
         ))}
       </div>
