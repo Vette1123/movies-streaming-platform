@@ -14,20 +14,24 @@ import { DiscoverGrid } from '@/components/media/discover-grid'
 
 type MoodMedia = 'movie' | 'tv'
 
-const MoodResults = ({
+// Memoised: the pick below re-renders the page once for the card and once for the
+// results, and the first pass must not touch the grid.
+const MoodResults = React.memo(function MoodResults({
   mood,
   mediaType,
 }: {
   mood: Mood
   mediaType: MoodMedia
-}) => (
-  <DiscoverGrid
-    mediaType={mediaType}
-    filters={moodToFilters(mood, mediaType)}
-    cacheKey={['mood', mood.id, mediaType]}
-    emptyMessage="Nothing matched this mood — try another."
-  />
-)
+}) {
+  return (
+    <DiscoverGrid
+      mediaType={mediaType}
+      filters={moodToFilters(mood, mediaType)}
+      cacheKey={['mood', mood.id, mediaType]}
+      emptyMessage="Nothing matched this mood — try another."
+    />
+  )
+})
 
 const MEDIA_TABS: { id: MoodMedia; label: string }[] = [
   { id: 'movie', label: 'Films' },
@@ -37,7 +41,9 @@ const MEDIA_TABS: { id: MoodMedia; label: string }[] = [
 export default function MoodPage() {
   const [activeId, setActiveId] = React.useState<string | null>(null)
   const [mediaType, setMediaType] = React.useState<MoodMedia>('movie')
-  const mood = moodById(activeId)
+  // The card and the tab light up in the tap; the grid follows after that paint.
+  const mood = moodById(React.useDeferredValue(activeId))
+  const resultsType = React.useDeferredValue(mediaType)
   const resultsRef = React.useRef<HTMLDivElement>(null)
 
   // The pick lives in the URL, so "scare me, series" is a link you can send and
@@ -169,7 +175,7 @@ export default function MoodPage() {
                 ))}
               </div>
             </div>
-            <MoodResults mood={mood} mediaType={mediaType} />
+            <MoodResults mood={mood} mediaType={resultsType} />
           </>
         ) : (
           <div className="rounded-xl border border-dashed border-border/60 p-10 text-center text-sm text-muted-foreground">

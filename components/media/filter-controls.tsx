@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback } from 'react'
+import React, { useCallback, useState } from 'react'
 
 import { MediaFilter } from '@/types/filter'
 import { cn } from '@/lib/utils'
@@ -13,8 +13,6 @@ import { Icons } from '@/components/icons'
 // its sizing differ.
 export interface FilterOverlayProps {
   mediaType: 'movie' | 'tv'
-  isOpen: boolean
-  onOpenChange: (open: boolean) => void
   filter: MediaFilter
   updateFilter: (updates: Partial<MediaFilter>) => void
   cycleGenre: (genreId: number) => void
@@ -43,21 +41,17 @@ export interface FilterOverlayProps {
  * Nothing is lost by closing either way: every filter applies live and is
  * stored in the URL by nuqs, so there is no unsaved work to protect.
  */
-export function useFilterOverlay(onOpenChange: (open: boolean) => void) {
+export function useFilterOverlay() {
+  // Held by the overlay, not by the page: on the page, opening the filters
+  // re-rendered every poster in the grid behind them, inside the tap.
+  const [isOpen, setIsOpen] = useState(false)
   // Prevent event bubbling that can cause mobile refresh issues.
-  const handleOpenChange = useCallback(
-    (open: boolean) => onOpenChange(open),
-    [onOpenChange]
-  )
-  const handleTriggerClick = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault()
-      e.stopPropagation()
-      onOpenChange(true)
-    },
-    [onOpenChange]
-  )
-  return { handleOpenChange, handleTriggerClick }
+  const handleTriggerClick = useCallback((e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsOpen(true)
+  }, [])
+  return { isOpen, setIsOpen, handleTriggerClick }
 }
 
 export function filterOverlayTitle(mediaType: 'movie' | 'tv') {

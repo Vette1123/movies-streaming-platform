@@ -118,7 +118,7 @@ export function TastePicker({ candidates }: { candidates: TastePick[] }) {
                 // image has loaded, and the fallback tile carries no alt at all.
                 aria-label={candidate.title}
                 onClick={() => toggle(candidate)}
-                className={`group relative block w-full overflow-hidden rounded-lg border-2 transition-all ${
+                className={`group relative block w-full overflow-hidden rounded-lg border-2 transition-[scale,translate,border-color] ${
                   on
                     ? 'scale-[0.97] border-primary'
                     : 'border-transparent hover:-translate-y-1'

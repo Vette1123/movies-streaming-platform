@@ -21,8 +21,6 @@ import { FilterSidebar } from './filter-sidebar'
 
 export const FilterDialog = ({
   mediaType,
-  isOpen,
-  onOpenChange,
   filter,
   updateFilter,
   cycleGenre,
@@ -30,11 +28,10 @@ export const FilterDialog = ({
   hasActiveFilters,
   activeFilterCount,
 }: FilterOverlayProps) => {
-  const { handleOpenChange, handleTriggerClick } =
-    useFilterOverlay(onOpenChange)
+  const { isOpen, setIsOpen, handleTriggerClick } = useFilterOverlay()
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <FilterTriggerButton
           activeFilterCount={activeFilterCount}

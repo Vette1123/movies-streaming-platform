@@ -61,3 +61,8 @@ export const COVER_POSTER_SIZES = '(max-aspect-ratio: 2/3) 67vh, 100vw'
 // them refetches every poster at another width.
 export const RAIL_POSTER_SIZES =
   '(max-width: 639px) 160px, (max-width: 1023px) 190px, (max-width: 1535px) 230px, 250px'
+
+// The browse grids' first row on a phone, where the first poster is the largest
+// thing painted. Lazy, it only started once layout had run: about 1s after the
+// text on a cold, slow connection (/movies, 22 Dec 2026).
+export const FIRST_SCREEN_POSTERS = 2

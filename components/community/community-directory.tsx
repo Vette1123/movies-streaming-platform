@@ -262,19 +262,22 @@ function NothingYet() {
 
 function DirectorySkeleton() {
   return (
-    <div aria-hidden className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div
+      aria-hidden
+      className="grid animate-pulse gap-4 sm:grid-cols-2 lg:grid-cols-3"
+    >
       {Array.from({ length: 6 }).map((_, index) => (
         <div key={index} className="space-y-3 rounded-lg border p-4">
           <div className="flex h-28 gap-1.5">
             {Array.from({ length: 5 }).map((_, poster) => (
               <div
                 key={poster}
-                className="h-full w-[4.7rem] animate-pulse rounded bg-muted/40"
+                className="h-full w-[4.7rem] rounded bg-muted/40"
               />
             ))}
           </div>
-          <div className="h-4 w-2/3 animate-pulse rounded bg-muted/40" />
-          <div className="h-3 w-1/3 animate-pulse rounded bg-muted/40" />
+          <div className="h-4 w-2/3 rounded bg-muted/40" />
+          <div className="h-3 w-1/3 rounded bg-muted/40" />
         </div>
       ))}
     </div>

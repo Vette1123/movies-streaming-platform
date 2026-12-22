@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * pnpm tap:probe [base] [--runs 3] [--cpu 6] [--css "<rules>"] [--trace]
+ * pnpm tap:probe [base] [--runs 3] [--cpu 6] [--only menu,season] [--css "<rules>"] [--trace]
  *
  * What the taps real phones report as slow cost the main thread: search, the
- * menu, and Watch Now, on a phone viewport with the CPU throttled. `--css`
+ * menu, Watch Now, a season, a mood and a poster, on a
+ * phone viewport with the CPU throttled. `--css`
  * injects rules, so a suspected cost can be switched off and compared;
  * `--trace` prints the top self-time functions of the first run of each tap.
  *
- * Limits: this machine rasterises without the phone's GPU, so trust `script`,
+ * Limits: the server switcher needs an account, so it is not timed. This machine rasterises without the phone's GPU, so trust `script`,
  * `style` and `layout` (milliseconds of main thread) and read `total` only
  * against another run of this same probe.
  */
@@ -23,6 +24,7 @@ const RUNS = Number(arg('runs', '3'))
 const CPU = Number(arg('cpu', '6'))
 const CSS = arg('css', '')
 const TRACE = args.includes('--trace')
+const ONLY = arg('only', '')
 
 const TAPS = [
   {
@@ -50,7 +52,27 @@ const TAPS = [
     path: '/movies/27205',
     find: `document.querySelector('button:has(> span.tabular-nums)')`,
   },
-]
+  {
+    name: 'season',
+    path: '/tv-shows/1396',
+    find: `[...document.querySelectorAll('button')].find((b) => /Season 2/.test(b.textContent))`,
+  },
+  {
+    name: 'mood',
+    path: '/mood',
+    find: `[...document.querySelectorAll('main button')].filter((b) => b.offsetWidth)[1]`,
+  },
+  {
+    name: 'filters',
+    path: '/movies',
+    find: `[...document.querySelectorAll('button')].find((b) => b.offsetWidth && /Filter/.test(b.textContent + b.ariaLabel))`,
+  },
+  {
+    name: 'poster on /movies',
+    path: '/movies',
+    find: `[...document.querySelectorAll('main a[href*="/movies/"]')].find((a) => a.querySelector('img') && a.offsetWidth)`,
+  },
+].filter(({ name }) => !ONLY || ONLY.split(',').some((o) => name.includes(o)))
 const RECORDER = `window.__events = []
 new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId) window.__events.push({ d: e.duration, delay: e.processingStart - e.startTime, proc: e.processingEnd - e.processingStart }) }).observe({ type: 'event', durationThreshold: 16, buffered: true })`
 const median = (xs) => [...xs].sort((a, b) => a - b)[xs.length >> 1]
@@ -70,17 +92,21 @@ const touch = (type, x, y) =>
     touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
   })
 
+const locate = (find) =>
+  evaluate(`(() => {
+    const b = ${find}
+    if (document.readyState !== 'complete' || !b || !Object.keys(b).some((k) => k.startsWith('__reactProps'))) return null
+    b.scrollIntoView({ block: 'center', behavior: 'instant' })
+    const r = b.getBoundingClientRect()
+    return r.width && r.y > 0 && r.y < innerHeight ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null
+  })()`)
+
 async function tapOnce(tap, traced) {
   await send('Page.navigate', { url: base + tap.path })
   let at
   for (let i = 0; i < 80 && !at; i++) {
     await sleep(250)
-    at = await evaluate(`(() => {
-      const b = ${tap.find}
-      if (document.readyState !== 'complete' || !b || !Object.keys(b).some((k) => k.startsWith('__reactProps'))) return null
-      const r = b.getBoundingClientRect()
-      return r.width && r.y > 0 && r.y < innerHeight ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null
-    })()`)
+    at = await locate(tap.find)
   }
   if (!at)
     throw new Error(
@@ -91,6 +117,7 @@ async function tapOnce(tap, traced) {
       `document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(CSS)} }))`
     )
   await sleep(4000)
+  at = (await locate(tap.find)) ?? at
   await evaluate('window.__events = []')
   await send('Emulation.setCPUThrottlingRate', { rate: CPU })
   await sleep(500)

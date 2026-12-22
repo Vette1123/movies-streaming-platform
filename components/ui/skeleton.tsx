@@ -7,19 +7,21 @@ import { cn } from '@/lib/utils'
  * the block rather than a flat pulse. Written once here because a placeholder
  * that animates differently from the one next to it reads as two bugs, not two
  * components — see components/loaders/* and every panel that loads.
+ *
+ * One animation per block, never two. With a pulse on the block as well as the
+ * sweep on its `::before`, Chrome ran both on the main thread every frame: 20
+ * search placeholders took 595ms of every second on a desktop, in the middle of
+ * somebody typing. Either one alone is 2-5ms. tests/placeholder-motion.test.ts.
  */
 const SHEEN =
-  'relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_1.5s_infinite] before:bg-linear-to-r before:from-transparent before:via-white/10 before:to-transparent motion-reduce:animate-none motion-reduce:before:animate-none'
+  'relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_1.5s_infinite] before:bg-linear-to-r before:from-transparent before:via-white/10 before:to-transparent motion-reduce:before:animate-none'
 
 function Skeleton({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div
-      className={cn('animate-pulse rounded-md bg-muted', SHEEN, className)}
-      {...props}
-    />
+    <div className={cn('rounded-md bg-muted', SHEEN, className)} {...props} />
   )
 }
 
