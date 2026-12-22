@@ -18,8 +18,9 @@ import {
   MultiRequestProps,
   Param,
 } from '@/types/movie-result'
+import { alternateTitles } from '@/lib/alternate-titles'
 import { HERO_LIMIT, RAIL_LIMIT } from '@/lib/constants'
-import { trimCredits } from '@/lib/credits'
+import { shownCrew, trimCredits } from '@/lib/credits'
 import { fetchClient, isNotFoundError } from '@/lib/fetch-client'
 import { pickLogoPath } from '@/lib/logos'
 import { capListOverviews } from '@/lib/media'
@@ -201,22 +202,24 @@ const populateMovieDetailsPage = async (
     // a second time. That was 16 KB of the 28 KB payload: half the JSON the
     // Worker stringifies on /api/media/*, its most expensive route, and half of
     // what every prerendered detail page carries in its flight data.
-    const { credits, similar, recommendations, videos, images, ...details } =
-      data
+    const {
+      credits,
+      similar,
+      recommendations,
+      videos,
+      images,
+      alternative_titles: alternatives,
+      ...details
+    } = data
     const trailer = pickTrailer(videos?.results)
     return {
       movieDetails: {
         ...details,
+        aka: alternateTitles(data.title, data.original_title, alternatives),
         imdbRating: await getImdbRating(data.imdb_id),
       },
       movieCredits: trimCredits(credits, data.id),
-      // Full cast/crew arrays for person-page link resolution. The trimmed
-      // `movieCredits` above is what renders; these are only used to ask which
-      // names have a page on this site. Keeping them separate means the
-      // prerendered HTML stays byte-identical while the link resolution gets
-      // every name, not just the first ten.
-      movieCast: credits?.cast ?? [],
-      movieCrew: credits?.crew ?? [],
+      movieCrew: shownCrew(credits),
       similarMovies: (similar?.results ?? []).slice(0, RAIL_LIMIT),
       recommendedMovies: (recommendations?.results ?? []).slice(0, RAIL_LIMIT),
       trailerKey: trailer?.key,

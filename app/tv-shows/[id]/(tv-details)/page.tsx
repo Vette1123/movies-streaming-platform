@@ -94,7 +94,6 @@ const TVSeries = async (props: PageDetailsProps) => {
   const {
     seriesDetails,
     seriesCredits,
-    seriesCast,
     seriesCrew,
     similarSeries,
     recommendedSeries,
@@ -106,23 +105,16 @@ const TVSeries = async (props: PageDetailsProps) => {
 
   const blurDataURL = await getHeroPlaceholder(seriesDetails.backdrop_path)
 
-  // Which of this series' cast and crew have a page on this site. Resolved on
+  // Which of the names this page prints have a page on this site. Resolved on
   // the server so the client only ever receives the handful that do.
-  const linkedPersonIds = await linkablePersonIds([
-    ...seriesCast.map((person) => person.id),
-    ...seriesCrew
-      .filter(
-        (person) =>
-          person.job === 'Director' ||
-          person.job === 'Writer' ||
-          person.job === 'Producer'
-      )
-      .map((person) => person.id),
-  ])
+  const linkedPersonIds = await linkablePersonIds(
+    [...seriesCredits.cast, ...seriesCrew].map((person) => person.id)
+  )
 
   const schemaInput = {
     id: seriesDetails.id,
     name: seriesDetails.name,
+    alternateNames: seriesDetails.aka,
     description: seriesDetails.overview,
     firstAirDate: seriesDetails.first_air_date,
     lastAirDate: seriesDetails.last_air_date,

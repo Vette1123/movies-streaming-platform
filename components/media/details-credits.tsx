@@ -10,12 +10,6 @@ import { BlurredImage } from '@/components/blurred-image'
 import { PersonPortraitFallback } from '@/components/media/person-portrait-fallback'
 
 /**
- * Crew jobs worth linking to a person page. Director is the one the extra-info
- * panel already highlights; Writer and Producer are the next most searched.
- */
-const CREW_JOBS = new Set(['Director', 'Writer', 'Producer'])
-
-/**
  * A name goes to this site's own page for that person when there is one, and
  * to a Google search when there is not.
  *
@@ -77,7 +71,7 @@ interface DetailsCreditsProps {
   movieCredits: Credit
   /** Cast ids this build prerendered a person page for. */
   linkedPersonIds?: number[]
-  /** Full crew array (all jobs); only Director/Writer/Producer are rendered. */
+  /** Directors, writers and producers (lib/credits.ts shownCrew). */
   movieCrew?: Credit['crew']
 }
 
@@ -85,13 +79,10 @@ export const DetailsCredits = ({
   title,
   movieCredits,
   linkedPersonIds = [],
-  movieCrew,
+  movieCrew: crew = [],
 }: DetailsCreditsProps) => {
   const linked = new Set(linkedPersonIds)
   const cast = movieCredits?.cast ?? []
-  // Filtered BEFORE the heading is decided: a title whose crew is all grips
-  // and editors otherwise got a "Crew" heading over an empty grid.
-  const crew = (movieCrew ?? []).filter((person) => CREW_JOBS.has(person.job))
   return (
     <>
       {cast.length > 0 && (

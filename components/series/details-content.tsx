@@ -22,7 +22,7 @@ import {
 interface SeriesDetailsContentProps {
   series: SeriesDetails
   seriesCredits: Credit
-  /** Full crew array (all jobs) for person-page link resolution. */
+  /** Directors, writers and producers (lib/credits.ts shownCrew). */
   seriesCrew?: Credit['crew']
   similarSeries: MediaType[]
   recommendedSeries: MediaType[]

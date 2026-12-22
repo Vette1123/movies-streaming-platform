@@ -34,7 +34,7 @@ export const MoviesDetailsContent = ({
 }: {
   movie: MovieDetails
   movieCredits: Credit
-  /** Full crew array (all jobs) for person-page link resolution. */
+  /** Directors, writers and producers (lib/credits.ts shownCrew). */
   movieCrew?: Credit['crew']
   similarMovies: Movie[]
   recommendedMovies: Movie[]

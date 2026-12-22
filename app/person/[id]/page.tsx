@@ -110,6 +110,8 @@ const PersonPage = async (props: { params: Promise<{ id: string }> }) => {
           deathday: person.deathday,
           birthPlace: person.place_of_birth,
           knownFor: person.known_for_department,
+          alternateNames: person.also_known_as,
+          imdbId: person.imdb_id,
         })}
       />
       <JsonLd

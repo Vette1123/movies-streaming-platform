@@ -206,6 +206,8 @@ export const seriesTrailerJsonLd = (series: SeriesSchemaInput) => {
 interface MovieSchemaInput {
   id: number | string
   title: string
+  /** Other names it is searched by (lib/alternate-titles.ts). */
+  alternateNames?: string[]
   description?: string | null
   releaseDate?: string | null
   runtime?: number | null
@@ -235,6 +237,7 @@ export const movieJsonLd = (movie: MovieSchemaInput) => {
     sameAs: titleSameAs('movie', movie.id, movie.imdbId),
   }
 
+  if (movie.alternateNames?.length) schema.alternateName = movie.alternateNames
   if (movie.description) schema.description = movie.description
   if (movie.tagline) schema.alternativeHeadline = movie.tagline
   if (movie.releaseDate) {
@@ -262,6 +265,8 @@ export const movieJsonLd = (movie: MovieSchemaInput) => {
 interface SeriesSchemaInput {
   id: number | string
   name: string
+  /** Other names it is searched by (lib/alternate-titles.ts). */
+  alternateNames?: string[]
   description?: string | null
   firstAirDate?: string | null
   lastAirDate?: string | null
@@ -291,6 +296,8 @@ export const tvSeriesJsonLd = (series: SeriesSchemaInput) => {
     sameAs: titleSameAs('tv', series.id, series.imdbId),
   }
 
+  if (series.alternateNames?.length)
+    schema.alternateName = series.alternateNames
   if (series.description) schema.description = series.description
   if (series.tagline) schema.alternativeHeadline = series.tagline
   if (series.firstAirDate) schema.startDate = series.firstAirDate
@@ -369,10 +376,25 @@ interface PersonSchemaInput {
   deathday?: string | null
   birthPlace?: string | null
   knownFor?: string | null
+  alternateNames?: string[]
+  imdbId?: string | null
 }
 
-/** A cast/crew page. The `sameAs` an id-based entity claim would need is */
-/** deliberately absent — see personList above. */
+const MAX_PERSON_NAMES = 6
+
+/**
+ * A cast/crew page. Unlike a name in a cast list (see personList), this page is
+ * built FROM the person's TMDB id, so `sameAs` is true by construction, exactly
+ * as titleSameAs is for a title.
+ */
+const personSameAs = (id: number | string, imdbId?: string | null) => {
+  const links = [`https://www.themoviedb.org/person/${id}`]
+  if (/^nm\d{5,12}$/.test(imdbId ?? '')) {
+    links.push(`https://www.imdb.com/name/${imdbId}/`)
+  }
+  return links
+}
+
 export const personJsonLd = (person: PersonSchemaInput) => {
   const url = `${SITE_URL}/person/${person.id}`
   const schema: Record<string, unknown> = {
@@ -381,7 +403,13 @@ export const personJsonLd = (person: PersonSchemaInput) => {
     '@id': `${url}#person`,
     url,
     name: person.name,
+    sameAs: personSameAs(person.id, person.imdbId),
   }
+  const names = (person.alternateNames ?? [])
+    .map((name) => name.trim())
+    .filter((name) => name && name !== person.name)
+    .slice(0, MAX_PERSON_NAMES)
+  if (names.length) schema.alternateName = names
   if (person.description) schema.description = person.description
   if (person.imageUrl) schema.image = person.imageUrl
   if (person.birthday) schema.birthDate = person.birthday

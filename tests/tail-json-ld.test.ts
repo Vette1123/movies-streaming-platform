@@ -13,6 +13,7 @@ const PARITY_KEYS = [
   '@id',
   'url',
   'name',
+  'alternateName',
   'inLanguage',
   'datePublished',
   'dateCreated',
@@ -33,6 +34,7 @@ describe('tail-id title JSON-LD', () => {
       type: 'movie',
       id: 550,
       name: 'Fight Club',
+      alternateNames: ['El club de la lucha'],
       canonical: `${SITE}/movies/550`,
       description: 'An insomniac office worker starts a fight club.',
       genres: ['Drama'],
@@ -45,6 +47,7 @@ describe('tail-id title JSON-LD', () => {
     const baked = movieJsonLd({
       id: 550,
       title: 'Fight Club',
+      alternateNames: ['El club de la lucha'],
       releaseDate: '1999-10-15',
       genres: ['Drama'],
       originalLanguage: 'en',
@@ -53,6 +56,7 @@ describe('tail-id title JSON-LD', () => {
       directors: ['David Fincher'],
     })
     expect(tail.actor).toHaveLength(2)
+    expect(tail.alternateName).toEqual(['El club de la lucha'])
     expect(pick(tail)).toEqual(pick(baked))
     expect(tail.dateCreated).toBe('1999-10-15')
   })
@@ -62,6 +66,7 @@ describe('tail-id title JSON-LD', () => {
       type: 'tv',
       id: 1396,
       name: 'Breaking Bad',
+      alternateNames: ['Totál Szívás'],
       canonical: `${SITE}/tv-shows/1396`,
       description: 'A chemistry teacher turns to making meth.',
       genres: ['Drama'],
@@ -73,6 +78,7 @@ describe('tail-id title JSON-LD', () => {
     const baked = tvSeriesJsonLd({
       id: 1396,
       name: 'Breaking Bad',
+      alternateNames: ['Totál Szívás'],
       firstAirDate: '2008-01-20',
       genres: ['Drama'],
       originalLanguage: 'en',

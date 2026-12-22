@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { detailQuery } from '@/lib/tmdb-append'
 
-const BASE = 'credits,similar,recommendations,videos,images'
+const BASE = 'credits,similar,recommendations,videos,images,alternative_titles'
 
 const appendList = (query: string): string[] =>
   (new URLSearchParams(query).get('append_to_response') ?? '').split(',')

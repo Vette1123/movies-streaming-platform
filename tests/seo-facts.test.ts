@@ -205,9 +205,25 @@ describe('cast on a tail page', () => {
     expect(slim.cast).toHaveLength(10)
     expect(slim.directors).toEqual(['Dana Director'])
     expect(mediaFacts('movie', slim).cast.slice(0, 2)).toEqual([
-      'First Billed as The Detective',
-      'Second Billed',
+      { id: 1, text: 'First Billed as The Detective' },
+      { id: 2, text: 'Second Billed' },
     ])
+  })
+
+  it('names the other titles once, beside the original', () => {
+    const named = slimSummary({
+      ...movie,
+      alternative_titles: {
+        titles: [
+          { iso_3166_1: 'JP', title: 'Shizuka na Jikan' },
+          { iso_3166_1: 'FR', title: "L'heure calme" },
+        ],
+      },
+    })
+    expect(named).not.toHaveProperty('alternative_titles')
+    const { facts } = mediaFacts('movie', named)
+    expect(factValue(facts, 'Original title')).toBe('Shizuka na Jikan')
+    expect(factValue(facts, 'Also known as')).toBe("L'heure calme")
   })
 
   it('names the director as a fact, and nothing when TMDB has none', () => {

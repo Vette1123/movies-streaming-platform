@@ -16,6 +16,7 @@
 
 import type { MediaSummary } from '@/services/media-summary'
 
+import { titleSeparator } from '@/lib/alternate-titles'
 import {
   findMovieGenreById,
   findTvGenreById,
@@ -45,7 +46,7 @@ export interface MediaFacts {
   /** "More like this": other titles, so a tail page is not a dead end. */
   related: SeoLink[]
   /** "Marlon Brando as Don Vito Corleone", in billing order. */
-  cast: string[]
+  cast: { id: number; text: string }[]
   /** For JSON-LD: only present when TMDB has votes to report. */
   rating: { value: number; count: number } | null
   /** ISO 8601, for JSON-LD `duration`. Empty when TMDB has no runtime. */
@@ -270,6 +271,8 @@ export function mediaFacts(
   )
   const original = squash(details.original_title || details.original_name)
   push(facts, 'Original title', original && original !== title ? original : '')
+  const others = (details.aka ?? []).filter((name) => name !== original)
+  push(facts, 'Also known as', others.join(titleSeparator(others)))
 
   const links = genreLinks(type, details)
   const year = yearLink(
@@ -297,9 +300,10 @@ export function mediaFacts(
       href: `${type === 'tv' ? '/tv-shows' : '/movies'}/${item.id}`,
       text: item.year ? `${item.title} (${item.year})` : item.title,
     })),
-    cast: (details.cast ?? []).map(({ name, role }) =>
-      role ? `${name} as ${role}` : name
-    ),
+    cast: (details.cast ?? []).map(({ id, name, role }) => ({
+      id,
+      text: role ? `${name} as ${role}` : name,
+    })),
     rating: votes > 0 ? { value: score, count: votes } : null,
     duration: isoDuration(runtime),
     released: squash(details.release_date || details.first_air_date),

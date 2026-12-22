@@ -47,6 +47,7 @@ export interface PersonDetails extends PersonSummary {
   place_of_birth?: string | null
   homepage?: string | null
   also_known_as?: string[]
+  imdb_id?: string | null
 }
 
 interface PersonWithCredits extends PersonDetails {
