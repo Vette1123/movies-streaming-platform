@@ -66,7 +66,7 @@ const HOW_IT_WORKS: { label: string; value: string }[] = [
   {
     label: 'Where',
     value:
-      'Under the hero on the homepage and on every film and episode page, right below the player, and above the footer on the browse, genre, people, list and watchlist pages. Never on top of the video.',
+      'Under the hero on the homepage and on every film and episode page, right below the player, above the footer on the people, list and watchlist pages, and at the end of the browse, genre and mood lists. Never on top of the video.',
   },
   {
     label: 'Who',

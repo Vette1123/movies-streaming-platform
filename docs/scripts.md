@@ -65,6 +65,7 @@ imports) — `process.env` reads only; nothing was guessed.
 | `tap:probe`            | Main-thread cost of the taps phones report as slow, server switcher included  | none                 |
 | `restyle:sweep`        | Presses every control: no tap restyles the page, no page restyles at rest     | none                 |
 | `cls:probe`            | Measures layout shifts on a phone viewport                                    | none                 |
+| `cls:sweep`            | Load, scroll, open, Back, refresh on 10 pages: nothing moves over 0.1         | none                 |
 | `shots`                | Screenshots pages for UI review                                               | none                 |
 | `vt:probe`             | Proves the details crossfade never leaks an unhandled rejection               | none                 |
 | `resume:probe`         | Proves "continue watching" survives the round trip                            | none                 |

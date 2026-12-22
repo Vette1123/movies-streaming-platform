@@ -23,6 +23,7 @@ import { BackRestore } from '@/components/back-restore'
 import { ChallengeHop } from '@/components/challenge-hop'
 import { IconSprite } from '@/components/icon-sprite'
 import { Footer } from '@/components/layouts/footer'
+import { PerPage } from '@/components/layouts/per-page'
 import { SiteHeader } from '@/components/layouts/site-header'
 import { InviteCapture } from '@/components/profile/referral-cookie'
 import { InstallPrompt } from '@/components/pwa/install-prompt'
@@ -352,7 +353,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
               </QueryProvider>
             </NuqsAdapter>
           </div>
-          <Footer />
+          <PerPage>
+            <Footer />
+          </PerPage>
           <ToastProvider />
           <ServiceWorkerRegister />
           <InstallPrompt />

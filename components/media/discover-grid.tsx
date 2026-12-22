@@ -7,6 +7,7 @@ import { useInView } from 'react-intersection-observer'
 import { FilterParams } from '@/types/filter'
 import { MediaResponse, MediaType } from '@/types/media'
 import { discoverApi } from '@/lib/api-client'
+import { useHoldFooter } from '@/hooks/use-hold-footer'
 import { Card } from '@/components/card'
 import { MediaGridSkeleton } from '@/components/loaders/media-grid-skeleton'
 
@@ -99,6 +100,9 @@ export const DiscoverGrid = ({
         return true
       })
   }, [data])
+
+  // The first page counts too: the mood picker starts with no list at all.
+  useHoldFooter((hasNextPage && !isError) || (items.length === 0 && isFetching))
 
   // A page can ship empty initialData when TMDB hiccups at build time, then
   // refetch on mount. Show the skeleton during that refetch instead of the

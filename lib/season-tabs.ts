@@ -72,3 +72,22 @@ export function episodesShownAtFirst(
   if (total <= OPENS_WHOLE_UP_TO) return total
   return Math.min(total, Math.max(LONG_SEASON_OPENS_ON, focusIndex + 4))
 }
+
+// Seasons whose length is not known yet: the most common one.
+const TYPICAL_SEASON = 8
+
+/**
+ * The placeholder for a season that is still loading: as many cards as the list
+ * will open on, and whether "Show all" follows. A fixed eight cards stood in for
+ * every season, so a ten-episode one grew by 274px on a phone, and a refresh
+ * further down the page jumped by the same amount (0.36, 2026-12-22).
+ */
+export function seasonPlaceholder(
+  episodeCount: number | undefined,
+  focusEpisode: number | null = null
+): { cards: number; showAll: boolean } {
+  const total = episodeCount ?? TYPICAL_SEASON
+  const cards = episodesShownAtFirst(total, (focusEpisode ?? 0) - 1)
+  // An empty season draws one short message, about a card high.
+  return { cards: Math.max(1, cards), showAll: cards < total }
+}

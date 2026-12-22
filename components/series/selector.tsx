@@ -8,6 +8,12 @@ import { seasonTabsOf, stepTab } from '@/lib/season-tabs'
 import { cn } from '@/lib/utils'
 import { NewBadgeWhenRecent } from '@/components/new-badge-when-recent'
 
+// Shared with the loading state in season-navigator.tsx.
+export const TAB_ROW =
+  'no-scrollbar -mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto mask-[linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:mask-none sm:px-0'
+export const TAB_PILL =
+  'flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap'
+
 export const EPISODES_PANEL_ID = 'episodes-panel'
 export const seasonTabId = (season: string | number) => `season-tab-${season}`
 
@@ -72,12 +78,7 @@ export function SeasonsSelector({
     // The fade tells a phone there is more to the right; it is a mask, so it
     // fades whatever is under it rather than painting a colour that has to
     // match the page.
-    <div
-      ref={listRef}
-      role="tablist"
-      aria-label="Seasons"
-      className="no-scrollbar -mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto mask-[linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:mask-none sm:px-0"
-    >
+    <div ref={listRef} role="tablist" aria-label="Seasons" className={TAB_ROW}>
       {tabs.map((tab, index) => {
         const selected = String(tab.season) === selectedSeason
         return (
@@ -95,7 +96,8 @@ export function SeasonsSelector({
             onClick={() => select(tab.season)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              'relative flex h-11 shrink-0 snap-start items-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden motion-reduce:transition-none',
+              TAB_PILL,
+              'relative snap-start transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden motion-reduce:transition-none',
               selected
                 ? 'bg-foreground text-background'
                 : 'bg-white/6 text-muted-foreground ring-1 ring-white/10 ring-inset hover:bg-white/10 hover:text-foreground'

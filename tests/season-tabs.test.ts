@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import type { Season } from '@/types/series-details'
 import {
   episodesShownAtFirst,
   seasonMeta,
+  seasonPlaceholder,
   seasonTabsOf,
   stepTab,
 } from '@/lib/season-tabs'
@@ -72,5 +74,38 @@ describe('episodesShownAtFirst', () => {
     expect(episodesShownAtFirst(24, -1)).toBe(12)
     expect(episodesShownAtFirst(24, 19)).toBe(23)
     expect(episodesShownAtFirst(24, 22)).toBe(24)
+  })
+})
+
+// The placeholder was eight cards for every season. A ten-episode one grew by
+// 274px on a phone when its list landed, so a refresh lower down jumped.
+describe('seasonPlaceholder', () => {
+  it('stands in for the cards the list will open on', () => {
+    expect(seasonPlaceholder(10)).toEqual({ cards: 10, showAll: false })
+    expect(seasonPlaceholder(24)).toEqual({ cards: 12, showAll: true })
+    expect(seasonPlaceholder(24, 20)).toEqual({ cards: 23, showAll: true })
+  })
+
+  it('never draws nothing, and guesses when the length is unknown', () => {
+    expect(seasonPlaceholder(0).cards).toBe(1)
+    expect(seasonPlaceholder(undefined).cards).toBe(8)
+  })
+
+  it('shares its geometry with the real card', () => {
+    const source = readFileSync('components/series/episodes.tsx', 'utf8')
+    for (const box of [
+      'EPISODE_GRID',
+      'STILL_BOX',
+      'TEXT_COLUMN',
+      'TITLE_TEXT',
+      'OVERVIEW_TEXT',
+    ])
+      // The definition, the card and the placeholder.
+      expect(source.split(box).length - 1, box).toBe(3)
+  })
+
+  it('lets the still fill its card once the text sits under it', () => {
+    const source = readFileSync('components/series/episodes.tsx', 'utf8')
+    expect(source).toMatch(/max-w-\[45%\][^']*sm:w-full sm:max-w-none/)
   })
 })
