@@ -73,7 +73,7 @@ export const SeriesDetailsContent = ({
           section="series_seasons"
           title="Episodes didn't load"
         >
-          <Suspense fallback={<SeasonNavigatorFallback />}>
+          <Suspense fallback={<SeasonNavigatorFallback series={series} />}>
             <SeasonNavigator series={series} />
           </Suspense>
         </SectionErrorBoundary>

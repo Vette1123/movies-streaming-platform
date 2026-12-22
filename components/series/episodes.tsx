@@ -18,7 +18,7 @@ import {
   type PlaybackPosition,
 } from '@/lib/playback-positions'
 import { noteReferralActivity } from '@/lib/referral-activity'
-import { episodesShownAtFirst } from '@/lib/season-tabs'
+import { episodesShownAtFirst, seasonPlaceholder } from '@/lib/season-tabs'
 import { startEpisode } from '@/lib/start-episode'
 import { cn, dateFormatter, getImageURL } from '@/lib/utils'
 import { useAccount } from '@/hooks/use-account'
@@ -38,13 +38,28 @@ import { useSeriesPlayback } from '@/components/series/playback-context'
 // recently-aired episode lights up automatically.
 const NEW_EPISODE_DAYS = 14
 
-// What each still paints at: a 144px thumb beside the text on a phone, then a
+// What each still paints at: a 9rem thumb beside the text on a phone, then a
 // 2/3/4-column grid inside the container (1536px cap, 2rem gutters).
 const STILL_SIZES =
-  '(min-width: 1280px) 360px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 144px'
+  '(min-width: 1280px) 360px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 9rem'
+
+// Shared by the card and its placeholder, so the list lands exactly where the
+// placeholder stood. On a phone the still sits beside the text, 16:9 however
+// long the title is. It moves above the text from `sm` up, and on a phone whose
+// font is so large that the list is under 12rem wide.
+const EPISODE_GRID =
+  '@container grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4'
+const EPISODE_CARD = 'flex gap-3 sm:flex-col @max-[12rem]:flex-col'
+const STILL_BOX =
+  'aspect-video w-36 max-w-[45%] shrink-0 self-start rounded-lg sm:w-full sm:max-w-none @max-[12rem]:w-full @max-[12rem]:max-w-none'
+const TEXT_COLUMN = 'flex min-w-0 flex-1 flex-col gap-1 py-0.5 sm:py-0'
+const TITLE_TEXT = 'text-sm leading-snug sm:text-base'
+const OVERVIEW_TEXT = 'text-xs leading-relaxed sm:text-sm'
 
 interface EpisodesProps {
   episodes: EpisodeDetails[] | undefined
+  /** How many TMDB says the season has, known before the list arrives. */
+  episodeCount?: number
   selectedSeason: string
   isEpisodesLoading: boolean
   /** The visible list is the PREVIOUS season's — see use-season-episodes. */
@@ -109,6 +124,7 @@ const stateChipClass = 'bg-primary-fill text-primary-foreground'
 
 export const Episodes = ({
   episodes,
+  episodeCount,
   selectedSeason,
   isEpisodesLoading,
   isSeasonStale,
@@ -303,7 +319,9 @@ export const Episodes = ({
       )}
       aria-busy={isSeasonStale || undefined}
     >
-      {!episodes?.length && isEpisodesLoading && <EpisodeSkeletons />}
+      {!episodes?.length && isEpisodesLoading && (
+        <EpisodeSkeletons {...seasonPlaceholder(episodeCount, focusEpisode)} />
+      )}
       {/* A failed request is not an empty season. Saying "no episodes found"
           when the call never answered blames the show for our outage, and
           leaves the one useful action — try again — off the screen. */}
@@ -338,7 +356,7 @@ export const Episodes = ({
         </div>
       )}
       {shown.length ? (
-        <ol className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4">
+        <ol className={EPISODE_GRID}>
           {shown.map((episode) => {
             const number = episode.episode_number
             const isActive = playingEpisode === number
@@ -494,7 +512,7 @@ const EpisodeCard = React.memo(function EpisodeCard({
   ].filter(Boolean)
 
   return (
-    <div className="group/ep relative flex gap-3 sm:flex-col sm:gap-3">
+    <div className={cn(EPISODE_CARD, 'group/ep relative')}>
       {/* The whole card, as one target, and first in the tab order. The
           artwork and text paint over it but take no pointer events, so a
           click anywhere lands here; only the two controls on the still
@@ -510,7 +528,8 @@ const EpisodeCard = React.memo(function EpisodeCard({
       )}
       <div
         className={cn(
-          'pointer-events-none relative aspect-video w-36 max-w-[45%] shrink-0 overflow-hidden rounded-lg bg-muted shadow-[0_6px_20px_-12px_rgba(0,0,0,0.8)] ring-1 ring-white/10 transition-shadow duration-200 sm:w-full',
+          STILL_BOX,
+          'pointer-events-none relative overflow-hidden bg-muted shadow-[0_6px_20px_-12px_rgba(0,0,0,0.8)] ring-1 ring-white/10 transition-shadow duration-200',
           isActive && 'ring-2 ring-primary',
           upNextLabel && 'ring-primary/50'
         )}
@@ -649,7 +668,7 @@ const EpisodeCard = React.memo(function EpisodeCard({
         ) : null}
       </div>
 
-      <div className="pointer-events-none flex min-w-0 flex-1 flex-col gap-1 py-0.5 sm:py-0">
+      <div className={cn(TEXT_COLUMN, 'pointer-events-none')}>
         <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground tabular-nums">
           <span className="font-semibold text-foreground/70">E{number}</span>
           {meta.map((item) => (
@@ -661,7 +680,8 @@ const EpisodeCard = React.memo(function EpisodeCard({
         </p>
         <h3
           className={cn(
-            'line-clamp-2 text-sm leading-snug font-semibold sm:line-clamp-1 sm:text-base',
+            TITLE_TEXT,
+            'line-clamp-2 font-semibold wrap-anywhere sm:line-clamp-1',
             isActive && 'text-primary',
             unaired && 'font-medium text-muted-foreground',
             masked && 'font-medium text-muted-foreground italic'
@@ -670,7 +690,9 @@ const EpisodeCard = React.memo(function EpisodeCard({
           {masked ? maskedName(number) : episode.name}
         </h3>
         {!masked && episode.overview ? (
-          <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          <p
+            className={cn(OVERVIEW_TEXT, 'line-clamp-2 text-muted-foreground')}
+          >
             {episode.overview}
           </p>
         ) : null}
@@ -679,22 +701,40 @@ const EpisodeCard = React.memo(function EpisodeCard({
   )
 })
 
-// The loading state, in the shape of what it stands in for. The list pulses as
+// The loading state, in the shape of what it stands in for: the same boxes, and
+// text lines measured in the real text's own line height. The list pulses as
 // ONE element: a pulse per bar was 32 animations restyled every frame.
-export const EpisodeSkeletons = () => (
-  <ol
-    aria-hidden
-    className="grid animate-pulse grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4"
-  >
-    {Array.from({ length: 8 }, (_, index) => (
-      <li key={index} className="flex gap-3 sm:flex-col">
-        <span className="block aspect-video w-36 shrink-0 rounded-lg bg-muted/60 sm:w-full" />
-        <span className="flex flex-1 flex-col gap-2 py-1">
-          <span className="block h-3 w-24 rounded bg-muted/50" />
-          <span className="block h-4 w-3/4 rounded bg-muted/60" />
-          <span className="block h-3 w-full rounded bg-muted/40" />
-        </span>
-      </li>
-    ))}
-  </ol>
+export const EpisodeSkeletons = ({
+  cards,
+  showAll,
+}: ReturnType<typeof seasonPlaceholder>) => (
+  <div aria-hidden className="animate-pulse">
+    <ol className={EPISODE_GRID}>
+      {Array.from({ length: cards }, (_, index) => (
+        <li key={index} className={EPISODE_CARD}>
+          <span className={cn(STILL_BOX, 'block bg-muted/60')} />
+          <span className={TEXT_COLUMN}>
+            <span className="flex h-lh items-center text-xs">
+              <span className="h-3 w-24 rounded bg-muted/50" />
+            </span>
+            <span className={cn(TITLE_TEXT, 'flex h-lh items-center')}>
+              <span className="h-4 w-3/4 rounded bg-muted/60" />
+            </span>
+            <span
+              className={cn(
+                OVERVIEW_TEXT,
+                'flex h-[2lh] flex-col justify-around'
+              )}
+            >
+              <span className="h-3 w-full rounded bg-muted/40" />
+              <span className="h-3 w-2/3 rounded bg-muted/40" />
+            </span>
+          </span>
+        </li>
+      ))}
+    </ol>
+    {showAll ? (
+      <span className="mx-auto mt-6 block h-10 w-44 rounded-full bg-muted/50" />
+    ) : null}
+  </div>
 )

@@ -79,7 +79,10 @@ export function SponsorSlot({
   )
 }
 
-/** The card above the footer, on every page that has no slot of its own. */
+/**
+ * The card above the footer, on every page that has no slot of its own. On an
+ * endless list it waits for the end with the footer (hooks/use-hold-footer.ts).
+ */
 export function SiteSponsorSlot() {
   const placement = pagePlacement(usePathname())
   if (!placement) return null

@@ -1,4 +1,5 @@
 import { siteHeaders } from './lib/site-headers.mjs'
+import { mixedBuilds, sitemapFacts } from './lib/sitemap-mix.mjs'
 // Checks the deployed pages for the things an SEO crawl reports on, none of
 // which any build step can catch.
 //
@@ -62,22 +63,31 @@ const h1sOf = (html) =>
 // /sitemap.xml is a <sitemapindex>; the pages are in its children. Every file
 // is checked for well-formedness, the index included.
 const { html: indexXml } = await get('/sitemap.xml')
-const childXml = /<sitemapindex[\s>]/.test(indexXml)
-  ? await Promise.all(
-      [...indexXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
-        async (m) => (await get(m[1])).html
-      )
-    )
-  : [indexXml]
+const childUrls = [...indexXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+  (m) => m[1]
+)
+const readChildren = (query = '') =>
+  /<sitemapindex[\s>]/.test(indexXml)
+    ? Promise.all(childUrls.map(async (u) => (await get(u + query)).html))
+    : [indexXml]
+let childXml = await readChildren()
+let facts = sitemapFacts(childXml)
+if (mixedBuilds(facts)) {
+  // A query string is a new cache key, so this reads the deployed files. A real
+  // fault is in those too and still fails below.
+  console.log(
+    `sitemap: the edge served files from two builds (${facts.undated} undated, ${facts.dupes} duplicates); reading them again past the cache`
+  )
+  childXml = await readChildren(`?verify=${Date.now()}`)
+  facts = sitemapFacts(childXml)
+}
 check(
   'sitemap index lists its section files',
   childXml.length >= 3,
   `${childXml.length} files`
 )
 const xml = [indexXml, ...childXml].join('\n')
-const locs = childXml.flatMap((part) =>
-  [...part.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
-)
+const { locs } = facts
 const MAX_PER_FILE = 50_000
 const biggest = Math.max(
   ...childXml.map((part) => (part.match(/<url>/g) ?? []).length)
@@ -118,27 +128,12 @@ check(
 // Without a date Google had no sign the title pages had changed, and kept
 // ranking copies two weeks old (2026-12-22). DETAIL_PAGES_CHANGED_AT is typed
 // by hand, so one date for all of them; a build time here is the bug.
-{
-  const titles = childXml
-    .flatMap((part) => part.match(/<url>[\s\S]*?<\/url>/g) ?? [])
-    .filter((entry) =>
-      /<loc>[^<]+\/(?:movies|tv-shows|collection|person)\/\d+<\/loc>/.test(
-        entry
-      )
-    )
-  const dates = titles.map((e) => /<lastmod>([^<]+)</.exec(e)?.[1])
-  const undated = dates.filter((d) => !d).length
-  check(
-    'sitemap dates every title, person and franchise page, all the same day',
-    titles.length > 0 && undated === 0 && new Set(dates).size === 1,
-    `${titles.length} pages, ${undated} undated, dates: ${[...new Set(dates)].slice(0, 3).join(', ')}`
-  )
-}
 check(
-  'no duplicate sitemap entries',
-  new Set(locs).size === locs.length,
-  `${locs.length - new Set(locs).size} dupes`
+  'sitemap dates every title, person and franchise page, all the same day',
+  facts.titles > 0 && facts.undated === 0 && facts.days.length === 1,
+  `${facts.titles} pages, ${facts.undated} undated, dates: ${facts.days.slice(0, 3).join(', ')}`
 )
+check('no duplicate sitemap entries', facts.dupes === 0, `${facts.dupes} dupes`)
 
 // ---- indexable pages -------------------------------------------------------
 // A sample across every shape, plus a tail id the build does not prerender.

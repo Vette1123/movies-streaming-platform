@@ -207,13 +207,13 @@ When no sponsor is booked, the slot holds [Masareef](https://masareef.mohamedgad
 
 Want to back Reely yourself? [Email booogado@gmail.com](mailto:booogado@gmail.com?subject=Reely%20Pro%20%E2%80%94%20Any%20plan). Supporters get Pro once the payment is done ([reely.space/support](https://www.reely.space/support)), and never see the card.
 
-|          |                                                                                             |
-| -------- | ------------------------------------------------------------------------------------------- |
-| Where    | Homepage, every film and episode page, and above the footer on nearly every other page      |
-| Rotation | None: one sponsor holds the slot for the whole booking                                      |
-| Period   | Calendar months, with start and end dates enforced in code                                  |
-| Pay      | Per order through your affiliate link, or a fixed month paid once, arranged by email        |
-| Extras   | Your coupon code on the card, a monthly report of shows, clicks and copies, and a line here |
+|          |                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------- |
+| Where    | Homepage, every film and episode page, and above the footer on nearly every other page (on a long list, at its end) |
+| Rotation | None: one sponsor holds the slot for the whole booking                                                              |
+| Period   | Calendar months, with start and end dates enforced in code                                                          |
+| Pay      | Per order through your affiliate link, or a fixed month paid once, arranged by email                                |
+| Extras   | Your coupon code on the card, a monthly report of shows, clicks and copies, and a line here                         |
 
 Sponsor links are marked `rel="sponsored"`. Some links on the site are affiliate links, and Reely may earn a commission on orders made through them. **To book the slot, [email booogado@gmail.com](mailto:booogado@gmail.com?subject=Reely%20sponsor%20slot&body=Hi%2C%20I%20would%20like%20to%20sponsor%20Reely.%0A%0ACompany%20and%20website%3A%0AAffiliate%20%28referral%20link%20%2B%20coupon%29%20or%20a%20fixed%20month%3A%0AMonth%28s%29%20wanted%3A%0ACoupon%20code%20and%20what%20it%20gives%3A%0A).** Details are on [reely.space/advertise](https://www.reely.space/advertise).
 

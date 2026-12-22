@@ -6,6 +6,7 @@ import { useInView } from 'react-intersection-observer'
 
 import { MediaResponse, MediaType } from '@/types/media'
 import { QUERY_KEYS } from '@/lib/queryKeys'
+import { useHoldFooter } from '@/hooks/use-hold-footer'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Card } from '@/components/card'
@@ -62,16 +63,8 @@ export const MediaContent = ({
     fetchNextPage,
   ])
 
-  // Hide the global footer while more pages exist so a fling to the bottom can't
-  // flash it during the network gap. Only meaningful on the non-filter path;
-  // the filter path owns the same flag. See FilteredMediaContent for the why.
-  React.useEffect(() => {
-    if (enableFilters) return
-    document.body.dataset.listHasMore = hasNextPage ? 'true' : 'false'
-    return () => {
-      delete document.body.dataset.listHasMore
-    }
-  }, [enableFilters, hasNextPage])
+  // The filter path holds it itself.
+  useHoldFooter(!enableFilters && hasNextPage && !isError)
 
   if (enableFilters) {
     const mediaType = queryKey === QUERY_KEYS.MOVIES_KEY ? 'movie' : 'tv'

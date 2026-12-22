@@ -7,6 +7,7 @@ import { useInView } from 'react-intersection-observer'
 import { MediaResponse, MediaType } from '@/types/media'
 import { FIRST_SCREEN_POSTERS } from '@/lib/image-sizes'
 import { useHiddenMedia } from '@/hooks/use-hidden-media'
+import { useHoldFooter } from '@/hooks/use-hold-footer'
 import { useMediaFilter } from '@/hooks/use-media-filter'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Card } from '@/components/card'
@@ -92,18 +93,7 @@ export const FilteredMediaContent = ({
     fetchNextPage,
   ])
 
-  // Suppress the global site footer while more pages exist. The footer is the
-  // last element in the root layout and shorter than the viewport, so a
-  // fling-scroll to the absolute bottom ALWAYS reveals it during the network gap
-  // between pages — no amount of skeleton reserve fixes that (scroll-max follows
-  // document height). Hiding it until the list is exhausted is the deterministic
-  // fix and standard for infinite feeds; it reappears once hasNextPage is false.
-  React.useEffect(() => {
-    document.body.dataset.listHasMore = hasNextPage ? 'true' : 'false'
-    return () => {
-      delete document.body.dataset.listHasMore
-    }
-  }, [hasNextPage])
+  useHoldFooter(Boolean(hasNextPage) && !isError)
 
   const pages = data?.pages || []
   const hasItems = pages.some((page) => (page?.results?.length ?? 0) > 0)

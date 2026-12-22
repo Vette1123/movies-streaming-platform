@@ -84,8 +84,12 @@ const POSTHOG_CONFIG = {
   // Extra engagement signals. Rage clicks stay on through `defaults`, whose
   // version ignores steppers and text selection; `rageclick: true` overrode it.
   capture_dead_clicks: true,
-  // Web vitals (LCP, FCP, CLS, INP) as $web_vitals events.
-  capture_performance: { web_vitals: true },
+  // Web vitals (LCP, FCP, CLS, INP) as $web_vitals events. Attribution covers
+  // CLS too, which PostHog leaves out by default: without it a shift arrives as
+  // a number with no element, and 100 of them named nothing (2026-12-22). Its
+  // reason is memory, one old page's nodes kept until a worse shift replaces
+  // them; the bundle is the one INP and LCP already load.
+  capture_performance: { web_vitals: true, web_vitals_attribution: true },
   // Heatmaps data.
   enable_heatmaps: true,
   // Error Tracking: autocapture unhandled errors / promise rejections

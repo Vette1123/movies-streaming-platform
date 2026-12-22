@@ -398,6 +398,14 @@
     display: none; /* Chrome / Safari / WebKit */
   }
 
+  /* A page still fetching what it is about. One screen of placeholder put the
+     footer in view for anyone already scrolled (a refresh, Back, a quick flick),
+     and the content then shoved it off: CLS 0.39 to 0.78 on a title page. Three
+     screens keep the footer out of reach until there is something above it. */
+  .shell-reserve {
+    min-height: 300svh;
+  }
+
   /* Reels is a full-bleed vertical feed: the fixed header overlays it, and the
      sticky footer would push the document taller than one viewport - window
      scroll would then fight the feed's snap scroll and a scrollbar would
@@ -445,34 +453,37 @@
      ~500px of phantom page collapsing upward on the way down) and
      UNDER-reserved 83px per rail at 1536px and up.
 
-     The values below are measured, not estimated — each is what a rail actually
-     reports at that tier: 336 / 397 / 473 / 503. Re-measure if the card widths
-     in components/list.tsx or the rail padding change; static-rail mirrors list
-     exactly and shares this class for the same reason.
+     The values are the rail's CONTENT box: 32px of heading, 16px under it, and
+     a 2:3 poster. The property never includes padding, and the rail's own is
+     added on top. Until 2026-12-22 these held the full height (336 / 397 / 473 /
+     503), so the padding counted twice, every unseen rail claimed 48-80px too
+     much, and Back to the homepage showed them all collapse (CLS 0.42 on a
+     desktop, 0.50 on a phone). tests/layout-shift.test.ts does the sum.
+     static-rail mirrors list exactly and shares this class.
 
      The `auto` keyword means a rail that HAS rendered once remembers its real
      size, so these govern only the first pass down the page — which is exactly
      the pass somebody feels. */
   .cv-auto {
     content-visibility: auto;
-    contain-intrinsic-size: auto 336px;
+    contain-intrinsic-size: auto 288px;
   }
 
   @media (min-width: 40rem) {
     .cv-auto {
-      contain-intrinsic-size: auto 397px;
+      contain-intrinsic-size: auto 333px;
     }
   }
 
   @media (min-width: 64rem) {
     .cv-auto {
-      contain-intrinsic-size: auto 473px;
+      contain-intrinsic-size: auto 393px;
     }
   }
 
   @media (min-width: 96rem) {
     .cv-auto {
-      contain-intrinsic-size: auto 503px;
+      contain-intrinsic-size: auto 423px;
     }
   }
 }
@@ -968,8 +979,10 @@ html[data-density='compact'] {
    The footer sits at the document bottom and is shorter than the viewport, so a
    fling to scroll-max would otherwise flash it during the gap between pages. The
    list components set body[data-list-has-more] from their query's hasNextPage;
-   the footer returns once the list is exhausted. */
-body[data-list-has-more='true'] footer {
+   the footer returns once the list is exhausted. The sponsor card sits between
+   the list and the footer, so every page that loaded pushed it off the screen
+   under somebody's eyes (CLS 0.30 on a genre page); it waits for the end too. */
+body[data-list-has-more='true'] :is(footer, .sponsor-slot) {
   display: none;
 }
 

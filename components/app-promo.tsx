@@ -34,12 +34,17 @@ export function AppPromo({ placement }: { placement: string }) {
   )
 }
 
+/** Counted once a visit: the footer is a new node on every page (PerPage). */
+const countedThisVisit = new Set<string>()
+
 function PromoItem({ promo, placement }: { promo: Promo; placement: string }) {
   const app = COMPANION_APPS.find(({ slug }) => slug === promo.slug)
   const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.5 })
 
   useEffect(() => {
-    if (!inView) return
+    const view = `${placement}:${promo.slug}`
+    if (!inView || countedThisVisit.has(view)) return
+    countedThisVisit.add(view)
     trackFeatureUsed({
       feature: 'promo_shown',
       action: promo.slug,

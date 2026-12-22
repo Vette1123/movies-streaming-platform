@@ -34,7 +34,7 @@ export async function requireServer(url, hint) {
  * `evaluate(expression, contextId?)` returns the value or throws the page's own
  * error; `close()` kills the browser and removes its throwaway profile.
  */
-export async function openHeadlessChrome({ port, label = 'probe' }) {
+export async function openHeadlessChrome({ port, label = 'probe', args = [] }) {
   const chromePath = process.env.CHROME_PATH ?? DEFAULT_CHROME[process.platform]
   const profile = mkdtempSync(join(tmpdir(), `${label}-`))
   const chrome = spawn(
@@ -46,6 +46,7 @@ export async function openHeadlessChrome({ port, label = 'probe' }) {
       '--no-first-run',
       // The probes press play; a headless tab has no user gesture to spend.
       '--autoplay-policy=no-user-gesture-required',
+      ...args,
       'about:blank',
     ],
     { stdio: 'ignore' }

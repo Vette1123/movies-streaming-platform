@@ -122,7 +122,12 @@ export default function MediaFallbackPage() {
     )
   }
 
-  if (!data) return <MediaFallbackSkeleton />
+  if (!data)
+    return (
+      <div className="shell-reserve">
+        <MediaFallbackSkeleton />
+      </div>
+    )
 
   if (isSeries(data)) {
     return (

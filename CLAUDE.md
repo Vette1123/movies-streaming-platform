@@ -29,6 +29,7 @@ pnpm share:probe        # a real list and profile unfurled through D1, the Worke
 pnpm hop:probe          # a played stream is never taken from the viewer (real page AND real player)
 pnpm resume:probe       # resume + playback prefs through the real page AND real player
 pnpm tap:probe          # main-thread cost of search, menu, Watch Now and server taps on a slowed CPU
+pnpm cls:sweep [origin] # nothing jumps on load, scroll, open, Back or refresh (10 pages)
 pnpm restyle:sweep      # no tap on any page restyles the whole page, no page animates on the main thread at rest
 pnpm relay:canary       # can the Reely Player play? ticket, shell, relay walk to a segment
 pnpm cf:health [hours]  # production health: kills, invocations, eyeball 5xx, crawlers
