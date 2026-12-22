@@ -13,6 +13,8 @@ describe('cf-waf-setup', () => {
           ...process.env,
           CLOUDFLARE_API_TOKEN: 'test',
           CF_ZONE_NAME: 'example.invalid',
+          // Read while the module loads, before the guard; CI has no value for it.
+          CI_WAF_BYPASS: 'x'.repeat(32),
         },
       }
     )
