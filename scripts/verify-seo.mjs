@@ -115,6 +115,25 @@ check(
   count('/collection/') > 0,
   `${count('/collection/')} urls`
 )
+// Without a date Google had no sign the title pages had changed, and kept
+// ranking copies two weeks old (2026-12-22). DETAIL_PAGES_CHANGED_AT is typed
+// by hand, so one date for all of them; a build time here is the bug.
+{
+  const titles = childXml
+    .flatMap((part) => part.match(/<url>[\s\S]*?<\/url>/g) ?? [])
+    .filter((entry) =>
+      /<loc>[^<]+\/(?:movies|tv-shows|collection|person)\/\d+<\/loc>/.test(
+        entry
+      )
+    )
+  const dates = titles.map((e) => /<lastmod>([^<]+)</.exec(e)?.[1])
+  const undated = dates.filter((d) => !d).length
+  check(
+    'sitemap dates every title, person and franchise page, all the same day',
+    titles.length > 0 && undated === 0 && new Set(dates).size === 1,
+    `${titles.length} pages, ${undated} undated, dates: ${[...new Set(dates)].slice(0, 3).join(', ')}`
+  )
+}
 check(
   'no duplicate sitemap entries',
   new Set(locs).size === locs.length,
@@ -299,6 +318,23 @@ for (const path of new Set(SNIPPET_PAGES)) {
       `${linked.length} linked, ${missing.length} missing${missing.length ? `: ${missing.slice(0, 5).join(', ')}` : ''}`
     )
   }
+}
+
+// ---- franchise pages name their films ---------------------------------------
+// The names were only in poster alt text; 25 of 56 of these pages were crawled
+// and not indexed (2026-12-22). One prerendered page and one tail page.
+for (const page of ['/collection/10', '/collection/97445']) {
+  const { status, html } = await get(page)
+  const text = html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+  const films = new Set(html.match(/\/movies\/\d+/g) ?? []).size
+  const years = (text.match(/\b(?:19|20)\d\d\b/g) ?? []).length
+  check(
+    `franchise page names its films in text  ${page}`,
+    status === 200 && /spans \d+ movies? /.test(text) && years >= films,
+    `${status}, ${films} films, ${years} years in the text`
+  )
 }
 
 // ---- pages that must NOT be indexed ----------------------------------------

@@ -4,12 +4,20 @@ import { Layers } from 'lucide-react'
 import { CollectionDetails } from '@/types/collection'
 import { MediaType } from '@/types/media'
 import { Movie } from '@/types/movie-result'
-import { collectionIntro } from '@/lib/collection-intro'
-import { toListEntries } from '@/lib/media'
-import { breadcrumbJsonLd, itemListJsonLd, JsonLd } from '@/lib/structured-data'
+import { siteConfig } from '@/config/site'
+import { byReleaseDate, collectionIntro } from '@/lib/collection-intro'
+import { scoreText, toListEntries } from '@/lib/media'
+import { collectionDescription } from '@/lib/seo-description'
+import {
+  breadcrumbJsonLd,
+  collectionPageJsonLd,
+  itemListJsonLd,
+  JsonLd,
+} from '@/lib/structured-data'
 import { getImageURL, pluralize } from '@/lib/utils'
 import { BlurredImage } from '@/components/blurred-image'
 import { Card } from '@/components/card'
+import { ScoreChip } from '@/components/media/score-chip'
 
 // The whole collection page, minus the data fetch.
 //
@@ -18,12 +26,31 @@ import { Card } from '@/components/card'
 // franchise id the build did not bake). Deliberately free of server-only
 // imports so the same file works in both.
 
-// Chronological franchise order (earliest first); undated entries sort last so a
-// not-yet-released sequel doesn't jump the row.
-const byReleaseDate = (a: Movie, b: Movie) => {
-  const da = a.release_date || '9999'
-  const db = b.release_date || '9999'
-  return da.localeCompare(db)
+/**
+ * A film's name, year and score under its poster. The name was only in the
+ * poster's alt text and in a hover card a phone never opens, so the page about a
+ * franchise did not name its films to anybody reading it (GSC: 25 of 56
+ * franchise pages crawled and not indexed, 2026-12-22).
+ */
+function FilmCaption({ film }: { film: Movie }) {
+  const year = film.release_date?.slice(0, 4)
+  return (
+    // `dir="auto"`: an Arabic title, and the year under it, align to the right.
+    <div dir="auto" className="mt-3 space-y-1.5">
+      <h2
+        title={film.title}
+        className="line-clamp-2 text-sm font-medium text-pretty wrap-break-word"
+      >
+        {film.title}
+      </h2>
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums empty:hidden">
+        {year && <span>{year}</span>}
+        {scoreText(film.vote_average) && (
+          <ScoreChip voteAverage={film.vote_average} size="sm" />
+        )}
+      </div>
+    </div>
+  )
 }
 
 export function CollectionView({
@@ -48,6 +75,14 @@ export function CollectionView({
           { name: 'Movies', url: '/movies' },
           { name: collection.name, url: `/collection/${collection.id}` },
         ])}
+      />
+      <JsonLd
+        data={collectionPageJsonLd({
+          name: collection.name,
+          description:
+            collection.overview || collectionDescription(collection.name),
+          url: `${siteConfig.websiteURL}/collection/${collection.id}`,
+        })}
       />
       {/* The films in the franchise, in the order the page shows them — a
           collection page that does not say what it collects is a list Google
@@ -117,16 +152,18 @@ export function CollectionView({
             {intro}
           </p>
         )}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-8">
+        <ol className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-8">
           {parts.map((movie) => (
-            <Card
-              key={movie.id}
-              item={movie as MediaType}
-              itemType="movie"
-              isTruncateOverview={false}
-            />
+            <li key={movie.id} className="min-w-0">
+              <Card
+                item={movie as MediaType}
+                itemType="movie"
+                isTruncateOverview={false}
+              />
+              <FilmCaption film={movie} />
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
     </main>
   )

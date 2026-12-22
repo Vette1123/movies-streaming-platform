@@ -80,6 +80,11 @@ describe('mediaFacts', () => {
     expect(factValue(facts, 'Original title')).toBe('Shizuka na Jikan')
   })
 
+  it('counts one vote as one vote', () => {
+    const { facts } = mediaFacts('movie', { ...movie, vote_count: 1 })
+    expect(factValue(facts, 'Rating')).toBe('7.3/10 from 1 TMDB vote')
+  })
+
   it('reports no rating rather than 0.0/10 when TMDB has no votes', () => {
     const unrated = mediaFacts('movie', { ...movie, vote_count: 0 })
     expect(unrated.rating).toBeNull()

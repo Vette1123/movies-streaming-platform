@@ -22,6 +22,7 @@ import {
   buildMediaSitemapEntries,
 } from '@/lib/media-page'
 import {
+  DETAIL_PAGES_CHANGED_AT,
   ledgerShards,
   ledgerSitemapEntries,
   type SitemapLedger,
@@ -55,14 +56,14 @@ const sitemapImage = (path: string) => apiConfig.crawlerImage(path)
 // close to free at build time: the detail routes already issue these exact
 // requests, so Next's build fetch cache serves the second read.
 //
-// NO `lastModified` on these.
+// `lastModified` is DETAIL_PAGES_CHANGED_AT, a fixed date, never the build time.
 //
 // They used to carry the build timestamp, which told Google that all ~2,100
 // detail pages changed every six hours — every deploy, forever. That is not
-// true (a film's page is the same page it was last year), and an untrustworthy
-// lastmod is worse than none: Google stops believing the field across the whole
-// sitemap and crawl budget goes to re-fetching pages that did not change. The
-// static routes below keep a date because theirs is real and fixed.
+// true, and an untrustworthy lastmod is worse than none: Google stops believing
+// the field across the whole sitemap and crawl budget goes to re-fetching pages
+// that did not change. Then they carried nothing, which hid the changes that
+// were real. The date in lib/sitemap-ledger.ts moves only when the pages do.
 //
 // The poster IS worth advertising. These pages are one large image each and
 // Google Images is a discovery channel this site was not in; the URL comes free
@@ -74,6 +75,7 @@ const mediaSitemapUrls = async (
   try {
     return (await params()).map(({ id, posterPath }) => ({
       url: `${baseUrl}${pathPrefix}/${id}`,
+      lastModified: DETAIL_PAGES_CHANGED_AT,
       changeFrequency: 'monthly' as const,
       priority: 0.7,
       ...(posterPath ? { images: [sitemapImage(posterPath)] } : {}),
@@ -133,12 +135,13 @@ const generateLinkedTVShowUrls = (): Promise<MetadataRoute.Sitemap> =>
     getSeriesDetailsById
   )
 
-// Cast and crew pages. Same treatment as a title: no lastmod, and the portrait
+// Cast and crew pages. Same treatment as a title: the fixed date, and the portrait
 // advertised as an image — a person page is one large photo and a grid.
 const generatePersonUrls = async (): Promise<MetadataRoute.Sitemap> => {
   try {
     return getPeopleWithPages().map((person) => ({
       url: `${baseUrl}/person/${person.id}`,
+      lastModified: DETAIL_PAGES_CHANGED_AT,
       changeFrequency: 'monthly' as const,
       priority: 0.6,
       ...(person.profile_path
@@ -182,7 +185,7 @@ const SITE_LAUNCH_DATE = '2024-01-01T00:00:00.000Z'
 // hours when it had not changed in years; Google stops trusting the field
 // across the whole sitemap when it is used that way. A hub whose content
 // genuinely turns over every deploy is the case lastmod exists for. Detail
-// pages still carry none.
+// pages carry the fixed DETAIL_PAGES_CHANGED_AT instead.
 //
 // `dynamic = 'force-static'` means this evaluates once, at build.
 const CONTENT_REFRESHED_AT = new Date().toISOString()

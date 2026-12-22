@@ -7,6 +7,11 @@
 // 2026-10-30 from a PC 560ms from its Cloudflare colo, a 28KB stylesheet took
 // 1.4s, the parser waited behind it, and the simulator charged every finished
 // script to LCP: a 49KB hero scored 5.1s. Local numbers measure the local link.
+//
+// Limit: the WAF challenges anyone who is not a verified crawler on the pages
+// the Worker can serve (titles, franchises), so a run there may be refused.
+// Never pass the CI header with --extra-headers to get through: Lighthouse
+// sends it to every host the page loads from, and it is a secret.
 
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
@@ -23,24 +28,32 @@ function audit(formFactor, i) {
   const output = join(dir, `${formFactor}-${i}.json`)
   const device =
     formFactor === 'desktop' ? ['--preset=desktop'] : ['--form-factor=mobile']
-  execFileSync(
-    'pnpm',
-    [
-      'dlx',
-      'lighthouse',
-      url,
-      ...device,
-      '--only-categories=performance',
-      '--output=json',
-      `--output-path=${output}`,
-      '--chrome-flags=--headless=new --no-sandbox',
-      '--quiet',
-    ],
-    {
-      stdio: ['ignore', 'ignore', 'inherit'],
-      shell: process.platform === 'win32',
-    }
-  )
+  const run = () =>
+    execFileSync(
+      'pnpm',
+      [
+        'dlx',
+        'lighthouse',
+        url,
+        ...device,
+        '--only-categories=performance',
+        '--output=json',
+        `--output-path=${output}`,
+        '--chrome-flags=--headless=new --no-sandbox',
+        '--quiet',
+      ],
+      {
+        stdio: ['ignore', 'ignore', 'inherit'],
+        shell: process.platform === 'win32',
+      }
+    )
+  try {
+    run()
+  } catch {
+    throw new Error(
+      `${formFactor} run ${i}: Lighthouse could not load ${url} (its reason is above). "Bot detection" is our own WAF: audit / or /movies instead, or run it again.`
+    )
+  }
   const report = JSON.parse(readFileSync(output, 'utf8'))
   const score = report.categories.performance.score
   if (typeof score !== 'number') {

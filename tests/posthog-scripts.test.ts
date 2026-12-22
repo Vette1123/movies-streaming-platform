@@ -13,6 +13,7 @@ import {
   areaReach,
   areaTables,
   neverFired,
+  serverFaults,
   whatToDo,
 } from '../scripts/lib/usage-report.mjs'
 
@@ -137,7 +138,28 @@ describe('usage report', () => {
   // browser seen before the latch. Its reach shrinks with the new-browser pool,
   // so it read 12% -> 6% while the real play rate held at 25% (2026-11-22).
   // The activation-rate rule above is the measure of that funnel.
-  it('states a failing server as a share of attempts, never above 100%', () => {
+  // The rescue server was blamed twice (vidlink 2026-11-17, vidfast 2026-12-22)
+  // because the viewers hopped onto it were missing from the denominator.
+  it('counts the viewers switched onto a server as loads of it', () => {
+    const vidfast = { source: 'vidfast.vc', plays: 14, failures: 15 }
+    expect(serverFaults(vidfast).rate).toBe(1)
+    expect(serverFaults({ ...vidfast, switched: 46 })).toEqual({
+      faults: 15,
+      loads: 60,
+      rate: 0.25,
+    })
+    expect(
+      whatToDo({
+        reach: [],
+        activation: { new_people: 0, rate: 0 },
+        player: [{ ...vidfast, switched: 46 }],
+        support: { cta: 0, checkout: 0 },
+        rage: [],
+      })
+    ).toEqual([])
+  })
+
+  it('states a failing server as a share of loads, never above 100%', () => {
     const [line] = whatToDo({
       reach: [],
       activation: { new_people: 0, rate: 0 },
@@ -145,7 +167,7 @@ describe('usage report', () => {
       support: { cta: 0, checkout: 0 },
       rage: [],
     })
-    expect(line).toContain('(76%)')
+    expect(line).toContain('(100%)')
   })
 
   it('does not read the latched activation area, or fewer failures, as broken', () => {

@@ -65,6 +65,28 @@ export function neverFired(rows, tables) {
   return Object.keys(tables.eventArea).filter((event) => !seen.has(event))
 }
 
+/**
+ * How often a stream server failed, over the times it was LOADED: play presses
+ * on it plus switches to it, the automatic hop after a stall included. Plays
+ * alone made whichever server sits in the rescue slot look broken, because its
+ * failures were counted and the viewers hopped onto it were not (vidlink "58%"
+ * on 2026-11-17, vidfast "52%" on 2026-12-22, both healthy).
+ *
+ * Not a fault: a title the provider does not carry yet (a film still in
+ * cinemas), and a silent frame, which is what a working embed waiting for its
+ * own play button looks like from outside (lib/player-hop.ts silentIsFailure).
+ * One load can fail more than once, hence the floor: never above 100%.
+ */
+export function serverFaults(source) {
+  const faults =
+    Number(source.failures) -
+    Number(source.no_stream || 0) -
+    Number(source.silent || 0)
+  const arrivals = Number(source.plays) + Number(source.switched || 0)
+  const loads = Math.max(arrivals, faults)
+  return { faults, loads, rate: loads ? faults / loads : 0 }
+}
+
 const pct = (n) => `${Math.round(n * 100)}%`
 
 /**
@@ -79,18 +101,10 @@ export function whatToDo({ reach, activation, player, support, rage }) {
     )
   }
   for (const source of player) {
-    // A title the provider does not carry yet (a film still in cinemas) is
-    // not the server failing, and the player already hops off it. Neither is
-    // a silent frame: a working embed waiting for its own play button looks
-    // the same from outside (lib/player-hop.ts silentIsFailure).
-    const failures =
-      source.failures - (source.no_stream ?? 0) - (source.silent ?? 0)
-    // Over attempts, not plays: a server that mostly fails read "325%".
-    const attempts = source.plays + failures
-    const rate = attempts ? failures / attempts : 0
-    if (failures >= 10 && rate > 0.3) {
+    const { faults, loads, rate } = serverFaults(source)
+    if (faults >= 10 && rate > 0.3) {
       out.push(
-        `Server "${source.source}" failed ${failures} times against ${source.plays} plays (${pct(rate)}) — check it with pnpm embed:probe or move it down the list.`
+        `Server "${source.source}" failed ${faults} times in ${loads} loads (${pct(rate)}) — check it with pnpm embed:probe or move it down the list.`
       )
     }
   }

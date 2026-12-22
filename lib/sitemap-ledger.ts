@@ -12,6 +12,18 @@ export interface SitemapLedger {
 const PATHS = { movie: '/movies', tv: '/tv-shows' } as const
 
 /**
+ * The day every title, person and franchise page last changed in a way a
+ * reader or a crawler can see. A date typed by hand, NEVER the build time:
+ * bump it when their visible text, links or structured data change, and leave
+ * it alone otherwise.
+ *
+ * 2026-12-22: these pages carried no lastmod, so Google had no sign that the
+ * cast (12-19) and the other names (12-22) had been added. 40 of 40 pages it
+ * had started showing were still ranked on copies from 2-5 December.
+ */
+export const DETAIL_PAGES_CHANGED_AT = '2026-12-22'
+
+/**
  * The titles a past sitemap advertised that this build's lists no longer
  * reach. They stay listed (scripts/lib/sitemap-ledger.mjs says why), at the
  * tail ring's priority, minus anything taken down since or deleted by TMDB.
@@ -29,6 +41,7 @@ export function ledgerSitemapEntries(
       .filter((url) => !listed.has(url))
       .map((url) => ({
         url,
+        lastModified: DETAIL_PAGES_CHANGED_AT,
         changeFrequency: 'monthly' as const,
         priority: 0.5,
       }))

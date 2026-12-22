@@ -51,6 +51,7 @@ import { ownsPath } from '@/lib/api/account-paths'
 import { bearerOf, sessionCookieOf } from '@/lib/auth/session'
 import { blockedTitleEntry } from '@/lib/blocked-titles'
 import { CHALLENGE_HOP_PATH, safeReturnPath } from '@/lib/challenge-hop'
+import { byReleaseDate, collectionIntro } from '@/lib/collection-intro'
 import { loadDirectory } from '@/lib/community/routes'
 import { smartQuery } from '@/lib/filter-query'
 import { heroBackingCss, heroPreloads } from '@/lib/hero-preload'
@@ -1292,7 +1293,7 @@ const detailBlock = (detail, title) => {
     .join('')
   return [
     detail.tagline ? `<p>${escapeHtml(detail.tagline)}</p>` : '',
-    `<p>${escapeHtml(detail.intro)}</p>`,
+    detail.intro ? `<p>${escapeHtml(detail.intro)}</p>` : '',
     detail.overview ? `<p>${escapeHtml(detail.overview)}</p>` : '',
     facts ? `<dl>${facts}</dl>` : '',
     castBlock(title, detail.cast),
@@ -1591,9 +1592,9 @@ async function handleCollectionFallback(match, request, env, ctx, url) {
   if (!collection) return notFoundAsset(env, url)
 
   const siteUrl = siteUrlOf(url)
-  const films = (collection.parts ?? []).filter(
-    (film) => film?.id && film.title
-  )
+  const films = (collection.parts ?? [])
+    .filter((film) => film?.id && film.title)
+    .sort(byReleaseDate)
   const description = collectionDescription(
     collection.name,
     collection.overview
@@ -1610,6 +1611,13 @@ async function handleCollectionFallback(match, request, env, ctx, url) {
     canonical: `${siteUrl}/collection/${id}`,
     // The path app/collection-fallback fetches, byte for byte.
     preload: `/api/collection/${id}`,
+    // The page's own two paragraphs: what the franchise holds, then the whole
+    // overview. The meta description alone was cut mid-sentence.
+    detail: {
+      intro: collectionIntro(collection.name, films),
+      overview: collection.overview,
+      facts: [],
+    },
     // The films, as anchors in the first byte: without them a crawler that runs
     // no script sees a franchise page that names none of its films.
     links: films.map((film) => ({
@@ -1625,7 +1633,7 @@ async function handleCollectionFallback(match, request, env, ctx, url) {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: meta.title,
-    description,
+    description: collection.overview || description,
     url: meta.canonical,
     ...(collection.backdrop_path
       ? { image: getMediaCrawlerImageUrl(collection.backdrop_path) }
