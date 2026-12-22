@@ -120,6 +120,18 @@ export interface PassOutcome {
 }
 
 /**
+ * What analytics may claim about a pass. A hop only says the page is leaving
+ * for the check: whether it was solved is unknown here, so it claims nothing.
+ */
+export function passResult(
+  o: PassOutcome
+): 'ok' | 'failed' | 'denied' | undefined {
+  if (o.how === 'hop') return undefined
+  if (o.how === 'dismissed') return 'denied'
+  return o.ok ? 'ok' : 'failed'
+}
+
+/**
  * A request we can send again unchanged: no body, or a string body. A stream
  * or a consumed Request body cannot be replayed.
  */
