@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import people from '../data/people.json'
 import { bucketFor } from '../scripts/lib/cf-buckets.mjs'
 
 const row = (clientRequestPath: string, edgeResponseStatus = 404) => ({
@@ -11,6 +12,12 @@ const row = (clientRequestPath: string, edgeResponseStatus = 404) => ({
 describe('cf-health eyeball 4xx buckets', () => {
   it("files the relay canary's deliberate bad ticket request", () => {
     expect(bucketFor(row('/api/pro/ticket', 400))).toMatch(/canary/)
+  })
+
+  it('files a person id with no page, and keeps a listed one as an alarm', () => {
+    expect(bucketFor(row('/person/999999999'))).toMatch(/person id/)
+    expect(bucketFor(row(`/person/${people[0].id}`))).toBeUndefined()
+    expect(bucketFor(row('/person/999999999', 410))).toBeUndefined()
   })
 
   it('leaves any other ticket refusal unclassified', () => {
@@ -111,7 +118,7 @@ describe('cf-health eyeball 4xx buckets', () => {
     expect(bucketFor(row('/tv/550/parameters'))).toBeUndefined()
     expect(bucketFor(row('/movies/aaa9'))).toBeUndefined()
     expect(bucketFor(row('/getcmd/x'))).toBeUndefined()
-    expect(bucketFor(row('/person/1780975'))).toBeUndefined()
+    expect(bucketFor(row(`/person/${people[1].id}`))).toBeUndefined()
     expect(bucketFor(row('/collection/4689'))).toBeUndefined()
     expect(bucketFor(row('/movies/550/core'))).toBeUndefined()
     expect(bucketFor(row('/genre/history'))).toBeUndefined()

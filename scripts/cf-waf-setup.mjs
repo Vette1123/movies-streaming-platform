@@ -832,6 +832,13 @@ async function step(label, fn) {
 }
 
 async function main() {
+  // This script rewrites the LIVE zone. `--help` once ran the whole thing.
+  const extra = process.argv.slice(2)
+  if (extra.length)
+    throw new Error(
+      `takes no arguments (got ${extra.join(' ')}); nothing was sent. Running it applies the live WAF config.`
+    )
+
   const zones = await cf(`/zones?name=${encodeURIComponent(ZONE_NAME)}`)
   if (!zones.length) throw new Error(`Zone not found: ${ZONE_NAME}`)
   const zoneId = zones[0].id
