@@ -401,7 +401,8 @@
   /* A page still fetching what it is about. One screen of placeholder put the
      footer in view for anyone already scrolled (a refresh, Back, a quick flick),
      and the content then shoved it off: CLS 0.39 to 0.78 on a title page. Three
-     screens keep the footer out of reach until there is something above it. */
+     screens leave the restored scroll somewhere to land; the footer itself waits
+     for the title (body:has(.shell-reserve), below). */
   .shell-reserve {
     min-height: 300svh;
   }
@@ -1075,7 +1076,11 @@ html[data-tv] [aria-label='Next slide'] {
    the footer returns once the list is exhausted. The sponsor card sits between
    the list and the footer, so every page that loaded pushed it off the screen
    under somebody's eyes (CLS 0.30 on a genre page); it waits for the end too. */
-body[data-list-has-more='true'] :is(footer, .sponsor-slot) {
+body[data-list-has-more='true'] :is(footer, .sponsor-slot),
+/* The same for a title still loading (.shell-reserve). Its three screens are
+   shorter than a long series page, so a refresh or Back clamped the restored
+   scroll onto the footer and the episodes shoved it off: CLS 0.92, 2026-12-23. */
+body:has(.shell-reserve) :is(footer, .sponsor-slot) {
   display: none;
 }
 

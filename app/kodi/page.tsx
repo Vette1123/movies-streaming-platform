@@ -5,6 +5,7 @@ import { Check, Minus } from 'lucide-react'
 import { siteConfig } from '@/config/site'
 import { DEFAULT_SHARE_IMAGE } from '@/lib/og/share-image'
 import { withSiteSocial } from '@/lib/page-metadata'
+import { PageBreadcrumb } from '@/lib/structured-data'
 import { buttonVariants } from '@/components/ui/button'
 import { TvDownload } from '@/components/support/tv-download'
 import { TvLinkPreview } from '@/components/support/tv-link-preview'
@@ -64,6 +65,7 @@ const NOT_YET = [
 export default function KodiPage() {
   return (
     <div className="container max-w-(--breakpoint-lg) space-y-16 py-24 lg:pt-28">
+      <PageBreadcrumb name="Kodi" url="/kodi" />
       <section className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
         <div className="min-w-0 space-y-6">
           <h1 className="text-4xl font-bold tracking-tighter text-balance md:text-5xl">

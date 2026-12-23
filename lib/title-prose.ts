@@ -17,7 +17,9 @@ import type { Credit } from '@/types/credit'
 import type { MovieDetails } from '@/types/movie-details'
 import type { Movie } from '@/types/movie-result'
 import type { SeriesDetails } from '@/types/series-details'
+import { episodeCode, upcomingEpisode } from '@/lib/airing'
 import { titleSeparator } from '@/lib/alternate-titles'
+import { longDate } from '@/lib/seo-facts'
 
 export type TitleKind = 'movie' | 'tv'
 
@@ -51,6 +53,8 @@ export interface TitleProseInput {
   collection?: string
   seasons?: number
   episodes?: number
+  /** TV only: the dated episode still to come, "S1 E9" and its ISO date. */
+  nextEpisode?: { code: string; date: string } | null
   related?: ProseRelated[]
   /** Other names it is searched by, original first. */
   aka?: string[]
@@ -237,6 +241,14 @@ function receptionSentence(i: TitleProseInput): string {
   return `It scores ${score} out of 10 on TMDB from ${count} votes, which counts as ${band}.`
 }
 
+/** Names the next episode when TMDB has dated it; that is what people look up. */
+function returningSentence(i: TitleProseInput): string {
+  const date = longDate(i.nextEpisode?.date)
+  if (!i.nextEpisode || !date)
+    return 'The series is still returning, so more episodes may follow.'
+  return `The next episode, ${i.nextEpisode.code}, is due on ${date}.`
+}
+
 function standingSentence(i: TitleProseInput): string {
   const parts: string[] = []
   const collection = i.collection?.trim()
@@ -250,7 +262,7 @@ function standingSentence(i: TitleProseInput): string {
     parts.push(`Its status on TMDB is ${status.toLowerCase()}.`)
   }
   if (i.kind === 'tv' && /returning/i.test(status)) {
-    parts.push('The series is still returning, so more episodes may follow.')
+    parts.push(returningSentence(i))
   }
   if (i.kind === 'tv' && /cancel/i.test(status)) {
     parts.push('The series was cancelled and has no new episodes coming.')
@@ -338,6 +350,12 @@ export function movieProse(
   })
 }
 
+function datedEpisode(series: SeriesDetails): TitleProseInput['nextEpisode'] {
+  const next = upcomingEpisode(series)
+  const code = episodeCode(next)
+  return code && next?.air_date ? { code, date: next.air_date } : null
+}
+
 export function seriesProse(
   series: SeriesDetails,
   credits: Credit | undefined,
@@ -359,6 +377,7 @@ export function seriesProse(
     status: series.status,
     seasons: series.number_of_seasons,
     episodes: series.number_of_episodes,
+    nextEpisode: datedEpisode(series),
     related: relatedTitles(recommended ?? [], similar ?? []),
   })
 }

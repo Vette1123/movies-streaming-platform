@@ -18,6 +18,7 @@ import {
 import { SITE_CARD } from '@/lib/og/share-image'
 import { withSiteSocial } from '@/lib/page-metadata'
 import { pageTitle } from '@/lib/seo-title'
+import { PageBreadcrumb } from '@/lib/structured-data'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 import { FeaturePromise } from '@/components/support/feature-promise'
@@ -165,6 +166,7 @@ const SECTION = 'container max-w-(--breakpoint-xl)'
 export default function SupportPage() {
   return (
     <div className="pb-24">
+      <PageBreadcrumb name="Support" url="/support" />
       {/* Everything below is the pitch, and a supporter is shown their own plan
           instead — they came here to change it, not to be sold it again. The
           prerendered HTML is still the full pitch, so crawlers and automated

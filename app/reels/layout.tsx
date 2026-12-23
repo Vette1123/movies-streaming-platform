@@ -3,6 +3,7 @@ import { Metadata } from 'next'
 import { siteConfig } from '@/config/site'
 import { SITE_CARD } from '@/lib/og/share-image'
 import { withSiteSocial } from '@/lib/page-metadata'
+import { PageBreadcrumb } from '@/lib/structured-data'
 
 export const metadata: Metadata = withSiteSocial({
   title: 'Reels — trailer feed',
@@ -23,5 +24,10 @@ export default function ReelsLayout({
 }: {
   children: React.ReactNode
 }) {
-  return children
+  return (
+    <>
+      <PageBreadcrumb name="Reels" url="/reels" />
+      {children}
+    </>
+  )
 }

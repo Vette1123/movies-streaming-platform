@@ -63,6 +63,17 @@ export const BUCKETS = [
     'bot: actuator/CI/editor-copy wordlist (404, nothing to find)',
     /(^\/actuator\/|^\/(configprops|app\.config|ftpsync\.settings|parameters\.ya?ml|\.dockercfg|\.travis\.ya?ml|\.gitlab-ci\.ya?ml)$|^\/_profiler\/|^\/_darcs\/|^\/config\.[\w-]+\.js$|~$)/i,
   ],
+  // Sixth wordlist, sampled 2026-12-23 (429 in 24h, the whole unclassified
+  // column): self-hosted AI gateways and admin panels (one-api, LiteLLM, Dify,
+  // Open WebUI, Flowise) and their databases. Whole paths or prefixes this site
+  // never routes; a real API route (`/api/filter`, `/api/pro/ticket`) that
+  // starts failing still lands in the unclassified column.
+  [
+    'bot: AI-gateway/admin-panel wordlist (404, nothing to find)',
+    /^\/(v1|console\/api|api\/v\d+|model\/info|spend\/logs|v3\/api-docs|rest\/settings|helm)(\/|$)|^\/api(\/|\/(status|config|setup|keys|channel|option|env|env\.js|backup|user\/self|models|version|system|tags|openapi\.json|auth\/providers)\/?)?$|^\/((data\/)?[\w-]+\.db|(\.?mcp|\.claude|openapi|env|service[_-]account|asset-manifest|firebase|products|package|ngsw)\.json|\.dev\.vars|\.claude\/.+|\.vite\/.+|(docker-)?compose\.ya?ml|values\.ya?ml|settings\.py|service-worker\.js|uploads|files|storage|logs|bak|data|old|dump|backup|metrics|server-status|health|\.well-known|\.well-known\/openid-configuration)$/,
+  ],
+  // `pnpm seo:verify` asks for a page that cannot exist, to prove it is a 404.
+  ['our own 404 check (seo:verify)', /^\/definitely-not-a-real-page$/],
   // IoT botnet probes, sampled 2026-12-15 (24 of the 30 unclassified 4xx in
   // 24h): router/DVR command endpoints a Mirai-style scanner asks every IP
   // for. Exact root names only, so no real route can ever land here.

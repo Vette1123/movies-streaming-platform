@@ -246,3 +246,34 @@ describe('cast on a tail page', () => {
     expect(worker).toContain('castBlock(title, detail.cast)')
   })
 })
+
+describe('episode dates on a page the Worker writes', () => {
+  const day = (offset: number) =>
+    new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
+  const airing = (nextDay: string, status = 'Returning Series') =>
+    mediaFacts('tv', {
+      ...series,
+      status,
+      last_episode_to_air: {
+        air_date: '2026-12-21',
+        season_number: 1,
+        episode_number: 8,
+      },
+      next_episode_to_air: {
+        air_date: nextDay,
+        season_number: 1,
+        episode_number: 9,
+      },
+    }).facts
+
+  it('gives the next and the latest episode', () => {
+    const facts = airing(day(3))
+    expect(factValue(facts, 'Next episode')).toMatch(/^S1 E9, \d+ \w+ \d{4}$/)
+    expect(factValue(facts, 'Latest episode')).toBe('S1 E8, 21 December 2026')
+  })
+
+  it('never calls a past episode, or one of an ended show, the next one', () => {
+    expect(factValue(airing(day(-1)), 'Next episode')).toBeUndefined()
+    expect(factValue(airing(day(3), 'Ended'), 'Next episode')).toBeUndefined()
+  })
+})

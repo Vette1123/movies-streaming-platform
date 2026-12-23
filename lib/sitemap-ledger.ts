@@ -21,6 +21,7 @@ const PATHS = { movie: '/movies', tv: '/tv-shows' } as const
  * cast (12-19) and the other names (12-22) had been added. 40 of 40 pages it
  * had started showing were still ranked on copies from 2-5 December.
  * 2026-12-23: the country is spelled out and links to its hub.
+ * Same day (UTC): a running series names its next and latest episode with the date.
  */
 export const DETAIL_PAGES_CHANGED_AT = '2026-12-23'
 
