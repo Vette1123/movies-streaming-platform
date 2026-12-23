@@ -16,6 +16,7 @@
 - All 21 country chips went on `/movies` and `/tv-shows`, above the posters, while the year row beside them stops at 8. The independent review caught it.
 - Two frozen tabs looked like a loop in `/tv-shows`. It was the test suite using the CPU while the browser check ran. Counting requests and nodes over three seconds settled it.
 - This file first said 19 of 36 and 50 of 80: the script prints how many are missing and I read it as how many were there.
+- **The 42 hubs went live with descriptions of about 105 characters**, under this site's 150 to 160. I wrote the sentence in the page instead of using `lib/seo-description.ts`, which fits every other hub to that length. `pnpm seo:verify` caught it only after the deploy. `tests/country-hubs.test.ts` now checks the metadata of every hub.
 - A failing test run was reported as a success: the command ended in `| tail`, and the exit code was tail's. The failure was `router-cache.test.ts`, which loaded all of Next inside a test with a 5 second limit and took 9.6 seconds on a busy machine. The import now sits at the top of the file, outside the limit.
 
 ## What worked
@@ -25,6 +26,7 @@
 
 ## Rules
 
+- A new page template takes its meta description from `lib/seo-description.ts` and gets a length test in the same commit.
 - A new static folder under `/movies` or `/tv-shows` needs its prefix in `STATIC_HUB_PREFIXES`.
 - Import a heavy module at the top of a test file, never inside the test. Read a piped suite's own "exit" line.
 - A page that lists a growing set needs a size limit, not only a design.

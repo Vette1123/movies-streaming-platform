@@ -14,6 +14,7 @@ import {
 } from '@/lib/countries'
 import { toListEntries } from '@/lib/media'
 import { withSiteSocial } from '@/lib/page-metadata'
+import { countryDescription } from '@/lib/seo-description'
 import { hubDocHeading } from '@/lib/seo-title'
 import {
   breadcrumbJsonLd,
@@ -44,11 +45,6 @@ const countryPath = (config: CountryPageConfig, slug: string) =>
 const headingFor = (config: CountryPageConfig, country: Country) =>
   `${country.adjective} ${config.sectionLabel}`
 
-const descriptionFor = (config: CountryPageConfig, country: Country) => {
-  const kind = config.mediaType === 'tv' ? 'TV shows and dramas' : 'movies'
-  return `New and popular ${country.adjective} ${kind}, with release dates, cast, ratings, trailers and where to watch each one.`
-}
-
 export const countryMetadata = (
   config: CountryPageConfig,
   slug: string
@@ -57,7 +53,7 @@ export const countryMetadata = (
   if (!country) return {}
   const canonical = countryPath(config, slug)
   const heading = headingFor(config, country)
-  const description = descriptionFor(config, country)
+  const description = countryDescription(country.adjective, config.mediaType)
   return withSiteSocial({
     title: hubDocHeading(heading, 'New Releases & Where to Watch'),
     description,
@@ -159,7 +155,7 @@ export async function CountryPage({
     // "New Thai movies include …", where the <h1> says "Thai Movies".
     countryHub(mediaType, country.code)?.text ?? heading,
     freshEntries.map((entry) => entry.name),
-    descriptionFor(config, country)
+    countryDescription(country.adjective, mediaType)
   )
 
   return (
