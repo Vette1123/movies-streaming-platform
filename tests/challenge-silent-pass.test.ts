@@ -36,6 +36,7 @@ interface FakeEl {
   setAttribute: (k: string, v: string) => void
   removeAttribute: (k: string) => void
   remove: () => void
+  focus: () => void
   addEventListener: (type: string, fn: (e: unknown) => void) => void
   listeners: Map<string, (e: unknown) => void>
 }
@@ -59,6 +60,7 @@ const fakeEl = (tag: string): FakeEl => {
     setAttribute: (k, v) => void el.attrs.set(k, v),
     removeAttribute: (k) => void el.attrs.delete(k),
     remove: () => {},
+    focus: () => {},
     listeners: new Map(),
     addEventListener: (type, fn) => void el.listeners.set(type, fn),
   }
@@ -353,6 +355,57 @@ describe('the challenge is passed without leaving the page', () => {
       wrap.listeners.get(type)?.({ stopPropagation })
       expect(stopPropagation).toHaveBeenCalled()
     }
+  })
+
+  // 2026-12-23: Back on a TV sends Escape to the open dialog. The card ignored
+  // it and stayed up for its whole minute, and closing it left focus on <body>,
+  // where a remote cannot see or move it.
+  it('closes on Escape before the modal under it hears, and gives focus back', async () => {
+    const browser = installFakeBrowser({})
+    const onWindow = new Map<string, (e: unknown) => void>()
+    Object.assign(window, {
+      addEventListener: (type: string, fn: (e: unknown) => void) =>
+        void onWindow.set(type, fn),
+      removeEventListener: (type: string) => void onWindow.delete(type),
+    })
+    const { seen, report } = outcomes()
+    const { installChallengeHop } = await import('@/lib/challenge-hop')
+    installChallengeHop(report)
+    const field = { focus: vi.fn() }
+    Object.assign(document, { activeElement: field })
+    const pending = window.fetch('/api/search?q=dune')
+    await vi.advanceTimersByTimeAsync(SILENT_PASS_TIMEOUT_MS + 100)
+    // What Chrome does when the element holding focus leaves the page.
+    browser.wraps[0].remove = () =>
+      void Object.assign(document, { activeElement: document.body })
+
+    const other = {
+      key: 'a',
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn(),
+    }
+    onWindow.get('keydown')?.(other)
+    expect(other.stopPropagation).not.toHaveBeenCalled()
+
+    const escape = { ...other, key: 'Escape', stopPropagation: vi.fn() }
+    onWindow.get('keydown')?.(escape)
+    expect((await pending).status).toBe(403)
+    expect(escape.stopPropagation).toHaveBeenCalled()
+    expect(seen.map((o) => o.how)).toEqual(['dismissed'])
+    expect(field.focus).toHaveBeenCalled()
+    expect(onWindow.has('keydown')).toBe(false)
+  })
+
+  it('leaves focus alone when a check nobody saw ends', async () => {
+    installFakeBrowser({ solvesAt: 4000 })
+    const { installChallengeHop } = await import('@/lib/challenge-hop')
+    installChallengeHop()
+    const field = { focus: vi.fn() }
+    Object.assign(document, { activeElement: field })
+    const pending = window.fetch('/api/search?q=dune')
+    await vi.advanceTimersByTimeAsync(5000)
+    expect((await pending).status).toBe(200)
+    expect(field.focus).not.toHaveBeenCalled()
   })
 
   it('hops visibly only after the shown check also runs out', async () => {

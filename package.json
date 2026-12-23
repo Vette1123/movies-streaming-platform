@@ -62,6 +62,7 @@
     "share:probe": "node scripts/share-probe.mjs",
     "trial:probe": "node scripts/trial-probe.mjs",
     "search:probe": "node scripts/search-scroll-probe.mjs",
+    "pause:probe": "node scripts/pause-probe.mjs",
     "tap:probe": "node scripts/tap-probe.mjs",
     "restyle:sweep": "node scripts/restyle-sweep.mjs",
     "cls:probe": "node scripts/cls-probe.mjs",

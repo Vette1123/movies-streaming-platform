@@ -9,6 +9,7 @@ import {
   isTextEntry,
   pickSpatialTarget,
   playerCommand,
+  type TvPlayerCommand,
   type TvDirection,
   type TvMediaAction,
 } from '@/lib/tv-mode'
@@ -293,6 +294,17 @@ function rememberLink(event: MouseEvent): void {
   }
 }
 
+/**
+ * The app has one window and refuses a second, which is how embeds open their
+ * adverts. The site's own new-tab links go through this one instead: an address
+ * off the site is handed to the TV's browser (`openExternal` in the app).
+ */
+function openHere(event: MouseEvent): void {
+  if (!(event.target instanceof Element)) return
+  const link = event.target.closest<HTMLAnchorElement>('a[target="_blank"]')
+  if (link) link.target = '_self'
+}
+
 /** Rails fill in after the page does, so the link gets a while to turn up. */
 function findLeftLink(): () => HTMLElement | null {
   const left = leftLinks()[pageKey()]
@@ -413,6 +425,11 @@ function onPlayerMessage(event: MessageEvent): void {
   }
 }
 
+function playingAfter(kind: TvPlayerCommand['kind'], was: boolean): boolean {
+  if (kind === 'toggle') return !was
+  return kind === 'seek' ? was : kind === 'play'
+}
+
 /** Steers the house player through the messages Watch Together already uses. */
 function steerPlayer(action: TvMediaAction): boolean {
   if (action === 'stop') {
@@ -427,10 +444,9 @@ function steerPlayer(action: TvMediaAction): boolean {
     age: now - houseTick.at,
   })
   frame.postMessage({ source: TOGETHER_SOURCE, ...command }, houseTick.origin)
-  // The next report is up to two seconds away, and a second press must not
-  // act on the state this one just changed.
-  const playing =
-    command.kind === 'seek' ? houseTick.playing : command.kind === 'play'
+  // The next report is up to two seconds away, and a second skip must count
+  // from where this press left the film.
+  const playing = playingAfter(command.kind, houseTick.playing)
   const elapsed = houseTick.playing ? (now - houseTick.at) / 1000 : 0
   houseTick = {
     ...houseTick,
@@ -609,6 +625,12 @@ export function TvRemote() {
     window.addEventListener('message', onPlayerMessage)
     window.addEventListener('popstate', onPopState)
     document.addEventListener('click', rememberLink, true)
+    document.addEventListener('click', openHere, true)
+    const openWindow = window.open
+    window.open = (url) => {
+      if (url) window.location.assign(url)
+      return null
+    }
     // `load` does not bubble; an iframe's is only seen on the way down.
     document.addEventListener('load', onFrameLoad, true)
     window.__reelyTvBack = handleBack
@@ -623,6 +645,8 @@ export function TvRemote() {
       window.removeEventListener('message', onPlayerMessage)
       window.removeEventListener('popstate', onPopState)
       document.removeEventListener('click', rememberLink, true)
+      document.removeEventListener('click', openHere, true)
+      window.open = openWindow
       document.removeEventListener('load', onFrameLoad, true)
       delete window.__reelyTvBack
       delete window.__reelyTvMedia

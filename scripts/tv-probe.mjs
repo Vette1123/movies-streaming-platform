@@ -13,18 +13,24 @@
 //      pause and seek. Back reaches the server bar, then closes the player.
 //   5. Back on the first page is left to the app, or it could never be closed.
 //   6. ?tv=0 turns it all off.
+//   7. A link or script that wants a new window opens it in this one.
+//   8. Cloudflare's check, when it wants a press: the remote can tick it, Back
+//      puts it away, and either way the remote is where it was.
+//
+// Chrome runs with spatial navigation on, as WebView does on any device with no
+// touchscreen: it is what moves the remote inside a page that is not ours.
 //
 // 960x540 at 2x is what a 1080p Android TV reports (320dpi); TV_PROBE_SIZE=WxH
-// tries another. Browsing and the player run side by side in two browsers,
-// about a minute; `--only browse` or `--only player` runs one.
+// tries another. The parts run side by side in a browser each, about a minute;
+// `--only browse,gate` runs just those.
 //
-// Limits: desktop Chromium, not a TV's WebView, and no Android. Account and
-// ticket are mocked, as in hop-probe.
+// Limits: desktop Chromium, not a TV's WebView, and no Android. Account, ticket
+// and Cloudflare's check are mocked; the check's page is a cross-origin tick box.
 //
 // Run: pnpm dev, and `pnpm harness` in ../reely-pro-player, then
-//   pnpm tv:probe [origin] [--only browse|player]
+//   pnpm tv:probe [origin] [--only browse,player,gate,windows]
 // The live site, no servers needed:
-//   pnpm tv:probe https://www.reely.space --only browse
+//   pnpm tv:probe https://www.reely.space --only browse,gate,windows
 
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -59,7 +65,7 @@ const check = (ok, message, detail = '') => {
 
 try {
   await requireServer(APP, 'start `pnpm dev` first')
-  if (values.only !== 'browse') {
+  if (!values.only || values.only.includes('player')) {
     await requireServer(
       `${PLAYER}/play`,
       'run `pnpm harness` in ../reely-pro-player first'
@@ -104,12 +110,15 @@ const HYDRATED = (selector) => `(() => {
   return !!el && Object.keys(el).some((k) => k.startsWith('__react'))
 })()`
 
-async function openTv(port) {
+async function openTv(port, { signedIn }) {
   const browser = await openHeadlessChrome({
     port,
     label: 'tv-probe',
+    args: ['--enable-spatial-navigation'],
   })
   const { send, evaluate } = browser
+  /** A part's own answers, tried first: (URL) => { code, headers, body } | null */
+  let mock = () => null
 
   browser.onEvent((msg) => {
     if (msg.method !== 'Fetch.requestPaused') return
@@ -118,7 +127,19 @@ async function openTv(port) {
     try {
       body = request.postData ? JSON.parse(request.postData) : null
     } catch {}
-    const reply = answer(new URL(request.url).pathname, body)
+    const custom = mock(new URL(request.url))
+    if (custom) {
+      void send('Fetch.fulfillRequest', {
+        requestId,
+        responseCode: custom.code,
+        responseHeaders: Object.entries(custom.headers ?? {}).map(
+          ([name, value]) => ({ name, value })
+        ),
+        body: Buffer.from(custom.body ?? '').toString('base64'),
+      })
+      return
+    }
+    const reply = signedIn ? answer(new URL(request.url).pathname, body) : null
     void send('Fetch.fulfillRequest', {
       requestId,
       responseCode: reply ? 200 : 404,
@@ -145,6 +166,8 @@ async function openTv(port) {
     ArrowLeft: 37,
     ArrowRight: 39,
     Enter: 13,
+    Tab: 9,
+    Escape: 27,
   }
 
   const press = async (key, settle = 350) => {
@@ -219,6 +242,21 @@ async function openTv(port) {
       : { missing: document.body.innerText.slice(0, 200) }
   })()`)
 
+  // A film that has run dry, as the player sees one: still going, no data.
+  await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `{
+      const real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'readyState')
+      Object.defineProperty(HTMLMediaElement.prototype, 'readyState', {
+        ...real,
+        get() { return this.hasAttribute('data-tv-dry') ? 2 : real.get.call(this) },
+      })
+    }`,
+  })
+  const runDry = (dry) =>
+    inPlayer(
+      `document.querySelector('video').toggleAttribute('data-tv-dry', ${dry})`
+    )
+
   // TV_PROBE_SHOTS=<dir> keeps a picture of each stop, for a UI review.
   const shot = async (name) => {
     if (!process.env.TV_PROBE_SHOTS) return
@@ -227,6 +265,11 @@ async function openTv(port) {
       join(process.env.TV_PROBE_SHOTS, `${name}.png`),
       Buffer.from(result.data, 'base64')
     )
+  }
+
+  const tabs = async () => {
+    const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json()
+    return targets.filter((target) => target.type === 'page').length
   }
 
   const until = (what, read) => waitFor(what, read, 8000).catch(() => null)
@@ -248,21 +291,26 @@ async function openTv(port) {
   })
   await send('Emulation.setUserAgentOverride', { userAgent: TV_UA })
   await send('Fetch.enable', {
-    patterns: [{ urlPattern: `${APP}/api/*` }],
+    patterns: [
+      { urlPattern: `${APP}/api/*` },
+      // Where the site's own links lead, so no check leaves for the real thing.
+      { urlPattern: 'https://github.com/*', resourceType: 'Document' },
+    ],
   })
-  await send('Page.addScriptToEvaluateOnNewDocument', {
-    source: `if (location.origin === ${JSON.stringify(APP)}) { document.cookie = 'reely_account=1; path=/'; localStorage.setItem('reely_profile', ${JSON.stringify(
-      JSON.stringify({
-        email: 'probe@example.test',
-        name: 'Probe',
-        picture: null,
-        pro: true,
-        accent: null,
-        density: null,
-        presets: 0,
-      })
-    )}) }`,
-  })
+  if (signedIn)
+    await send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `if (location.origin === ${JSON.stringify(APP)}) { document.cookie = 'reely_account=1; path=/'; localStorage.setItem('reely_profile', ${JSON.stringify(
+        JSON.stringify({
+          email: 'probe@example.test',
+          name: 'Probe',
+          picture: null,
+          pro: true,
+          accent: null,
+          density: null,
+          presets: 0,
+        })
+      )}) }`,
+    })
 
   return {
     close: browser.close,
@@ -277,8 +325,13 @@ async function openTv(port) {
     shot,
     until,
     media,
+    runDry,
     back,
     playerOpen,
+    tabs,
+    setMock: (fn) => {
+      mock = fn
+    },
   }
 }
 
@@ -456,6 +509,7 @@ async function player(tv) {
     shot,
     until,
     media,
+    runDry,
     back,
     playerOpen,
   } = tv
@@ -574,6 +628,21 @@ async function player(tv) {
   check(await until('play', playing), 'the play/pause key plays')
   await media('pause')
   check(await until('pause', paused), 'the pause key pauses')
+
+  // Buffering reads as "not playing", which made both keys say play again.
+  await media('play')
+  await until('play', playing)
+  await runDry(true)
+  await sleep(2500)
+  await media('toggle')
+  check(await until('pause', paused), 'the play/pause key pauses a dry stream')
+  await media('play')
+  await until('play', playing)
+  await press('Enter')
+  check(await until('pause', paused), 'OK pauses a dry stream')
+  await runDry(false)
+  await media('pause')
+
   const from = (await video()).t
   await media('next')
   check(
@@ -613,13 +682,163 @@ async function player(tv) {
   )
 }
 
-const PARTS = { browse, player }
-const names = values.only ? [values.only] : Object.keys(PARTS)
+async function windows(tv) {
+  const { evaluate, press, open } = tv
+  const before = await tv.tabs()
+  const lands = async (start) => ({
+    opened: (await tv.tabs()) - before,
+    went: !!(await tv.until('the page to move', () =>
+      evaluate(`location.href.startsWith(${JSON.stringify(start)})`)
+    )),
+  })
+  const PLAN = 'a[target="_blank"][href^="https://github.com/sponsors"]'
+  await open('/support?tv=1', HYDRATED(PLAN))
+  await evaluate(`document.querySelector(${JSON.stringify(PLAN)}).focus()`)
+  await press('Enter')
+  const plan = await lands('https://github.com/sponsors')
+  check(plan.went && !plan.opened, 'OK on a plan opens its checkout here', plan)
+  await open('/support?tv=1', HYDRATED(PLAN))
+  await evaluate(`void window.open('/kodi', '_blank')`)
+  const script = await lands(`${APP}/kodi`)
+  check(
+    script.went && !script.opened,
+    'and so does a page opened from a script',
+    script
+  )
+}
+
+const CHECK_CARD = '[role="dialog"][aria-label="Quick security check"]'
+
+// Cloudflare's page as the remote meets it: ours by address, with the tick box
+// in a frame from another origin.
+const CHECK_PAGE = `<!doctype html><title>Just a moment...</title>
+<iframe width="300" height="80" src="data:text/html,${encodeURIComponent(
+  '<label><input type="checkbox" onchange="parent.postMessage(1,\'*\')"> Verify you are human</label>'
+)}"></iframe><script>onmessage = () => location.replace('/api/verify/done')</script>`
+
+async function gate(tv) {
+  const { evaluate, waitFor, press, state, open, back, shot, until } = tv
+  let passed = false
+  let asked = 0
+  tv.setMock((url) => {
+    if (url.pathname === '/api/verify') {
+      asked++
+      return {
+        code: 200,
+        headers: { 'content-type': 'text/html' },
+        body: CHECK_PAGE,
+      }
+    }
+    if (url.pathname === '/api/verify/done') {
+      passed = true
+      return { code: 302, headers: { location: '/robots.txt' } }
+    }
+    if (url.pathname !== '/api/search') return null
+    if (!passed) return { code: 403, headers: { 'cf-mitigated': 'challenge' } }
+    return {
+      code: 200,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        results: [],
+        page: 1,
+        total_pages: 0,
+        total_results: 0,
+      }),
+    }
+  })
+  const card = () => evaluate(`!!document.querySelector('${CHECK_CARD}')`)
+  const searching = () =>
+    evaluate(
+      `document.activeElement?.matches('input[cmdk-input], [role="dialog"] input') ?? false`
+    )
+  const search = async (text) => {
+    await waitFor('the search button', () =>
+      evaluate(`(() => {
+        const button = [...document.querySelectorAll('.site-header button')]
+          .find((el) => /search/i.test(el.textContent + el.ariaLabel))
+        button?.focus()
+        return !!button
+      })()`)
+    )
+    await press('Enter')
+    await waitFor('the search box', searching)
+    await tv.send('Input.insertText', { text })
+    await waitFor('the check to ask for a press', card, 16000)
+    await sleep(400)
+  }
+
+  await open('/?tv=1', HYDRATED('[data-carousel-stage]'))
+  await search('alien')
+  await shot('check')
+  check(
+    (await evaluate(`document.activeElement?.title`)) === 'Security check',
+    'a check that wants a press takes the remote',
+    await state()
+  )
+  // The page, the box in it, then the button under both.
+  for (let i = 0; i < 3; i++) await press('ArrowDown')
+  const later = await state()
+  check(
+    later.label === 'Not now' && later.ring,
+    'Down reaches "Not now"',
+    later
+  )
+  await shot('check-not-now')
+  const fits = await evaluate(`(() => {
+    const card = document.querySelector('${CHECK_CARD}').firstElementChild.getBoundingClientRect()
+    return { top: Math.round(card.top), bottom: Math.round(card.bottom), screen: innerHeight }
+  })()`)
+  check(
+    fits.top >= 0 && fits.bottom <= fits.screen,
+    'the whole check fits on the screen',
+    fits
+  )
+  // The first Tab leaves for the browser's own bar, the second comes back.
+  for (let i = 0; i < 2; i++) await press('Tab')
+  check(
+    (await evaluate(`document.activeElement?.title`)) === 'Security check',
+    'Tab goes round inside the check',
+    await state()
+  )
+  check((await back()) === true, 'Back on the check stays on the page')
+  check(!(await card()), 'and puts the check away')
+  check(
+    await searching(),
+    'and the remote is in the search box again',
+    await state()
+  )
+  await back()
+  await sleep(400)
+
+  // A keyboard's Escape is pressed inside the frame, where the card opens.
+  await search('heat')
+  await press('Escape')
+  check(
+    !(await card()) && (await searching()),
+    'Escape inside the frame does the same',
+    await state()
+  )
+  await back()
+  await sleep(400)
+
+  await search('dune')
+  for (const key of ['ArrowDown', 'ArrowDown', 'Enter']) await press(key)
+  check(
+    await until('the tick', async () => passed && !(await card())),
+    'the remote can tick the check',
+    { passed, asked, ...(await state()) }
+  )
+  check(await searching(), 'and carry on in the search box', await state())
+}
+
+const PARTS = { browse, player, gate, windows }
+const names = values.only?.split(',') ?? Object.keys(PARTS)
 await Promise.all(
   names.map(async (name, i) => {
     let tv
     try {
-      tv = await openTv(PORT + i)
+      // Signed out for the plans: a supporter is not shown them.
+      tv = await openTv(PORT + i, { signedIn: name !== 'windows' })
       await PARTS[name](tv)
     } catch (error) {
       console.error(

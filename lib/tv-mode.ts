@@ -147,19 +147,21 @@ export interface TvPlayerTick {
 }
 
 export interface TvPlayerCommand {
-  kind: 'play' | 'pause' | 'seek'
+  kind: 'play' | 'pause' | 'toggle' | 'seek'
   t?: number
 }
 
 const SKIP_SECONDS = 10
 
-/** What a media key asks of the house player, in its own message protocol. */
+/**
+ * What a media key asks of the house player, in its own message protocol. The
+ * player settles a toggle: its reports say "not playing" while it buffers.
+ */
 export function playerCommand(
   action: Exclude<TvMediaAction, 'stop'>,
   tick: TvPlayerTick
 ): TvPlayerCommand {
-  if (action === 'play' || action === 'pause') return { kind: action }
-  if (action === 'toggle') return { kind: tick.playing ? 'pause' : 'play' }
+  if (action !== 'next' && action !== 'prev') return { kind: action }
   const at = tick.t + (tick.playing ? tick.age / 1000 : 0)
   const step = action === 'next' ? SKIP_SECONDS : -SKIP_SECONDS
   return { kind: 'seek', t: Math.max(0, at + step) }
