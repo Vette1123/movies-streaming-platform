@@ -15,6 +15,7 @@ import {
 } from '@/services/series'
 
 import { siteConfig } from '@/config/site'
+import { COUNTRIES } from '@/lib/countries'
 import { MOVIE_GENRES_WITH_SLUG, TV_GENRES_WITH_SLUG } from '@/lib/genres'
 import {
   buildCollectionStaticParams,
@@ -319,6 +320,16 @@ function staticRoutes(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly' as const,
       priority: 0.7,
     },
+    // Country hubs. Their first grid is the last four months of releases, so
+    // they turn over with every deploy.
+    ...COUNTRIES.flatMap(({ slug }) =>
+      ['/movies', '/tv-shows'].map((basePath) => ({
+        url: `${baseUrl}${basePath}/country/${slug}`,
+        lastModified: CONTENT_REFRESHED_AT,
+        changeFrequency: 'daily' as const,
+        priority: 0.8,
+      }))
+    ),
     // Year hubs. Weekly for the current year (it keeps filling up), yearly for
     // the ones that are finished — the honest answer in both cases.
     ...yearRange().flatMap((year) => {

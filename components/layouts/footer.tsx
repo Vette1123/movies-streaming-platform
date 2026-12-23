@@ -5,6 +5,7 @@ import { siteConfig } from '@/config/site'
 import { SUPPORT_EMAIL, supportMailto } from '@/config/support'
 import { isAppRoute } from '@/lib/app-route'
 import { COMPANION_APPS } from '@/lib/apps'
+import { COUNTRIES } from '@/lib/countries'
 import { cn } from '@/lib/utils'
 import { AppPromo } from '@/components/app-promo'
 import { NewsletterSignup } from '@/components/newsletter-signup'
@@ -15,7 +16,13 @@ import { StoreLink } from '../store-link'
 import { buttonVariants } from '../ui/button'
 
 const SITE_LINKS = [
+  { href: `/movies/country/${COUNTRIES[0].slug}`, label: 'Movies by country' },
+  {
+    href: `/tv-shows/country/${COUNTRIES[0].slug}`,
+    label: 'TV shows by country',
+  },
   { href: '/start', label: 'What should I watch?' },
+  { href: '/watch-together', label: 'Watch together' },
   { href: '/rss.xml', label: 'RSS feed' },
   { href: '/lists', label: 'Lists and people' },
   { href: '/people', label: 'Actors and directors' },
@@ -38,7 +45,16 @@ const SITE_LINKS = [
   // A real address rather than a form. Every page carries it, because the person
   // who needs it most — somebody whose payment did not switch anything on — is
   // exactly the person who will not go looking for a contact page.
-  { href: supportMailto('Hello'), label: `Email: ${SUPPORT_EMAIL}` },
+  {
+    href: supportMailto('Hello'),
+    // Breaks at the @ in a phone-width column, not one letter from the end.
+    label: (
+      <>
+        Email: {SUPPORT_EMAIL.split('@')[0]}@<wbr />
+        {SUPPORT_EMAIL.split('@')[1]}
+      </>
+    ),
+  },
 ]
 
 // The stack, as links. A list rather than a sentence: the prose version had to
@@ -95,7 +111,7 @@ export function Footer() {
           <AppPromo placement="footer" />
         </div>
       </div>
-      <div className="container grid grid-cols-1 gap-10 py-12 lg:grid-cols-[1.6fr_1fr_1.1fr] lg:gap-12">
+      <div className="container grid grid-cols-1 gap-10 py-12 lg:grid-cols-[1.3fr_1.4fr_1.1fr] lg:gap-12">
         {/* The app named and explained on every page, not only the homepage:
             anyone who lands deep in the catalogue should be able to tell what
             this site is without scrolling back to a poster wall. */}
@@ -125,7 +141,7 @@ export function Footer() {
           <p className="text-xs font-semibold tracking-wide text-foreground uppercase">
             Site
           </p>
-          <ul className="space-y-2">
+          <ul className="columns-2 space-y-2 gap-x-6">
             {siteLinks.map(({ href, label }) => (
               <li key={href}>
                 {/* `inline-block py-1` so the row is 25px rather than the 17px

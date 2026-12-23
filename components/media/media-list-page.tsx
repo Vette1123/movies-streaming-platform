@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { MediaResponse } from '@/types/media'
 import { siteConfig } from '@/config/site'
+import { COUNTRIES } from '@/lib/countries'
 import { MOVIE_GENRES_WITH_SLUG, TV_GENRES_WITH_SLUG } from '@/lib/genres'
 import { toListEntries } from '@/lib/media'
 import { MediaListPageConfig } from '@/lib/media-page'
@@ -22,6 +23,8 @@ import { SectionErrorBoundary } from '@/components/section-error-boundary'
 
 /** Recent enough to be worth a link from the hub; the rest chain from there. */
 const YEARS_LINKED = 8
+/** The first of config/countries.json: where the visitors' titles come from. */
+const COUNTRIES_LINKED = 8
 
 interface HubLink {
   href: string
@@ -114,8 +117,8 @@ export const MediaListPage = ({
           filter sidebar can express the same queries, but it renders
           client-side into a URL robots.txt disallows; these are prerendered
           documents a crawler can follow. Before the genre row, the 35 genre
-          hubs had no link from either browse page. Recent years only; the
-          rest chain off any one of them. */}
+          hubs had no link from either browse page. Recent years and
+          the first countries only; the rest chain off any one of them. */}
       <div className="mb-8 space-y-3">
         <HubLinkRow
           label="By genre:"
@@ -137,6 +140,14 @@ export const MediaListPage = ({
               href: `${config.path}/year/${year}`,
               label: String(year),
             }))}
+        />
+        <HubLinkRow
+          label="By country:"
+          ariaLabel={`${config.title} by country`}
+          links={COUNTRIES.slice(0, COUNTRIES_LINKED).map((country) => ({
+            href: `${config.path}/country/${country.slug}`,
+            label: country.name,
+          }))}
         />
       </div>
       {/* The filter sidebar + infinite grid is the most failure-prone island in

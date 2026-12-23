@@ -16,7 +16,10 @@ export interface ExtraInfoRow {
   name: string
   value: string | number | undefined
   className?: string
+  /** The value is a person's name: link it to a search for them. */
   isLink?: boolean
+  /** The value has a page on this site. */
+  href?: string
 }
 
 interface DetailsExtraInfoLayoutProps {
@@ -93,7 +96,15 @@ export const DetailsExtraInfoLayout = ({
           <React.Fragment key={info.name}>
             <dt className="text-muted-foreground">{info.name}</dt>
             <dd className="font-medium">
-              {info.isLink ? (
+              {info.href && (
+                <Link
+                  href={info.href}
+                  className="underline underline-offset-4 transition-colors hover:text-cyan-200"
+                >
+                  {info.value}
+                </Link>
+              )}
+              {!info.href && info.isLink && (
                 <Link
                   href={personSearchHref(String(info.value))}
                   target="_blank"
@@ -105,7 +116,8 @@ export const DetailsExtraInfoLayout = ({
                   </span>
                   <Icons.arrowRight className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
                 </Link>
-              ) : (
+              )}
+              {!info.href && !info.isLink && (
                 <span className={cn('tabular-nums', info.className)}>
                   {info.value}
                 </span>

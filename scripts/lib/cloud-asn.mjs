@@ -55,6 +55,8 @@ export const STATIC_HUB_PREFIXES = [
   '/tv-shows/genre',
   '/movies/year',
   '/tv-shows/year',
+  '/movies/country',
+  '/tv-shows/country',
 ]
 
 // The deploy smoke test (.github/workflows/deploy.yml) runs on GitHub Actions,

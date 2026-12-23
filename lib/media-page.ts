@@ -7,7 +7,7 @@ import { RAIL_LIMIT } from '@/lib/constants'
 import { genreNames, getMediaShareImage } from '@/lib/media'
 import { withSiteSocial } from '@/lib/page-metadata'
 import { mediaDescription } from '@/lib/seo-description'
-import { mediaDocHeading, mediaHeading } from '@/lib/seo-title'
+import { mediaDocHeading, mediaHeading, pageTitle } from '@/lib/seo-title'
 
 // Shared plumbing for the near-identical movies vs tv-shows routes. The two
 // browse-list pages were ~95% the same and the two detail pages shared an
@@ -351,7 +351,7 @@ export function buildDetailsMetadata(input: DetailsMetadataInput): Metadata {
   // alongside it. Both shared with the Worker's tail-id fallback so a
   // prerendered page and a fallback one read identically — see lib/seo-title.ts.
   const heading = mediaHeading({ title: input.title, year, kind })
-  const title = mediaDocHeading({ title: input.title, year, kind })
+  const title = pageTitle(mediaDocHeading({ title: input.title, year, kind }))
   // Shared with the Worker's tail-id fallback so a prerendered page and a
   // fallback one describe a title identically — see lib/seo-description.ts.
   const description = mediaDescription({

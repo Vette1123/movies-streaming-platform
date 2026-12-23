@@ -13,10 +13,19 @@ import { siteConfig } from '@/config/site'
  * A heading that already names the site (a public profile, the lists
  * directory) is left alone rather than saying it twice.
  */
-export const docTitle = (heading: string) =>
+const withBrand = (heading: string) =>
   heading.includes(siteConfig.name)
     ? heading
     : `${heading} | ${siteConfig.name}`
+
+const fits = (heading: string) => withBrand(heading).length <= TITLE_MAX
+
+/**
+ * The whole `<title>`. A film's name can fill TITLE_MAX by itself, and then the
+ * site name goes, not the film's: Google prints the site name above the result.
+ */
+export const docTitle = (heading: string) =>
+  fits(heading) ? withBrand(heading) : heading
 
 export interface MediaTitleInput {
   title: string
@@ -94,7 +103,7 @@ export const mediaDocHeading = (
   const fitted = TITLE_INTENTS[input.kind]
     .filter((intent) => input.trailer !== false || !intent.includes('Trailer'))
     .map((intent) => `${heading} — ${intent}`)
-    .find((candidate) => docTitle(candidate).length <= TITLE_MAX)
+    .find(fits)
   return fitted ?? heading
 }
 
@@ -108,7 +117,7 @@ export const mediaDocHeading = (
  */
 export const hubDocHeading = (heading: string, intent: string) => {
   const candidate = `${heading} — ${intent}`
-  return docTitle(candidate).length <= TITLE_MAX ? candidate : heading
+  return fits(candidate) ? candidate : heading
 }
 
 /** A franchise page's `<title>` heading, shared with the Worker's tail path. */
@@ -161,4 +170,4 @@ export const aboutHeading = (title: string) => `About ${title}`
  * that a page cannot pick up the brand twice by either route.
  */
 export const pageTitle = (heading: string): string | { absolute: string } =>
-  heading.includes(siteConfig.name) ? { absolute: heading } : heading
+  docTitle(heading) === heading ? { absolute: heading } : heading

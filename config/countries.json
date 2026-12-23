@@ -1,0 +1,68 @@
+[
+  {
+    "code": "KR",
+    "slug": "south-korea",
+    "name": "South Korea",
+    "adjective": "Korean"
+  },
+  { "code": "CN", "slug": "china", "name": "China", "adjective": "Chinese" },
+  { "code": "JP", "slug": "japan", "name": "Japan", "adjective": "Japanese" },
+  { "code": "TH", "slug": "thailand", "name": "Thailand", "adjective": "Thai" },
+  {
+    "code": "TW",
+    "slug": "taiwan",
+    "name": "Taiwan",
+    "adjective": "Taiwanese"
+  },
+  {
+    "code": "HK",
+    "slug": "hong-kong",
+    "name": "Hong Kong",
+    "adjective": "Hong Kong"
+  },
+  {
+    "code": "PH",
+    "slug": "philippines",
+    "name": "Philippines",
+    "adjective": "Filipino"
+  },
+  {
+    "code": "ID",
+    "slug": "indonesia",
+    "name": "Indonesia",
+    "adjective": "Indonesian"
+  },
+  { "code": "IN", "slug": "india", "name": "India", "adjective": "Indian" },
+  {
+    "code": "PK",
+    "slug": "pakistan",
+    "name": "Pakistan",
+    "adjective": "Pakistani"
+  },
+  { "code": "TR", "slug": "turkey", "name": "Turkey", "adjective": "Turkish" },
+  { "code": "EG", "slug": "egypt", "name": "Egypt", "adjective": "Egyptian" },
+  { "code": "ES", "slug": "spain", "name": "Spain", "adjective": "Spanish" },
+  { "code": "MX", "slug": "mexico", "name": "Mexico", "adjective": "Mexican" },
+  {
+    "code": "CO",
+    "slug": "colombia",
+    "name": "Colombia",
+    "adjective": "Colombian"
+  },
+  {
+    "code": "BR",
+    "slug": "brazil",
+    "name": "Brazil",
+    "adjective": "Brazilian"
+  },
+  { "code": "FR", "slug": "france", "name": "France", "adjective": "French" },
+  { "code": "DE", "slug": "germany", "name": "Germany", "adjective": "German" },
+  { "code": "IT", "slug": "italy", "name": "Italy", "adjective": "Italian" },
+  { "code": "PL", "slug": "poland", "name": "Poland", "adjective": "Polish" },
+  {
+    "code": "GB",
+    "slug": "united-kingdom",
+    "name": "United Kingdom",
+    "adjective": "British"
+  }
+]

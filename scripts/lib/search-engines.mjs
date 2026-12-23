@@ -311,7 +311,7 @@ export function bingSummary({
   }
   const prior = days.slice(-WEEK - 1, -1)
   lines.push(
-    `crawl ${bingDay(last.Date)}: ${last.CrawledPages} crawled, ${last.InIndex} in index, ${last.CrawlErrors} errors (4xx ${last.Code4xx}, 5xx ${last.Code5xx}, timeouts ${last.ConnectionTimeout})`
+    `crawl ${bingDay(last.Date)}: ${last.CrawledPages} crawled, ${last.InIndex} in index, ${last.CrawlErrors} errors; URLs Bing still files under an old answer: 4xx ${last.Code4xx}, 5xx ${last.Code5xx}, timeouts ${last.ConnectionTimeout}`
   )
   for (const k of BING_COUNTERS) {
     const base = median(prior.map((d) => Number(d[k]) || 0))

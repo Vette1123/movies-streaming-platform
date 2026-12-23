@@ -1,6 +1,5 @@
 import React from 'react'
 import { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { discoverMovies, discoverSeries } from '@/services/discover'
 
@@ -16,11 +15,9 @@ import {
   itemListJsonLd,
   JsonLd,
 } from '@/lib/structured-data'
-import { cn } from '@/lib/utils'
 import { yearIntro } from '@/lib/year-intro'
 import { isValidYear, yearRange } from '@/lib/year-range'
-import { chipVariants } from '@/components/ui/chip'
-import { Card } from '@/components/card'
+import { HubSiblingNav, PosterGrid } from '@/components/media/hub-parts'
 
 /**
  * "Best movies of 2019" — a year, as a page.
@@ -172,43 +169,21 @@ export async function YearPage({
 
       {/* Sibling years. One of these pages reaches all of them, which is what
           keeps the set out of the orphan pile. */}
-      <nav
-        aria-label={`${config.sectionLabel} by year`}
-        className="mb-8 flex flex-wrap gap-2"
-      >
-        {yearRange().map((sibling) => {
-          const isCurrent = String(sibling) === year
-          return (
-            <Link
-              key={sibling}
-              href={`${config.basePath}/year/${sibling}`}
-              aria-current={isCurrent ? 'page' : undefined}
-              className={cn(
-                chipVariants({
-                  variant: isCurrent ? 'primary' : 'neutral',
-                  interactive: isCurrent ? 'current' : 'subtle',
-                }),
-                'text-sm'
-              )}
-            >
-              {sibling}
-            </Link>
-          )
-        })}
-      </nav>
+      <HubSiblingNav
+        label={`${config.sectionLabel} by year`}
+        siblings={yearRange().map((sibling) => ({
+          href: `${config.basePath}/year/${sibling}`,
+          label: String(sibling),
+          isCurrent: String(sibling) === year,
+        }))}
+      />
 
       {results.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Nothing on file for {year} yet.
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-          {results.map((item) => (
-            <div key={item.id} className="group/card">
-              <Card item={item} itemType={config.mediaType} />
-            </div>
-          ))}
-        </div>
+        <PosterGrid items={results} mediaType={config.mediaType} />
       )}
     </section>
   )

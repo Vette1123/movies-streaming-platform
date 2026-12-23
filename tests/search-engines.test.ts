@@ -206,6 +206,15 @@ describe('bingSummary', () => {
     expect(bingSummary(read(day(20))).problems).toEqual([])
   })
 
+  // The 5xx count went 37 → 35 in three weeks with no failed request on our
+  // side: it is a list of URLs, and "35 errors today" sent a sweep after nothing.
+  it('does not call the running URL counts errors of the day', () => {
+    const line = bingSummary(read(day(20))).lines.find((l) =>
+      l.startsWith('crawl 2026-11-20')
+    )
+    expect(line).toContain('0 errors; URLs Bing still files under')
+  })
+
   it('a counter jumping off its week is (timeouts 1 → 27, 2026-11-20)', () => {
     expect(
       bingSummary(read(day(20, { ConnectionTimeout: 27 }))).problems

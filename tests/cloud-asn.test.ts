@@ -1,8 +1,10 @@
 import {
   cloudAsnExpr,
   isRefusedCloudRequest,
+  STATIC_HUB_PREFIXES,
   trustedBotExpr,
 } from '@/scripts/lib/cloud-asn.mjs'
+import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const AZURE = 8075
@@ -71,5 +73,18 @@ describe('cloud ASN block', () => {
     )
     expect(expr).toContain('"/movies/genre"')
     expect(expr).toContain('"/movies/550"')
+  })
+})
+
+describe('STATIC_HUB_PREFIXES', () => {
+  // The country hubs shipped with these rules in place: left off the list, every
+  // reader of a prerendered page would have been sent through a challenge.
+  it('names every hub folder under /movies and /tv-shows', () => {
+    const hubs = ['movies', 'tv-shows'].flatMap((section) =>
+      readdirSync(`app/${section}`, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && /^[a-z]/.test(entry.name))
+        .map((entry) => `/${section}/${entry.name}`)
+    )
+    expect(hubs.toSorted()).toEqual(STATIC_HUB_PREFIXES.toSorted())
   })
 })

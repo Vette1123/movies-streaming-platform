@@ -38,6 +38,7 @@ interface MovieDetails {
     iso_3166_1: string
     name: string
   }[]
+  origin_country?: string[]
   release_date: string
   revenue: number
   runtime: number

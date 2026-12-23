@@ -1,6 +1,5 @@
 import React from 'react'
 import { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { discoverMovies, discoverSeries } from '@/services/discover'
 
@@ -25,9 +24,8 @@ import {
   itemListJsonLd,
   JsonLd,
 } from '@/lib/structured-data'
-import { cn } from '@/lib/utils'
-import { chipVariants } from '@/components/ui/chip'
 import { DiscoverGrid } from '@/components/media/discover-grid'
+import { HubSiblingNav } from '@/components/media/hub-parts'
 import { SectionErrorBoundary } from '@/components/section-error-boundary'
 
 // One config per media type drives the two genre landing routes. The routes
@@ -152,24 +150,14 @@ export async function GenrePage({
       </div>
 
       {/* Sibling-genre nav — discoverability + internal linking for SEO. */}
-      <nav aria-label={config.navLabel} className="mb-8 flex flex-wrap gap-2">
-        {config.genres.map((g) => (
-          <Link
-            key={g.id}
-            href={`${config.basePath}/genre/${g.slug}`}
-            aria-current={g.slug === slug ? 'page' : undefined}
-            className={cn(
-              chipVariants({
-                variant: g.slug === slug ? 'primary' : 'neutral',
-                interactive: g.slug === slug ? 'current' : 'subtle',
-              }),
-              'text-sm'
-            )}
-          >
-            {g.name}
-          </Link>
-        ))}
-      </nav>
+      <HubSiblingNav
+        label={config.navLabel}
+        siblings={config.genres.map((g) => ({
+          href: `${config.basePath}/genre/${g.slug}`,
+          label: g.name,
+          isCurrent: g.slug === slug,
+        }))}
+      />
 
       {/* Genre infinite-scroll paginates through the Worker API; a failure
           there should leave the genre nav above it intact. */}
