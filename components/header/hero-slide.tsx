@@ -449,7 +449,10 @@ export function HeroSlide({
             while an auto top margin collapses to 0 and the overflow goes
             DOWNWARD into the 96px bottom padding that only holds the dots — so
             the copy stays fully readable. Desktop keeps the centered row. */}
-        <div className="relative container flex flex-1 flex-col gap-x-8 pt-20 sm:pt-24 lg:flex-row lg:items-center lg:justify-center lg:pt-24">
+        {/* The left arrow (carousel.tsx) ends 72px in and shows from lg. The
+            page margin only clears it from 1496px, so below that the copy
+            steps past it; it used to cover the language tag. */}
+        <div className="relative container flex flex-1 flex-col gap-x-8 pt-20 sm:pt-24 lg:flex-row lg:items-center lg:justify-center lg:pt-24 lg:pl-20 min-[93.5rem]:pl-8">
           {/* No height cap here on purpose. Capping the column (max-h-full) and
               clipping the text block was what sliced the overview through the
               middle of a line on short viewports. The copy is sized to FIT
@@ -575,6 +578,7 @@ export function HeroSlide({
                     target: 'button',
                   })
                 }
+                data-tv-start
                 // Shared with the detail hero's play button; see the note on
                 // heroWatchButton for the sizing.
                 className={heroWatchButton}

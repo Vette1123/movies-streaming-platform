@@ -4,6 +4,9 @@
 // It lives here rather than inside the bar's polling effect because it is the
 // only part of the room with rules, and rules are what a test can hold.
 
+/** Marks a message that steers the house player: `{ source, kind, t? }`. */
+export const TOGETHER_SOURCE = 'reely-together'
+
 /** How far out of step a guest may be before being pulled back, in seconds. */
 export const DRIFT_TOLERANCE = 3
 

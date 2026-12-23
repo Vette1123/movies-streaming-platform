@@ -17,6 +17,7 @@ import {
   organizationJsonLd,
   websiteJsonLd,
 } from '@/lib/structured-data'
+import { TV_BOOT_SCRIPT } from '@/lib/tv-mode'
 import { cn } from '@/lib/utils'
 import { AccountBoot } from '@/components/account/account-boot'
 import { BackRestore } from '@/components/back-restore'
@@ -30,6 +31,7 @@ import { InstallPrompt } from '@/components/pwa/install-prompt'
 import { ServiceWorkerRegister } from '@/components/pwa/service-worker-register'
 import { SiteSponsorSlot } from '@/components/sponsor-card'
 import { SupportNudgeHost } from '@/components/support/support-nudge-host'
+import { TvRemote } from '@/components/tv/tv-remote'
 import { ViewTransitionGuard } from '@/components/view-transition-guard'
 import { APPLE_SPLASH } from '@/app/_icons/apple-splash'
 import { versionedIcon } from '@/app/_icons/version'
@@ -279,6 +281,8 @@ export default function RootLayout({ children }: RootLayoutProps) {
           and it does nothing at all for everyone else. See lib/appearance.ts.
         */}
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT_SCRIPT }} />
+        {/* Ahead of first paint: TV mode for the Android app and ?tv=1. */}
+        <script dangerouslySetInnerHTML={{ __html: TV_BOOT_SCRIPT }} />
         {/* Ahead of first paint: see lib/back-restore.ts. */}
         <script dangerouslySetInnerHTML={{ __html: RETURNING_SCRIPT }} />
         {/* Ahead of every <img>: see lib/image-rescue.ts. */}
@@ -367,6 +371,8 @@ export default function RootLayout({ children }: RootLayoutProps) {
           <BackRestore />
           {/* Renders nothing: library sync + appearance, mounted once. */}
           <AccountBoot />
+          {/* Renders nothing: remote-first D-pad navigation outside the app. */}
+          <TvRemote />
         </div>
       </body>
     </html>

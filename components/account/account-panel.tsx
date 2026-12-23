@@ -732,8 +732,11 @@ function PlanSection({ account }: { account: AccountState }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/kodi" className={buttonVariants({ variant: 'outline' })}>
+          <Link href="/tv" className={buttonVariants({ variant: 'outline' })}>
             Set up your TV
+          </Link>
+          <Link href="/kodi" className={buttonVariants({ variant: 'outline' })}>
+            Use Kodi instead
           </Link>
           <a
             href={proMailto('Any plan', account.email)}

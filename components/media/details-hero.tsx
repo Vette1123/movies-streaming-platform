@@ -66,6 +66,8 @@ export const MovieDetailsHero = ({
       ? movieStreamUrl(sourceControl.source, movie.id, frameTokens)
       : ''
 
+  const closePlayback = React.useCallback(() => setPlaying(false), [])
+
   return (
     <DetailsHero
       movie={movie}
@@ -79,6 +81,7 @@ export const MovieDetailsHero = ({
       blurDataURL={blurDataURL}
       logoPath={logoPath}
       sourceControl={sourceControl}
+      onClosePlayback={closePlayback}
       onFinished={handleFinished}
       selfHost={
         movie?.id && !blocked

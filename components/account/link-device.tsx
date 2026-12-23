@@ -42,11 +42,17 @@ function SupportersOnly() {
     <div className="space-y-6">
       <Heading
         title="Linking a TV is for supporters"
-        body="The Reely Player on Kodi comes with supporting Reely. Once you do, this page will take your code."
+        body="The Reely Player on the TV app and Kodi comes with supporting Reely. Once you do, this page will take your code."
       />
       <div className="flex flex-wrap gap-3">
         <Link href="/support" className={buttonVariants({ size: 'lg' })}>
           Support Reely
+        </Link>
+        <Link
+          href="/tv"
+          className={buttonVariants({ size: 'lg', variant: 'outline' })}
+        >
+          Get the TV app
         </Link>
         <Link
           href="/kodi"
@@ -122,7 +128,7 @@ function CodeForm({ onLinked }: { onLinked: () => void }) {
     <form onSubmit={submit} className="space-y-6" noValidate>
       <Heading
         title="Link your TV"
-        body="Open Reely in Kodi, choose Link this TV, and enter the code it shows."
+        body="Open Reely on your TV, start signing in, and enter the code it shows."
       />
       <div className="space-y-2">
         <label htmlFor={CODE_INPUT_ID} className="text-sm font-medium">
@@ -159,14 +165,21 @@ function CodeForm({ onLinked }: { onLinked: () => void }) {
         {sending ? 'Linking…' : 'Link TV'}
       </Button>
       <p className="text-sm text-muted-foreground">
-        No add-on yet?{' '}
+        No app on the TV yet?{' '}
+        <Link
+          href="/tv"
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          Install Reely for Android TV
+        </Link>{' '}
+        or{' '}
         <Link
           href="/kodi"
           className="underline underline-offset-4 hover:text-foreground"
         >
-          See how to install it
+          use the Kodi add-on
         </Link>
-        . It needs Kodi 19 or newer.
+        .
       </p>
     </form>
   )

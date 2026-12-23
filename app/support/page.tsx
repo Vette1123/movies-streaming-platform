@@ -109,7 +109,7 @@ const FAQ = [
   },
   {
     q: 'Can I watch on my TV?',
-    a: 'Yes, on anything that runs Kodi 19 or newer, including Fire TV devices on Fire OS. Install the add-on from reely.space/kodi and link the TV with a short code from your phone. Newer Vega OS sticks cannot install Kodi.',
+    a: 'Yes. Install the Reely app on an Android TV, Google TV, Fire TV or IPTV box from reely.space/tv, or use the Kodi add-on from reely.space/kodi on Kodi 19 or newer. Link the TV once by entering a short code from your phone at reely.space/link. Newer Vega OS Fire TV sticks cannot install Kodi or Android APKs.',
   },
   {
     q: 'Will you really build what I ask for?',
@@ -281,7 +281,7 @@ function Flagships() {
 
 /**
  * The TV, on a band of its own: it is the one benefit with a screen to show, and
- * the way a visitor finds the setup guide at /kodi.
+ * the way a visitor finds the setup guide at /tv (or /kodi).
  */
 function OnYourTv() {
   const { Icon, title, body, link } = TV_FEATURE
@@ -301,12 +301,20 @@ function OnYourTv() {
           {body}
         </p>
         {link && (
-          <Link
-            href={link.href}
-            className={buttonVariants({ size: 'lg', variant: 'outline' })}
-          >
-            {link.label}
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={link.href}
+              className={buttonVariants({ size: 'lg', variant: 'outline' })}
+            >
+              {link.label}
+            </Link>
+            <Link
+              href="/kodi"
+              className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+            >
+              Use the Kodi add-on instead
+            </Link>
+          </div>
         )}
       </div>
       <TvLinkPreview />

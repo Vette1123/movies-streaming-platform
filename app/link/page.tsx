@@ -5,7 +5,7 @@ import { LinkDevice } from '@/components/account/link-device'
 
 export const metadata: Metadata = {
   title: 'Link your TV',
-  description: `Link Kodi on your TV to your ${siteConfig.name} account.`,
+  description: `Link the Reely TV app or Kodi add-on to your ${siteConfig.name} account.`,
   alternates: { canonical: '/link' },
   robots: { index: false, follow: false },
 }

@@ -51,6 +51,7 @@ Loaded on demand (path-scoped rules in `.claude/rules/`, read the one matching t
 - `.claude/rules/data-access.md` — layered TMDB data access, streaming servers, IMDb ratings, client state and URL. Read before touching `lib/`, `services/`, `hooks/`, `providers/`.
 - `.claude/rules/cloudflare.md` — the free-plan architecture (the core constraint). Read before touching the Worker, `wrangler.jsonc`, `db/`, `migrations/`, `scripts/` or any caching/routing.
 - `.claude/rules/kodi.md` — the Kodi add-on. Read before touching `kodi/` or `app/kodi/`.
+- `.claude/rules/tv.md` — the Android TV app and TV mode. Read before touching `tv/`, `components/tv/` or `lib/tv-mode.ts`.
 - `.claude/rules/app-layout.md` — App Router layout. Read before adding or moving a route or component under `app/` or `components/`.
 - `.claude/rules/analytics.md` — PostHog events and scripts. Read before adding an event, a feature, or a swallowed `catch`.
 

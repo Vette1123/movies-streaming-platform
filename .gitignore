@@ -24,6 +24,8 @@
 
 # Built from kodi/ by scripts/build-kodi-zip.mjs on every build:cf.
 /public/kodi/
+# Built from tv/ by scripts/build-tv-apk.mjs on every build:cf.
+/public/tv/
 __pycache__/
 
 # misc
