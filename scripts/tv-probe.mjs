@@ -23,6 +23,8 @@
 //
 // Run: pnpm dev, and `pnpm harness` in ../reely-pro-player, then
 //   pnpm tv:probe [origin] [--only browse|player]
+// The live site, no servers needed:
+//   pnpm tv:probe https://www.reely.space --only browse
 
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -57,10 +59,12 @@ const check = (ok, message, detail = '') => {
 
 try {
   await requireServer(APP, 'start `pnpm dev` first')
-  await requireServer(
-    `${PLAYER}/play`,
-    'run `pnpm harness` in ../reely-pro-player first'
-  )
+  if (values.only !== 'browse') {
+    await requireServer(
+      `${PLAYER}/play`,
+      'run `pnpm harness` in ../reely-pro-player first'
+    )
+  }
 } catch (error) {
   console.error(`✗ ${error.message}`)
   process.exit(1)
