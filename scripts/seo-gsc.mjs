@@ -129,7 +129,7 @@ if (json) {
   )
   if (report.trackers.length) {
     console.log(
-      `\nrank trackers, left out below (desktop only, many countries, no click): ${report.trackers.length}`
+      `\nrank trackers, left out below (desktop, many countries, no click): ${report.trackers.length}`
     )
     report.trackers.slice(0, 10).forEach((r) => console.log(row(r)))
   }

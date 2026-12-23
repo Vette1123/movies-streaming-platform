@@ -68,9 +68,27 @@ describe('gsc-rank', () => {
       ...from('ladies special', 'DESKTOP'),
       ...from('clicked', 'DESKTOP', 1),
       ...from('on phones too', 'DESKTOP'),
-      { keys: ['on phones too', 'c1', 'MOBILE'], clicks: 0, impressions: 1 },
+      { keys: ['on phones too', 'c1', 'MOBILE'], clicks: 0, impressions: 10 },
       { keys: ['one country', 'usa', 'DESKTOP'], clicks: 0, impressions: 900 },
     ])
     expect([...trackers]).toEqual(['ladies special'])
+  })
+
+  // 2026-12-23, social-media-downloader: one stray phone impression among 1,169
+  // put a tracker's query back at the top of the list.
+  it('still names a tracker with one stray phone impression', () => {
+    const desktop = Array.from({ length: 20 }, (_, i) => ({
+      keys: ['ladies special', `c${i}`, 'DESKTOP'],
+      clicks: 0,
+      impressions: 10,
+    }))
+    const stray = {
+      keys: ['ladies special', 'c1', 'MOBILE'],
+      clicks: 0,
+      impressions: 1,
+    }
+    expect([...rankTrackerQueries([...desktop, stray])]).toEqual([
+      'ladies special',
+    ])
   })
 })
