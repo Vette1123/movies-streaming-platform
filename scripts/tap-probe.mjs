@@ -16,6 +16,10 @@
  * against another run of this same probe.
  */
 import { openHeadlessChrome, sleep } from './lib/headless-chrome.mjs'
+import { siteHeaders } from './lib/site-headers.mjs'
+import { loadLocalEnv } from './load-env.mjs'
+
+loadLocalEnv()
 
 const args = process.argv.slice(2)
 const arg = (name, fallback) => {
@@ -99,7 +103,6 @@ const ACCOUNT = {
   name: 'Probe',
   prefs: '{}',
 }
-let signedIn = false
 
 const chrome = await openHeadlessChrome({ port: 9341, label: 'tap-probe' })
 const { send, evaluate } = chrome
@@ -125,11 +128,19 @@ const locate = (find) =>
     return r.width && r.y > 0 && r.y < innerHeight ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null
   })()`)
 
+// The live site answers a title page with the bot check unless the request has
+// the CI pass. Only our own pages get it, never the player or an image host.
+const OWN_PAGES = { urlPattern: `${base}/*`, resourceType: 'Document' }
+const withPass = (headers) =>
+  Object.entries({ ...siteHeaders(), ...headers }).map(([name, value]) => ({
+    name,
+    value: String(value),
+  }))
+
 async function signIn(on) {
-  signedIn = on
   const cookie = { name: 'reely_account', url: base }
   if (!on) {
-    await send('Fetch.disable')
+    await send('Fetch.enable', { patterns: [OWN_PAGES] })
     return send('Network.deleteCookies', cookie)
   }
   await send('Network.setCookie', { ...cookie, value: '1' })
@@ -150,12 +161,15 @@ const fulfil = (requestId, type, body) =>
   })
 
 chrome.onEvent(({ method, params }) => {
-  if (method !== 'Fetch.requestPaused' || !signedIn) return
+  if (method !== 'Fetch.requestPaused') return
   const { requestId, request } = params
   if (request.url === `${base}/api/auth/refresh`)
     return fulfil(requestId, 'application/json', JSON.stringify(ACCOUNT))
   if (!request.url.startsWith(base)) return fulfil(requestId, 'text/html', '')
-  return send('Fetch.continueRequest', { requestId })
+  return send('Fetch.continueRequest', {
+    requestId,
+    headers: withPass(request.headers),
+  })
 })
 
 /** The tap that has to happen first, untimed (Watch Now, for the switcher). */
@@ -249,6 +263,8 @@ try {
   })
   await send('Page.enable')
   await send('Network.enable')
+  // The service worker would fetch the pages itself, without the pass.
+  await send('Network.setBypassServiceWorker', { bypass: true })
   await send('Performance.enable')
   await send('Profiler.enable')
   await send('Page.addScriptToEvaluateOnNewDocument', { source: RECORDER })
