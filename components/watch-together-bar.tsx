@@ -14,6 +14,7 @@ import {
   inviteHref,
   planRemoteCommand,
   remoteHref,
+  TOGETHER_SOURCE,
 } from '@/lib/watch-together'
 import { useShare } from '@/hooks/use-share'
 import {
@@ -37,8 +38,6 @@ import {
 // Only the house player takes steering: an embed publishes its position but
 // accepts nothing back, so a guest watching on an embed sees the room's state
 // and stays where they are. Hosting from one works fine.
-
-export const TOGETHER_SOURCE = 'reely-together'
 
 const hostRoleLabel = (isHost: boolean, ended: boolean) => {
   // Ended first: a host whose room was swept controls nothing any more.

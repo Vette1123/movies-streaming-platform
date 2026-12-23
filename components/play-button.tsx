@@ -77,6 +77,7 @@ export function PlayButton({
   return (
     <button
       type="button"
+      data-tv-start
       onClick={handleClick}
       // The visible text says which episode; the name adds the title and spells
       // the numbers out. Both start with the same verb (see lib/play-cue.ts).

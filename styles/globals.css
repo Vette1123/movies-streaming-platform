@@ -962,6 +962,99 @@ html[data-density='compact'] {
   font-size: 93.75%;
 }
 
+/*
+  TV / remote mode. Set before first paint by TV_BOOT_SCRIPT in lib/tv-mode.ts
+  when the Android app loads (?tv=1, ReelyTV/1.0 UA) or someone opens ?tv=1.
+
+  The D-pad moves REAL DOM focus, so the ring has to read from across a room,
+  and focus scrolling has to keep targets clear of the fixed 64px header.
+  Type is nudged up 6.25% - enough for a 10-foot reading distance without
+  sending the 64px header row onto two lines at 960px CSS width.
+*/
+html[data-tv] {
+  font-size: 106.25%;
+  scroll-padding-top: 5rem;
+  scroll-padding-bottom: 2rem;
+}
+/* Leaves room for the row's title above the card, or moving up a row stops
+   with it under the header and nothing says which row this is. */
+html[data-tv] main a[href] {
+  scroll-margin-top: 3.5rem;
+}
+/* Foreground, not --ring: the accent ring vanished around accent buttons. */
+html[data-tv] :focus {
+  outline: 3px solid hsl(var(--foreground));
+  outline-offset: 4px;
+}
+/* Nothing to drag them with. */
+html[data-tv] ::-webkit-scrollbar {
+  display: none;
+}
+
+/* On a TV the player is the screen, not a box on the page. The bar with the
+   server switcher shows for five seconds, then gets off the picture; Back puts
+   the remote on it and it is there again. */
+html[data-tv] body[data-player-open] .site-header {
+  display: none;
+}
+html[data-tv] .player-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  padding: 0;
+  background: #000;
+}
+html[data-tv] .player-stage iframe {
+  border-radius: 0;
+  outline: none;
+}
+html[data-tv] .player-stage-controls {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  padding: 1rem 0 0;
+}
+/* Not `iframe:focus`: that stops matching once focus is inside the frame. The
+   bar stays while its server menu is open: that menu is portalled, so focus has
+   left the bar. */
+html[data-tv]
+  .player-stage-controls:not(:focus-within):not(:has([aria-expanded='true'])) {
+  animation: tv-bar-away 300ms ease-out 5s forwards;
+
+  /* A stalled-server notice mounts in here long after the bar has gone. Its own
+     keyframes, because a new name starts the clock again from the notice. Not
+     for good: an embed that never reports progress may be playing under it. */
+  &:has([role='status']) {
+    animation: tv-notice-away 300ms ease-out 30s forwards;
+  }
+}
+@keyframes tv-bar-away {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tv-notice-away {
+  to {
+    opacity: 0;
+  }
+}
+
+html[data-tv] .pwa-install-prompt,
+/* A keyboard's shortcut past the header. A remote points, and the app's own
+   first focus used to land here and paint it over the logo. */
+html[data-tv] a[href='#main-content'],
+html[data-tv] .site-header kbd,
+/* The menu in TV type is wider than a 1280px box has room for. The footer
+   still links this one. */
+html[data-tv] .site-header nav a[href='/disclaimer'],
+/* From 1024px these sat on the hero's copy. A 960px TV never had them: the
+   remote changes slides with the dots. */
+html[data-tv] [aria-label='Previous slide'],
+html[data-tv] [aria-label='Next slide'] {
+  display: none;
+}
+
 ::-webkit-scrollbar {
   width: 8px; /* Scrollbar width*/
 }

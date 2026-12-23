@@ -23,6 +23,7 @@ import {
 import { isSwipeClick, TAP_SLOP } from '@/lib/tap-slop'
 import { useCarousel } from '@/hooks/use-carousel'
 import { useIsoLayoutEffect } from '@/hooks/use-iso-layout-effect'
+import { useMounted } from '@/hooks/use-mounted'
 
 // Damping is just past critical for this stiffness, so it settles (~300ms) with
 // no overshoot - a carousel that wobbles past its stop looks broken, not springy.
@@ -164,6 +165,11 @@ export function Carousel({
     [setSlidePaused]
   )
 
+  // On a TV the remote owns the hero: autoplay would rotate the slide under a
+  // viewer who is reading it (and move a focused control off screen), and
+  // ArrowLeft/Right belong to spatial focus movement, not the slide deck.
+  const tvMode = useMounted() && document.documentElement.dataset.tv === '1'
+
   const {
     currentIndex,
     isMounted,
@@ -185,7 +191,7 @@ export function Carousel({
     // page, and the one WCAG 2.2.2 is actually about. It also stops the deck
     // pulling a fresh full-width backdrop every interval for someone who never
     // asked to be shown one.
-    autoPlay: autoPlay && !reduce,
+    autoPlay: autoPlay && !reduce && !tvMode,
     autoPlayInterval,
     externalPaused,
   })
@@ -516,6 +522,7 @@ export function Carousel({
 
   // Keyboard control when the carousel (or anything inside it) has focus.
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (document.documentElement.dataset.tv === '1') return
     if (e.key === 'ArrowLeft') {
       e.preventDefault()
       handleButtonClick(-1)
@@ -525,7 +532,7 @@ export function Carousel({
     }
   }
 
-  const showProgress = autoPlay && hasMultipleSlides && !reduce
+  const showProgress = autoPlay && hasMultipleSlides && !reduce && !tvMode
 
   // The active dot stretches into a pill that fills over the autoplay interval
   // (keyed by index so it restarts each slide, frozen while paused). Inactive

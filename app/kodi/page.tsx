@@ -6,7 +6,7 @@ import { siteConfig } from '@/config/site'
 import { DEFAULT_SHARE_IMAGE } from '@/lib/og/share-image'
 import { withSiteSocial } from '@/lib/page-metadata'
 import { buttonVariants } from '@/components/ui/button'
-import { KodiDownload } from '@/components/support/kodi-download'
+import { TvDownload } from '@/components/support/tv-download'
 import { TvLinkPreview } from '@/components/support/tv-link-preview'
 
 const TITLE = `${siteConfig.name} on Kodi`
@@ -73,7 +73,11 @@ export default function KodiPage() {
             {DESCRIPTION}
           </p>
           <div className="space-y-2.5">
-            <KodiDownload href={ZIP_PATH} />
+            <TvDownload
+              href={ZIP_PATH}
+              label="Download the add-on"
+              action="download"
+            />
             <p className="text-sm wrap-anywhere text-muted-foreground">
               {ZIP_URL}
             </p>
@@ -120,14 +124,23 @@ export default function KodiPage() {
         <p className="max-w-[62ch] leading-relaxed text-muted-foreground">
           Kodi 19 or newer works on any platform. On Fire TV it needs Fire OS:
           newer Vega OS sticks cannot install Kodi. Your link lasts 90 days,
-          then the TV asks for a new code.
+          then the TV asks for a new code. Prefer a native app? The Reely TV app
+          installs on Android TV, Google TV, Fire TV and IPTV boxes.
         </p>
-        <Link
-          href="/support"
-          className={buttonVariants({ size: 'lg', variant: 'outline' })}
-        >
-          See what supporters get
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/tv"
+            className={buttonVariants({ size: 'lg', variant: 'outline' })}
+          >
+            Get the TV app
+          </Link>
+          <Link
+            href="/support"
+            className={buttonVariants({ size: 'lg', variant: 'outline' })}
+          >
+            See what supporters get
+          </Link>
+        </div>
       </section>
     </div>
   )

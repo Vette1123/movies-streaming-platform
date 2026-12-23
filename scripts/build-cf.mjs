@@ -22,6 +22,9 @@ function run(command, extraEnv = {}) {
 const zipCode = run('node scripts/build-kodi-zip.mjs')
 if (zipCode !== 0) process.exit(zipCode)
 
+const apkCode = run('node scripts/build-tv-apk.mjs')
+if (apkCode !== 0) process.exit(apkCode)
+
 const buildCode = run('pnpm next build', { DEPLOY_TARGET: 'cloudflare' })
 if (buildCode !== 0) process.exit(buildCode)
 

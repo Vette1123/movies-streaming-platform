@@ -476,7 +476,7 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
           // Widens only where there is room to spare. It used to jump to 16rem
           // at lg, which is exactly the band where the desktop nav is fighting
           // for the same pixels.
-          'relative w-full justify-start pl-9 text-sm text-muted-foreground transition-colors hover:border-primary/40 sm:pr-14 md:w-44 xl:w-52 2xl:w-64'
+          'relative w-full justify-start pl-9 text-sm text-muted-foreground transition-colors hover:border-primary/40 sm:pr-14 md:w-44 min-[85rem]:w-52 2xl:w-64'
         )}
         onClick={() => setOpen(true)}
         {...props}

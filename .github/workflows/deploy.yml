@@ -292,6 +292,11 @@ jobs:
           NEXT_PUBLIC_SEARCH_ACTOR_GOOGLE: ${{ secrets.NEXT_PUBLIC_SEARCH_ACTOR_GOOGLE }}
           NEXT_PUBLIC_POSTHOG_KEY: ${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}
           NEXT_PUBLIC_POSTHOG_HOST: ${{ secrets.NEXT_PUBLIC_POSTHOG_HOST }}
+          # Signs the Android TV app (scripts/build-tv-apk.mjs) with the same
+          # key every deploy so a new version installs over the old one. The workflow fails
+          # loudly without these rather than shipping an unsigned/other-key APK.
+          TV_KEYSTORE_BASE64: ${{ secrets.TV_KEYSTORE_BASE64 }}
+          TV_KEYSTORE_PASSWORD: ${{ secrets.TV_KEYSTORE_PASSWORD }}
           # The IMDb rating shards, for the details page. Server-side only, so
           # it is read at BUILD time — the Worker never sees it (see
           # services/imdb.ts for why it is not a NEXT_PUBLIC_ var).

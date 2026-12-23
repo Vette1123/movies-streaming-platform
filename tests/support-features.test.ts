@@ -19,7 +19,7 @@ describe('the supporter feature list', () => {
 
   it('shows supporters the TV feature, with a link to its setup guide', () => {
     expect(features).toContain(TV_FEATURE)
-    expect(TV_FEATURE.link?.href).toBe('/kodi')
+    expect(TV_FEATURE.link?.href).toBe('/tv')
   })
 
   it('links only to pages that exist', () => {
@@ -43,14 +43,16 @@ describe('the supporter feature list', () => {
   })
 })
 
-describe('reaching the Kodi guide', () => {
-  it('is linked from the footer, the account panel and /link', () => {
+describe('reaching the TV guides', () => {
+  it('links the Reely TV app and the Kodi guide from the footer, account panel and /link', () => {
     for (const file of [
       'components/layouts/footer.tsx',
       'components/account/account-panel.tsx',
       'components/account/link-device.tsx',
     ]) {
-      expect(readFileSync(file, 'utf8'), file).toMatch(/['"]\/kodi['"]/)
+      const source = readFileSync(file, 'utf8')
+      expect(source, file).toMatch(/['"]\/tv['"]/)
+      expect(source, file).toMatch(/['"]\/kodi['"]/)
     }
   })
 })

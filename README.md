@@ -38,7 +38,7 @@ Affiliate link with your coupon, or a fixed month. You get a monthly report of s
 Reely is a free movie and TV show tracker built on the TMDB API. Browse what's trending, read four ratings at a glance, press play, and pick up exactly where you left off on any device.
 
 - **Find it.** Trending, deep filters, mood picks, Reels, and ⌘K search across every film and show.
-- **Watch it.** An in-page player with backup sources, skip intro and resume, plus a Kodi add-on for the TV.
+- **Watch it.** An in-page player with backup sources, skip intro and resume, plus an Android TV app and a Kodi add-on.
 - **Track it.** Watchlist, history, Next Up for airing shows, custom and public lists, stats, and alerts.
 - **Share it.** Watch Together rooms with your phone as the remote, Match Night, taste-match Compare, and spoiler-safe share cards.
 
@@ -74,6 +74,7 @@ No account is needed to browse, rate or track; signing in only syncs your librar
 - **Watch Together** — a room for watching in sync, with your phone as the remote.
 - **Match Night, Mood, Reels & Compare** — pick a film together with someone, pick by mood, scroll trailers as Reels, and compare tastes with a friend.
 - **Stats & year cards** — your watching in numbers, plus shareable year cards and spoiler-safe share cards.
+- **Android TV app** — Reely on Android TV, Google TV, Fire TV and Android IPTV boxes, driven by the remote ([reely.space/tv](https://www.reely.space/tv)).
 - **Kodi add-on** — Reely on the TV through Kodi ([reely.space/kodi](https://www.reely.space/kodi)).
 - **Privacy-first** — no account required; without one, your watchlist, history and recent searches never leave your browser.
 - **SEO & structured data** — JSON-LD on every page type (Movie, TVSeries, VideoObject for trailers, Person, CollectionPage, ItemList, ProfilePage, BreadcrumbList, WebSite, Organization), Open Graph and Twitter Cards, a sitemap index across ~80k URLs, and robots. The share image is pre-rendered at build time (`pnpm og:build`): rendering it per request blew the Worker CPU budget.
@@ -175,7 +176,7 @@ pnpm test             # Vitest: accounts, billing, sync, lists, offers
 pnpm format:check     # formatting (oxfmt)
 ```
 
-Other scripts worth knowing: `pnpm d1:migrate` (D1 schema), `pnpm kodi:zip` (build the Kodi add-on), `pnpm cf:health` (production health), `pnpm relay:canary` (can the Reely Player play), and `pnpm sponsor:stats` (numbers for a sponsor).
+Other scripts worth knowing: `pnpm d1:migrate` (D1 schema), `pnpm kodi:zip` (build the Kodi add-on), `pnpm tv:apk` (build the Android TV app), `pnpm tv:probe` (drive TV mode with remote keys), `pnpm cf:health` (production health), `pnpm relay:canary` (can the Reely Player play), and `pnpm sponsor:stats` (numbers for a sponsor).
 
 ### Environment variables
 

@@ -95,10 +95,10 @@ export const FLAGSHIP_FEATURES: SupportFeature[] = [
 /** Sold on its own band, because it is the one with a screen worth showing. */
 export const TV_FEATURE: SupportFeature = {
   Icon: Tv,
-  title: 'Reely on your TV, through Kodi',
-  short: 'A Kodi add-on that plays the Reely Player on your TV',
-  body: 'Browse Reely with the remote and press play. The add-on runs the Reely Player full screen in Kodi 19 or newer, and you link the TV once by typing a short code on your phone. Works on Fire TV devices that run Fire OS; newer Vega OS sticks cannot install Kodi.',
-  link: { href: '/kodi', label: 'Set up your TV' },
+  title: 'Reely on your TV, with the remote',
+  short: 'An Android TV app and a Kodi add-on, linked once from your phone',
+  body: 'Install the Reely app on an Android TV, Google TV, Fire TV or IPTV box, or run the Kodi add-on in Kodi 19 or newer. Browse with the remote, press play to open the Reely Player full screen, and link the TV once by typing a short code on your phone. Newer Vega OS Fire TV sticks cannot install Kodi or Android APKs.',
+  link: { href: '/tv', label: 'Set up your TV' },
 }
 
 /** The promise under the list, on the pitch and in the supporter panel alike. */

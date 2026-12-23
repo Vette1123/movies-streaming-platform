@@ -154,6 +154,7 @@ export const DetailsHero = ({
   selfHost,
   onEnded,
   onFinished,
+  onClosePlayback,
   blocked = false,
 }: {
   movie?: MovieDetails
@@ -220,6 +221,11 @@ export const DetailsHero = ({
    * pages tick it off, which is what moves "continue" past it.
    */
   onFinished?: () => void
+  /**
+   * TV remote Back while the player is up: the page clears whatever state
+   * produced `src`, returning from the player to the details hero.
+   */
+  onClosePlayback?: () => void
 }) => {
   const media = (movie || series) as MovieDetails & SeriesDetails
   const title = getMediaTitle(media)
@@ -246,6 +252,14 @@ export const DetailsHero = ({
       delete document.body.dataset.playerOpen
     }
   }, [isIframeShown])
+
+  // Back on a TV leaves the player before it leaves the page.
+  React.useEffect(() => {
+    if (!isIframeShown || !onClosePlayback) return
+    const close = () => onClosePlayback()
+    window.addEventListener('reely:tv-close-player', close)
+    return () => window.removeEventListener('reely:tv-close-player', close)
+  }, [isIframeShown, onClosePlayback])
 
   // Keep the hero copy mounted for its short exit transition when playback
   // starts, then unmount it. This was a framer AnimatePresence; doing it with

@@ -151,7 +151,7 @@ const CardComponent = ({
       eager={eager}
       // Block-level so the poster's `w-full` resolves against the grid track
       // / rail item width instead of an inline <a>'s shrink-to-fit box.
-      className="block w-full"
+      className="block w-full rounded-lg"
       onClick={() =>
         trackMediaCardClicked({
           media_id: item.id,

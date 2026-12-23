@@ -309,6 +309,11 @@ export const SeriesDetailsHero = ({
           )
         : {}
   )
+  const closePlayback = React.useCallback(() => {
+    reportPlaying(null)
+    setPlayingTarget(undefined)
+  }, [reportPlaying])
+
   const src = framing
     ? seriesStreamUrl(sourceControl.source, series.id, frameTarget, frameTokens)
     : ''
@@ -323,6 +328,7 @@ export const SeriesDetailsHero = ({
         src={src}
         blocked={blocked}
         sourceControl={sourceControl}
+        onClosePlayback={closePlayback}
         playVideo={() => {
           if (blocked) return
           playDefaultSeries()

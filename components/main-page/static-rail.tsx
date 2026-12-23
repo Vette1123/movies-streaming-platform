@@ -118,7 +118,7 @@ export function StaticRail({
                   href={`${itemRedirect(itemType)}/${item.id}`}
                   art={item}
                   eager={isEagerCard(index)}
-                  className="block w-full"
+                  className="block w-full rounded-lg"
                 >
                   {item?.poster_path ? (
                     // Same BlurredImage as Card, so below-fold posters get the

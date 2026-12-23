@@ -35,8 +35,9 @@ const CommandMenu = dynamic(
       <div
         aria-hidden
         // Widths must track the real trigger in command-menu.tsx, or the swap
-        // shifts the header.
-        className="h-9 w-full animate-pulse rounded-md border bg-muted/40 md:w-44 xl:w-52 2xl:w-64"
+        // shifts the header. Not wider at xl: that is where the full menu
+        // appears, and the two overlapped at 1280px.
+        className="h-9 w-full animate-pulse rounded-md border bg-muted/40 md:w-44 min-[85rem]:w-52 2xl:w-64"
       />
     ),
   }

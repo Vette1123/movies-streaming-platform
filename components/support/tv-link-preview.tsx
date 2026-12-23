@@ -1,7 +1,9 @@
 /**
- * What Kodi shows while it waits for your phone, drawn rather than screenshotted
- * so it stays sharp and follows the accent. The wording mirrors `link()` in
- * kodi/plugin.video.reely/plugin.py, and the code is the /link placeholder.
+ * What Kodi and the Reely TV app show while they wait for your phone, drawn
+ * rather than screenshotted so it stays sharp and follows the accent. The
+ * wording mirrors `link()` in kodi/plugin.video.reely/plugin.py and the native
+ * dialog in tv/android/.../MainActivity.java, and the code is the /link
+ * placeholder.
  */
 export function TvLinkPreview() {
   return (
