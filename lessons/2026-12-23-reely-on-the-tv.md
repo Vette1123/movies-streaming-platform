@@ -32,9 +32,13 @@ player with remote keys. See `docs/tv.md`.
   not enough: scrolling "just far enough" stops at the poster, not at the title
   above it.
 - **Only 960x540 was tested, because that is what a TV usually reports.** At
-  1280x720, which some boxes report, the menu ran 90px under the search box and an
+  1280x720, which some boxes report, the menu ran 17px under the search box and an
   arrow covered the hero's text. Both were live on laptops too, at 1280 to 1440px.
   Test the width where a layout switches, not only the usual one.
+- **The probe reported itself as a visitor.** Walking the live site to confirm the
+  release, its mocked account got 404s it was never meant to see, and the site filed
+  them as two errors and two GitHub issues. Two of the ten browser scripts blocked
+  analytics; now the helper they share does.
 - **The APK script made a new signing key without a word** in any checkout without
   the old one. An update signed with it is refused by every TV.
 
