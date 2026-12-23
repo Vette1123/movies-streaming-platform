@@ -58,15 +58,28 @@ pnpm tv:probe
 
 Drives the real pages and the real player with remote keys at the size a 1080p
 Android TV reports. Needs `pnpm dev`, and `pnpm harness` in `../reely-pro-player`.
-`--only browse|player`, `TV_PROBE_SIZE=1280x720` (some boxes) or `1920x1080`, `TV_PROBE_SHOTS=<dir>`.
+`--only browse,player,gate,windows`, `TV_PROBE_SIZE=1280x720` (some boxes) or `1920x1080`, `TV_PROBE_SHOTS=<dir>`.
 
 It does not run the Android side. The build only proves that compiles, is signed,
 and declares the right launcher entries.
 
-Not seen on a real TV yet: the app itself, Cloudflare's bot check inside its
-WebView, media keys on the third-party servers, and how fast focus moves on a slow
-TV chip.
+**Speed.** On the live homepage with the CPU slowed six times, a press moves focus in
+32 to 96 ms. The very first press of a new install takes about 300 ms more, while the
+graphics driver compiles its shaders; the page's own share of any press is under 10 ms
+at full speed.
+
+**Cloudflare's bot check.** The homepage, the static titles and sign-in by code let the
+app straight through. Search and the less popular titles are checked first, as in any
+browser. When the check wants a press it is Down, Down, OK: WebView moves the remote
+inside a page that is not ours by itself, because a TV has no touchscreen. Back puts the
+check away.
+
+**Links that want a new window** open in this one. An address off the site goes to the
+TV's browser, or, if it has none, the app says which address to open on a phone.
+
+Not seen on a real TV yet: the app itself, how often Cloudflare lets its WebView through
+without a press, and media keys on the third-party servers.
 
 ## Not there yet
 
-Voice search, updating itself, casting from a phone, links that open a new window.
+Voice search, updating itself, casting from a phone, email links (a TV has no mail app).

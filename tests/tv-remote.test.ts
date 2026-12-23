@@ -186,10 +186,10 @@ describe('leaving a text field', () => {
 describe('media keys on the house player', () => {
   const tick = { t: 100, playing: true, age: 1500 }
 
-  it('toggles from what the player last said', () => {
-    expect(playerCommand('toggle', tick)).toEqual({ kind: 'pause' })
+  it('leaves play or pause to the player, which reports a dry stream as stopped', () => {
+    expect(playerCommand('toggle', tick)).toEqual({ kind: 'toggle' })
     expect(playerCommand('toggle', { ...tick, playing: false })).toEqual({
-      kind: 'play',
+      kind: 'toggle',
     })
   })
 

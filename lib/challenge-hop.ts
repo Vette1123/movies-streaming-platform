@@ -151,12 +151,13 @@ const HIDDEN_STYLE =
   'position:fixed;left:-10000px;top:0;width:360px;height:360px;opacity:0;pointer-events:none'
 
 // The visible card. Centred (a modal, not anchored to a trigger), sized to
-// Cloudflare's widget, never wider than the screen.
+// Cloudflare's widget, never wider or taller than the screen: a phone on its
+// side has room for the note and the button only if the frame gives some up.
 const SHOWN_STYLE =
   'position:fixed;inset:0;z-index:2147483646;pointer-events:auto;display:flex;align-items:center;justify-content:center;padding:16px;background:rgb(0 0 0 / 0.6)'
 
 const CARD_STYLE =
-  'width:min(360px,100%);border-radius:16px;overflow:hidden;background:#0b0b0f;color:#f4f4f5;box-shadow:0 24px 64px rgb(0 0 0 / 0.5);font:14px/1.45 system-ui,sans-serif'
+  'width:min(360px,100%);max-height:100%;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:#0b0b0f;color:#f4f4f5;box-shadow:0 24px 64px rgb(0 0 0 / 0.5);font:14px/1.45 system-ui,sans-serif'
 
 let pending: Promise<boolean> | null = null
 
@@ -206,10 +207,14 @@ const KEPT_EVENTS = ['pointerdown', 'focusin', 'mousedown', 'touchstart']
  * An open modal dismisses itself on a press outside it and pulls focus back,
  * which closes search under the visitor and takes focus off the check. Its
  * listeners are on `document`: stop the card's own events before they get
- * there, and the `focusout` of a field losing focus to the card. Returns the
- * undo.
+ * there, and the `focusout` of a field losing focus to the card. Focus
+ * that Tabs off the end of the card goes round to its frame. Returns the undo.
  */
-function shieldFromModals(wrap: HTMLElement): () => void {
+function shieldFromModals(
+  wrap: HTMLElement,
+  frame: HTMLElement,
+  onKeyDown: (event: KeyboardEvent) => void
+): () => void {
   for (const type of KEPT_EVENTS) {
     wrap.addEventListener(type, (event) => event.stopPropagation())
   }
@@ -217,8 +222,20 @@ function shieldFromModals(wrap: HTMLElement): () => void {
     const to = event.relatedTarget
     if (to instanceof Node && wrap.contains(to)) event.stopPropagation()
   }
+  const onFocusIn = (event: FocusEvent) => {
+    if (event.target instanceof Node && wrap.contains(event.target)) return
+    event.stopPropagation()
+    frame.focus()
+  }
+  window.addEventListener('focusin', onFocusIn, true)
   window.addEventListener('focusout', onFocusOut, true)
-  return () => window.removeEventListener('focusout', onFocusOut, true)
+  // On window: Radix takes Escape on `document` on the way down.
+  window.addEventListener('keydown', onKeyDown, true)
+  return () => {
+    window.removeEventListener('focusin', onFocusIn, true)
+    window.removeEventListener('focusout', onFocusOut, true)
+    window.removeEventListener('keydown', onKeyDown, true)
+  }
 }
 
 /**
@@ -247,21 +264,36 @@ function solveInPlace(
     const frame = document.createElement('iframe')
     frame.title = 'Security check'
     frame.tabIndex = -1
-    frame.style.cssText = 'display:block;width:100%;height:300px;border:0'
+    frame.style.cssText =
+      'display:block;width:100%;height:300px;min-height:0;border:0'
     card.appendChild(frame)
     wrap.appendChild(card)
 
     let shown = false
     let unshield = () => {}
+    let cameFrom: Element | null = null
     let timer = setTimeout(() => show(), hiddenMs)
     const finish = (ok: boolean, how: PassOutcome['how']) => {
       clearTimeout(timer)
       unshield()
       wrap.remove()
+      // Removing the focused frame drops focus on <body>: hand it back.
+      if (document.activeElement === document.body) {
+        ;(cameFrom as HTMLElement | null)?.focus({ preventScroll: true })
+      }
       pending = null
       waiters = []
       report({ how, ok, ms: Date.now() - started })
       resolve(ok)
+    }
+
+    // Escape (Back on a TV) is the card's while it is up, not the modal's under
+    // it. Heard on the page and inside the frame, which has the keys first.
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      finish(false, 'dismissed')
     }
 
     function show() {
@@ -272,7 +304,8 @@ function solveInPlace(
         return
       }
       shown = true
-      unshield = shieldFromModals(wrap)
+      cameFrom = document.activeElement
+      unshield = shieldFromModals(wrap, frame, onKeyDown)
       wrap.removeAttribute('aria-hidden')
       wrap.setAttribute('role', 'dialog')
       wrap.setAttribute('aria-modal', 'true')
@@ -284,12 +317,14 @@ function solveInPlace(
       note.textContent =
         'Quick check before we load this. It keeps Reely free and fast.'
       note.style.cssText = 'margin:0;padding:16px 16px 8px'
+      note.id = 'security-check-note'
+      wrap.setAttribute('aria-describedby', note.id)
       card.insertBefore(note, frame)
       const later = document.createElement('button')
       later.type = 'button'
       later.textContent = 'Not now'
       later.style.cssText =
-        'display:block;width:100%;padding:12px;border:0;border-top:1px solid rgb(255 255 255 / 0.1);background:transparent;color:inherit;font:inherit;cursor:pointer'
+        'display:block;width:100%;padding:12px;border:0;border-top:1px solid rgb(255 255 255 / 0.1);background:transparent;color:inherit;font:inherit;cursor:pointer;outline-offset:-5px;border-radius:0 0 16px 16px'
       later.onclick = () => finish(false, 'dismissed')
       card.appendChild(later)
       const reduce = window.matchMedia?.(
@@ -312,7 +347,9 @@ function solveInPlace(
       try {
         if (frame.contentWindow?.location.pathname === SILENT_PASS_LANDING) {
           finish(true, shown ? 'shown' : 'hidden')
+          return
         }
+        frame.contentWindow?.addEventListener('keydown', onKeyDown, true)
       } catch {
         // Not readable yet: the challenge page is still in charge.
       }

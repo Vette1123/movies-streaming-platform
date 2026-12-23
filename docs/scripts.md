@@ -52,6 +52,7 @@ imports) — `process.env` reads only; nothing was guessed.
 | `cf:cpu`               | Per-route Worker CPU read-out                                                                | Cloudflare           |
 | `cf:mix`               | Worker invocation breakdown by route × user-agent                                            | Cloudflare           |
 | `hop:probe`            | Proves a playing stream is never taken from the viewer                                       | none                 |
+| `pause:probe`          | Click, Space and K pause the film, also while it buffers                                     | none                 |
 | `relay:canary`         | Checks whether the Reely Player can play right now (read-only)                               | none                 |
 | `relay:fallback`       | `relay:canary` restricted to the fallback providers                                          | none                 |
 | `library:canary`       | Checks whether the own-library media plane can serve (read-only)                             | none                 |
