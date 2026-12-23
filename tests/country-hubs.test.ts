@@ -9,8 +9,13 @@ import {
   countryIntro,
   newReleaseWindow,
 } from '@/lib/countries'
+import { MAX_LENGTH, MIN_LENGTH } from '@/lib/seo-description'
 import { mediaFacts } from '@/lib/seo-facts'
 import { SITEMAP_SECTIONS } from '@/lib/sitemap-sections'
+import {
+  countryMetadata,
+  type CountryPageConfig,
+} from '@/components/media/country-page'
 import {
   movieExtraInfoFormatter,
   seriesExtraInfoFormatter,
@@ -18,6 +23,32 @@ import {
 
 describe('country hubs', () => {
   afterEach(() => vi.unstubAllGlobals())
+
+  it.each(
+    COUNTRIES.flatMap(({ slug }) => [
+      [slug, 'movie'] as const,
+      [slug, 'tv'] as const,
+    ])
+  )(
+    'the %s %s hub has a description of 150 to 160 characters',
+    (slug, mediaType) => {
+      const { description } = countryMetadata(
+        {
+          mediaType,
+          basePath: '/movies',
+          sectionLabel: 'Movies',
+          discover: async () => undefined,
+        } as unknown as CountryPageConfig,
+        slug
+      )
+      expect(description?.length, String(description)).toBeGreaterThanOrEqual(
+        MIN_LENGTH
+      )
+      expect(description?.length, String(description)).toBeLessThanOrEqual(
+        MAX_LENGTH
+      )
+    }
+  )
 
   it('every hub is in the sitemap, once', async () => {
     vi.stubGlobal('fetch', async () => Response.json({ results: [] }))

@@ -101,6 +101,12 @@ const genreOffers = (noun: string) => [
   `Top-rated and trending ${noun} and where to watch, on ${N}.`,
 ]
 
+/** A country hub: one closing for "movies", one for the longer "TV shows and dramas". */
+const COUNTRY_OFFERS = [
+  `Browse release dates, cast, ratings and trailers, and see where to watch each one online, on ${N}.`,
+  `Release dates, cast, ratings, trailers and where to watch each one online, on ${N}.`,
+]
+
 const squash = (value?: string | null) =>
   String(value ?? '')
     .replace(/\s+/g, ' ')
@@ -224,6 +230,16 @@ export const genreDescription = (
   const plural = kind === 'movie' ? 'movies' : 'TV shows'
   const head = `The most popular ${genre.toLowerCase()} ${plural} right now.`
   return assemble(head, genreOffers(kind === 'movie' ? 'films' : 'series'))
+}
+
+/** A country hub: "New and popular Thai movies, out now and coming soon." */
+export const countryDescription = (
+  adjective: string,
+  mediaType: 'movie' | 'tv'
+): string => {
+  const kind = mediaType === 'tv' ? 'TV shows and dramas' : 'movies'
+  const head = `New and popular ${adjective} ${kind}, out now and coming soon.`
+  return assemble(head, COUNTRY_OFFERS)
 }
 
 const PERSON_OFFERS = [
