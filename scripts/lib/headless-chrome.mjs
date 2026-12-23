@@ -28,6 +28,25 @@ export async function requireServer(url, hint) {
 }
 
 /**
+ * PostHog's address leads nowhere, in every page, frame and worker. A probe is
+ * not a visitor: run against the live site, its mocked account filed two errors
+ * and 26 events as one.
+ *
+ * @param {{ port: number, profile: string, args?: string[] }} options
+ */
+export const chromeArgs = ({ port, profile, args = [] }) => [
+  '--headless=new',
+  `--remote-debugging-port=${port}`,
+  `--user-data-dir=${profile}`,
+  '--no-first-run',
+  // The probes press play; a headless tab has no user gesture to spend.
+  '--autoplay-policy=no-user-gesture-required',
+  '--host-resolver-rules=MAP *.posthog.com ~NOTFOUND',
+  ...args,
+  'about:blank',
+]
+
+/**
  * Launch Chrome and attach to its first page.
  *
  * `onEvent(fn)` sees every protocol event (Fetch.requestPaused and friends);
@@ -37,20 +56,9 @@ export async function requireServer(url, hint) {
 export async function openHeadlessChrome({ port, label = 'probe', args = [] }) {
   const chromePath = process.env.CHROME_PATH ?? DEFAULT_CHROME[process.platform]
   const profile = mkdtempSync(join(tmpdir(), `${label}-`))
-  const chrome = spawn(
-    chromePath,
-    [
-      '--headless=new',
-      `--remote-debugging-port=${port}`,
-      `--user-data-dir=${profile}`,
-      '--no-first-run',
-      // The probes press play; a headless tab has no user gesture to spend.
-      '--autoplay-policy=no-user-gesture-required',
-      ...args,
-      'about:blank',
-    ],
-    { stdio: 'ignore' }
-  )
+  const chrome = spawn(chromePath, chromeArgs({ port, profile, args }), {
+    stdio: 'ignore',
+  })
 
   let ws
   const close = async () => {

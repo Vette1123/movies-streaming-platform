@@ -167,9 +167,6 @@ async function worker(index) {
       maxTouchPoints: 5,
     })
     await send('Page.enable')
-    await send('Network.enable')
-    // The probe is not a visitor.
-    await send('Network.setBlockedURLs', { urls: ['*posthog*', '*/ingest/*'] })
 
     for (let path = queue.shift(); path; path = queue.shift()) {
       const record = async (name, act, settle) => {

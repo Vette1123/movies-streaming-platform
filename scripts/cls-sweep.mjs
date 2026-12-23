@@ -139,9 +139,6 @@ async function run({ name, path, w, h, mobile = false }, port) {
     await send('Network.enable')
     await send('Network.setBypassServiceWorker', { bypass: true })
     await send('Network.setUserAgentOverride', { userAgent: UA })
-    await send('Network.setBlockedURLs', {
-      urls: ['*posthog.com*', '*/ingest/*'],
-    })
     await send('Emulation.setCPUThrottlingRate', { rate: 4 })
     await send('Fetch.enable', { patterns: [{ urlPattern: `${origin}/*` }] })
     await send('Page.enable')
