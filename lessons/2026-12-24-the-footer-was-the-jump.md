@@ -10,18 +10,23 @@ A sweep of PostHog, Cloudflare, GitHub, Search Console and Bing. Most of it was 
 - **Nine feature pages have breadcrumb structured data**: `/advertise`, `/kodi`, `/match-night`, `/mood`, `/press`, `/reels`, `/start`, `/support`, `/watch-together`.
 - **`/person/128154` is back.** Bing was sending people to a 404.
 - **A sixth scanner wordlist in `cf-buckets.mjs`** (AI gateways and admin panels), so the unclassified 4xx column shows real misses again.
+- **`pnpm tap:probe` measures title pages on the live site.** It sends the CI pass with our own page requests and skips the service worker, which fetched them without it.
 
 ## Checked and left alone
 
 - 13 URLs Search Console calls broken are 200, self-canonical and indexable; Google holds old copies.
 - `/movies/1823449` and `/movies/1801283` are gone from TMDB, so 404 is right.
 - Titles stay frozen to 2027-01-16, and the country hubs are judged from 2027-01-10.
+- Slow search taps on Windows (300-600ms) are one Firefox reader: 62 of 74 samples in 45 days. Edge and Chrome there are at 80 and 96ms, p75. Count people before chasing a slow tap.
+- The remote branches `worktree-pro-player-egress-block` and `worktree-cpu-check` are out of date: the player gate of 2026-10-30 replaced the first, and the lesson in the second is on main.
 
 ## Mistakes
 
 - **I reported the layout sweep as clean when it had been killed.** A 118 s timeout cut it off and the pipe to `tail` hid the exit code. The failing case was in the part that never ran.
 - **The first new-titles grid repeated the film right under it** and used 6 columns over the popular grid's 5. The screenshot showed the first, the review the second.
 - **`tar` with a `C:` path failed and the red run passed.** It tested the fixed files, so it proved nothing. The old files have to be really in place.
+- **I dated the sitemap change 24 December while it was still the 23rd in UTC.** The test for future dates caught it.
+- **My live check of the episode dates said 0 of 60, and every answer was the bot check.** I had not printed the status. With the pass, 14 of 24 series name one.
 
 ## Rules
 
