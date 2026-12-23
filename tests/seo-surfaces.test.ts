@@ -18,6 +18,7 @@ import {
   docTitle,
   hubDocHeading,
   mediaDocHeading,
+  pageTitle,
   TITLE_MAX,
 } from '@/lib/seo-title'
 import { itemListJsonLd, movieJsonLd } from '@/lib/structured-data'
@@ -497,5 +498,17 @@ describe('trimBiography', () => {
     const out = trimBiography('word '.repeat(400))
     expect(out.endsWith('…')).toBe(true)
     expect(out).not.toMatch(/wor…$/)
+  })
+})
+
+describe('a name longer than a title may be', () => {
+  const heading = `${'Very '.repeat(12)}Long Film (2026)`
+
+  it('gives up the site name, never its own', () => {
+    expect(`${heading} | Reely`.length).toBeGreaterThan(TITLE_MAX)
+    expect(docTitle(heading)).toBe(heading)
+    expect(pageTitle(heading)).toEqual({ absolute: heading })
+    expect(docTitle('Fight Club (1999)')).toBe('Fight Club (1999) | Reely')
+    expect(pageTitle('Fight Club (1999)')).toBe('Fight Club (1999)')
   })
 })

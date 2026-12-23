@@ -17,6 +17,7 @@
 import type { MediaSummary } from '@/services/media-summary'
 
 import { titleSeparator } from '@/lib/alternate-titles'
+import { countryHub } from '@/lib/countries'
 import {
   findMovieGenreById,
   findTvGenreById,
@@ -112,7 +113,9 @@ const isoDuration = (minutes?: number | null): string => {
  * an `english_name` for each — so there is no table to keep here. A title whose
  * original language is not among the spoken ones falls back to the raw code.
  */
-const languageName = (details: MediaSummary): string => {
+export const languageName = (
+  details: Pick<MediaSummary, 'original_language' | 'spoken_languages'>
+): string => {
   const code = details.original_language
   if (!code) return ''
   const match = details.spoken_languages?.find(
@@ -277,6 +280,8 @@ export function mediaFacts(
   push(facts, 'Also known as', others.join(titleSeparator(others)))
 
   const links = genreLinks(type, details)
+  const country = countryHub(type, details.origin_country?.[0])
+  if (country) links.push({ href: country.href, text: country.text })
   const year = yearLink(
     type,
     yearOf(details.release_date || details.first_air_date)

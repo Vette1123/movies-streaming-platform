@@ -95,6 +95,44 @@ export function isRequestable(state, crawled, today) {
   return movableState(state) || isStaleCrawl(crawled, today)
 }
 
+export const INSPECT_CONCURRENCY = 6
+
+/**
+ * `inspectOne(url)` over every URL, a few at a time. One call takes about seven
+ * seconds, so 60 in a row ran past every command timeout; the API allows 600 a
+ * minute. A null answer means the quota is spent and an error means the setup is
+ * wrong: both stop new calls, and the answers already paid for are returned.
+ *
+ * @param {string[]} urls
+ * @param {(url: string) => Promise<object | null>} inspectOne
+ * @returns {Promise<{ results: [string, object][], quotaReached: boolean, error: unknown }>}
+ */
+export async function inspectAll(
+  urls,
+  inspectOne,
+  concurrency = INSPECT_CONCURRENCY
+) {
+  /** @type {[string, object][]} */
+  const results = []
+  let next = 0
+  let quotaReached = false
+  let error = null
+  const worker = async () => {
+    while (next < urls.length && !quotaReached && !error) {
+      const url = urls[next++]
+      try {
+        const answer = await inspectOne(url)
+        if (answer) results.push([url, answer])
+        else quotaReached = true
+      } catch (err) {
+        error ??= err
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: concurrency }, worker))
+  return { results, quotaReached, error }
+}
+
 /** Every known not-indexed URL, with its state, in sitemap order. */
 export function notIndexed(urls, ledger) {
   return urls

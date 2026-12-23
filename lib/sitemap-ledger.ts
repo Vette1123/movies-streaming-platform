@@ -20,8 +20,9 @@ const PATHS = { movie: '/movies', tv: '/tv-shows' } as const
  * 2026-12-22: these pages carried no lastmod, so Google had no sign that the
  * cast (12-19) and the other names (12-22) had been added. 40 of 40 pages it
  * had started showing were still ranked on copies from 2-5 December.
+ * 2026-12-23: the country is spelled out and links to its hub.
  */
-export const DETAIL_PAGES_CHANGED_AT = '2026-12-22'
+export const DETAIL_PAGES_CHANGED_AT = '2026-12-23'
 
 /**
  * The titles a past sitemap advertised that this build's lists no longer

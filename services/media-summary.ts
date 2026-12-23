@@ -48,6 +48,8 @@ export interface MediaSummary {
   spoken_languages?: { iso_639_1: string; english_name: string }[]
   production_companies?: { id: number; name: string }[]
   production_countries?: { iso_3166_1: string; name: string }[]
+  /** ISO 3166-1 codes, the ones /discover's with_origin_country matches. */
+  origin_country?: string[]
   vote_average?: number
   vote_count?: number
   // Movies carry it on the plain detail response; series need external_ids,

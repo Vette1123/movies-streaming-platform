@@ -367,6 +367,26 @@ for (const path of [
   )
 }
 
+// Google reads the first 2 MB of a page and drops the rest, links included.
+// /people had grown to 2,960 KB by 2026-12-23, one portrait at a time.
+const READ_LIMIT_KB = 2048
+for (const path of [
+  '/',
+  '/people',
+  '/movies',
+  '/tv-shows',
+  '/movies/country/india',
+  '/tv-shows/country/thailand',
+]) {
+  const { status, html } = await get(path)
+  const kb = Math.round(Buffer.byteLength(html) / 1024)
+  check(
+    `fits in the 2 MB Google reads  ${path}`,
+    status === 200 && kb < READ_LIMIT_KB,
+    `${status}, ${kb} KB`
+  )
+}
+
 // The 404 needs an h1 too: it is a real page a crawler renders, and a document
 // whose top heading is an h2 has no title for a screen reader either.
 {

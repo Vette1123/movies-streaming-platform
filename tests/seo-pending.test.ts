@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  inspectAll,
   DAILY_PICKS,
   emptyLedger,
   isRequestable,
@@ -176,5 +177,53 @@ describe('rankUrls', () => {
       'https://www.example.com/collection/10',
       'https://www.example.com/person/1',
     ])
+  })
+})
+
+describe('inspectAll', () => {
+  const urls = Array.from({ length: 30 }, (_, i) => `u${i}`)
+
+  it('answers every URL, several at a time but never more than the limit', async () => {
+    let open = 0
+    let most = 0
+    const { results, quotaReached, error } = await inspectAll(
+      urls,
+      async (url) => {
+        most = Math.max(most, ++open)
+        await new Promise((resolve) => setTimeout(resolve, 1))
+        open--
+        return { state: url }
+      },
+      4
+    )
+    expect(results.map(([url]) => url).toSorted()).toEqual(urls.toSorted())
+    expect(most).toBe(4)
+    expect([quotaReached, error]).toEqual([false, null])
+  })
+
+  it('stops at the quota and keeps what was already answered', async () => {
+    let calls = 0
+    const { results, quotaReached } = await inspectAll(
+      urls,
+      async () => (++calls > 5 ? null : { state: 'ok' }),
+      2
+    )
+    expect(results).toHaveLength(5)
+    expect(quotaReached).toBe(true)
+    expect(calls).toBeLessThanOrEqual(7)
+  })
+
+  it('hands an error back with the answers, so they can be saved first', async () => {
+    let calls = 0
+    const { results, error } = await inspectAll(
+      urls,
+      async () => {
+        if (++calls === 4) throw new Error('403')
+        return { state: 'ok' }
+      },
+      1
+    )
+    expect(results).toHaveLength(3)
+    expect(String(error)).toContain('403')
   })
 })

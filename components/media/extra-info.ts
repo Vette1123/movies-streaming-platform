@@ -1,6 +1,25 @@
 import { MovieDetails } from '@/types/movie-details'
 import { SeriesDetails } from '@/types/series-details'
+import { countryHub } from '@/lib/countries'
+import { languageName } from '@/lib/seo-facts'
 import { convertMinutesToHours, moneyFormatter } from '@/lib/utils'
+
+const regions = new Intl.DisplayNames(['en'], { type: 'region' })
+
+// "Thailand", linked to its hub, where the page used to print "TH". A title
+// whose first country has no hub gets the names, unlinked.
+const countryRow = (type: 'movie' | 'tv', codes: string[] = []) => {
+  const hub = countryHub(type, codes[0])
+  return hub
+    ? { name: 'Original Country', value: hub.name, href: hub.href }
+    : {
+        name: 'Original Country',
+        value: codes
+          .filter(Boolean)
+          .map((code) => regions.of(code))
+          .join(', '),
+      }
+}
 
 export const movieExtraInfoFormatter = (
   movie: MovieDetails,
@@ -14,10 +33,10 @@ export const movieExtraInfoFormatter = (
     name: 'Status',
     value: movie?.status,
   },
+  countryRow('movie', movie?.origin_country),
   {
     name: 'Original Language',
-    value: movie?.original_language,
-    className: 'uppercase',
+    value: languageName(movie),
   },
   {
     name: 'Budget',
@@ -59,14 +78,10 @@ export const seriesExtraInfoFormatter = (
     name: 'Status',
     value: series?.status,
   },
-  {
-    name: 'Original Country',
-    value: series?.origin_country?.join(', '),
-  },
+  countryRow('tv', series?.origin_country),
   {
     name: 'Original Language',
-    value: series?.original_language,
-    className: 'uppercase',
+    value: languageName(series),
   },
   {
     name: 'Number of Seasons',

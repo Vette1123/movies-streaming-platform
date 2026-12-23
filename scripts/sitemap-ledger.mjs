@@ -10,6 +10,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { liveSitemapUrls } from './lib/indexnow.mjs'
+import { newReleaseUrls } from './lib/new-releases.mjs'
 import {
   markGone,
   mergeLedger,
@@ -20,12 +21,9 @@ import { loadLocalEnv } from './load-env.mjs'
 
 loadLocalEnv()
 
-const FILE = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '..',
-  'data',
-  'sitemap-ledger.json'
-)
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+const FILE = path.join(ROOT, 'data', 'sitemap-ledger.json')
+const COUNTRIES_FILE = path.join(ROOT, 'config', 'countries.json')
 // No size check here: the ledger is served in fixed-size shards
 // (LEDGER_SHARDS in lib/sitemap-sections.ts), so it can grow without any one
 // sitemap file nearing the 50,000-URL limit. Until 2026-11-23 this exited 1 at
@@ -43,8 +41,63 @@ if (urls.length < 1000) {
   process.exit(1)
 }
 
+function requireTmdb(flag) {
+  if (process.env.NEXT_PUBLIC_TMDB_BASEURL && process.env.TMDB_HEADER_KEY)
+    return
+  console.error(
+    `[sitemap-ledger] ${flag} needs NEXT_PUBLIC_TMDB_BASEURL and TMDB_HEADER_KEY`
+  )
+  process.exit(1)
+}
+
+const tmdb = (pathname) =>
+  fetch(`${process.env.NEXT_PUBLIC_TMDB_BASEURL}${pathname}`, {
+    headers: {
+      Authorization: `Bearer ${process.env.TMDB_HEADER_KEY}`,
+      accept: 'application/json',
+    },
+    signal: AbortSignal.timeout(10_000),
+  })
+
+async function tmdbJson(pathname, params) {
+  const res = await tmdb(`${pathname}?${new URLSearchParams(params)}`)
+  if (!res.ok) throw new Error(`${pathname} answered ${res.status}`)
+  return res.json()
+}
+
 const before = JSON.parse(await readFile(FILE, 'utf8').catch(() => '{}'))
 let after = mergeLedger(before, urls)
+
+// --new-releases: add titles TMDB lists as out in the last 60 days or due in the
+// next 30, per country. They join the sitemap on the next deploy, and IndexNow
+// tells Bing about them then. See scripts/lib/new-releases.mjs.
+if (process.argv.includes('--new-releases')) {
+  requireTmdb('--new-releases')
+  const countries = JSON.parse(await readFile(COUNTRIES_FILE, 'utf8'))
+  const {
+    urls: fresh,
+    failed,
+    asked,
+  } = await newReleaseUrls({
+    // The hubs' countries, plus the one too big to need a hub.
+    countries: [...countries.map(({ code }) => code), 'US'],
+    get: tmdbJson,
+    origin: new URL(urls[0]).origin,
+    now: Date.now(),
+  })
+  // One list timing out is weather; most of them failing is a bad key or URL.
+  if (failed > asked / 2) {
+    console.error(
+      `[sitemap-ledger] ${failed} of ${asked} new-release lists failed, so the TMDB config is suspect; nothing written`
+    )
+    process.exit(1)
+  }
+  const held = after.movie.length + after.tv.length
+  after = mergeLedger(after, fresh)
+  console.log(
+    `[sitemap-ledger] new releases: ${fresh.length} listable from ${asked - failed} of ${asked} lists, ${after.movie.length + after.tv.length - held} new to the ledger`
+  )
+}
 
 // --probe N: ask TMDB about the next N ledger ids of each type (a rotating
 // cursor, so the daily job covers the whole ledger every few weeks) and move
@@ -59,16 +112,7 @@ const MAX_GONE_SHARE = 0.2
 const NEWEST = 1500
 
 async function tmdbGone(type, id) {
-  const res = await fetch(
-    `${process.env.NEXT_PUBLIC_TMDB_BASEURL}${type}/${id}`,
-    {
-      headers: {
-        Authorization: `Bearer ${process.env.TMDB_HEADER_KEY}`,
-        accept: 'application/json',
-      },
-      signal: AbortSignal.timeout(10_000),
-    }
-  ).catch(() => null)
+  const res = await tmdb(`${type}/${id}`).catch(() => null)
   return res?.status === 404
 }
 
@@ -83,12 +127,7 @@ async function probe(type, ids) {
 }
 
 if (PROBE > 0) {
-  if (!process.env.NEXT_PUBLIC_TMDB_BASEURL || !process.env.TMDB_HEADER_KEY) {
-    console.error(
-      '[sitemap-ledger] --probe needs NEXT_PUBLIC_TMDB_BASEURL and TMDB_HEADER_KEY'
-    )
-    process.exit(1)
-  }
+  requireTmdb('--probe')
   for (const type of ['movie', 'tv']) {
     const cursor = after.probe[type] % Math.max(after[type].length, 1)
     const ids = nextProbe(after[type], cursor, PROBE)

@@ -19,6 +19,7 @@ import { BASE_URL as baseUrl } from './lib/indexnow.mjs'
 import { googleAccessToken, sitemapFeeds } from './lib/search-engines.mjs'
 import {
   emptyLedger,
+  inspectAll,
   notIndexed,
   picks,
   rankUrls,
@@ -108,9 +109,7 @@ const token = await googleAccessToken(
   JSON.parse(process.env.GSC_SERVICE_ACCOUNT_JSON)
 )
 
-const batch = toInspect(urls, ledger, today, limit)
-let spent = 0
-for (const url of batch) {
+const inspectOne = async (url) => {
   const res = await fetch(
     'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect',
     {
@@ -122,20 +121,28 @@ for (const url of batch) {
       body: JSON.stringify({ inspectionUrl: url, siteUrl: GSC_SITE }),
     }
   )
-  if (res.status === 429) {
-    say(
-      `seo:pending: inspection quota reached after ${spent} calls; the rest waits for tomorrow`
-    )
-    break
-  }
+  if (res.status === 429) return null
   if (!res.ok)
     throw new Error(
       `seo:pending: inspect ${url} -> ${res.status} ${(await res.text()).slice(0, 200)}`
     )
-  ledger.inspected[url] = { date: today, ...readInspection(await res.json()) }
-  spent++
+  return readInspection(await res.json())
 }
+
+const { results, quotaReached, error } = await inspectAll(
+  toInspect(urls, ledger, today, limit),
+  inspectOne
+)
+const spent = results.length
+for (const [url, answer] of results)
+  ledger.inspected[url] = { date: today, ...answer }
+// Written before anything is thrown: every answer cost a call from the day's quota.
 writeLedger(ledger)
+if (error) throw error
+if (quotaReached)
+  say(
+    `seo:pending: inspection quota reached after ${spent} calls; the rest waits for tomorrow`
+  )
 
 const known = urls.filter((u) => ledger.inspected[u])
 const pending = notIndexed(urls, ledger)
