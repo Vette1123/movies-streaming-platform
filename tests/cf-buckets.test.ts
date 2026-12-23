@@ -106,6 +106,53 @@ describe('cf-health eyeball 4xx buckets', () => {
     expect(bucketFor(row(path))).toMatch(/wordlist/)
   })
 
+  // The whole unclassified column on 2026-12-23 (429 in 24h): a sixth wordlist.
+  it.each([
+    '/api',
+    '/api/',
+    '/api/v1/models',
+    '/api/v1/system/env-dump',
+    '/api/status',
+    '/api/channel/',
+    '/api/user/self',
+    '/api/auth/providers',
+    '/console/api/workspaces/current/model-providers',
+    '/v1/models',
+    '/model/info',
+    '/data/one-api.db',
+    '/webui.db',
+    '/openapi.json',
+    '/.mcp.json',
+    '/.claude.json',
+    '/.claude/settings.local.json',
+    '/service_account.json',
+    '/service-account.json',
+    '/.dev.vars',
+    '/compose.yml',
+    '/helm/values.yaml',
+    '/uploads',
+    '/dump',
+    '/.well-known/openid-configuration',
+  ])('files the AI-gateway/admin probe %s', (path) => {
+    expect(bucketFor(row(path))).toMatch(/bot: /)
+  })
+
+  it.each([
+    '/api/filter',
+    '/api/search',
+    '/api/popular',
+    '/api/season-details',
+    '/api/library/ingest',
+    '/api/match/room',
+    '/api/pro/trial/release',
+    '/api/watch-providers',
+    '/api/media/550',
+    '/logs/today',
+    '/data/550',
+  ])('keeps a failing real or unknown route %s in sight', (path) => {
+    expect(bucketFor(row(path))).toBeUndefined()
+  })
+
   it('does not swallow real pages that share a word with the wordlist', () => {
     expect(bucketFor(row('/movies/actuator'))).toBeUndefined()
     expect(bucketFor(row('/tv/550/parameters'))).toBeUndefined()

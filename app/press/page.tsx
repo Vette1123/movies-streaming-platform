@@ -5,7 +5,7 @@ import { siteConfig } from '@/config/site'
 import { SUPPORT_EMAIL, supportMailto } from '@/config/support'
 import { SITE_CARD } from '@/lib/og/share-image'
 import { withSiteSocial } from '@/lib/page-metadata'
-import { JsonLd } from '@/lib/structured-data'
+import { JsonLd, PageBreadcrumb } from '@/lib/structured-data'
 
 // The press page: the asset a journalist, a newsletter writer or a podcaster
 // actually needs, in one place, copy-pasteable.
@@ -92,6 +92,7 @@ const ASSETS = [
 export default function PressPage() {
   return (
     <main className="container max-w-3xl py-20 lg:py-32">
+      <PageBreadcrumb name="Press" url="/press" />
       <JsonLd
         data={{
           '@context': 'https://schema.org',

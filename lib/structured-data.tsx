@@ -430,3 +430,13 @@ export const JsonLd = ({ data }: JsonLdProps) => (
     dangerouslySetInnerHTML={{ __html: jsonLdText(data) }}
   />
 )
+
+/** "Home > Kodi" for a page that hangs straight off the homepage. */
+export const PageBreadcrumb = ({ name, url }: BreadcrumbItem) => (
+  <JsonLd
+    data={breadcrumbJsonLd([
+      { name: 'Home', url: '/' },
+      { name, url },
+    ])}
+  />
+)

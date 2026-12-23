@@ -6,6 +6,7 @@ import { discoverMovies, discoverSeries } from '@/services/discover'
 import { FilterParams } from '@/types/filter'
 import { MediaResponse } from '@/types/media'
 import { siteConfig } from '@/config/site'
+import { newReleaseWindow } from '@/lib/countries'
 import { genreIntro } from '@/lib/genre-intro'
 import {
   findMovieGenreBySlug,
@@ -25,7 +26,11 @@ import {
   JsonLd,
 } from '@/lib/structured-data'
 import { DiscoverGrid } from '@/components/media/discover-grid'
-import { HubSiblingNav } from '@/components/media/hub-parts'
+import {
+  HubHeading,
+  HubSection,
+  HubSiblingNav,
+} from '@/components/media/hub-parts'
 import { SectionErrorBoundary } from '@/components/section-error-boundary'
 
 // One config per media type drives the two genre landing routes. The routes
@@ -96,6 +101,52 @@ export async function genreMetadata(
   })
 }
 
+/** Two full rows from `lg` up, one swipe row below it. */
+const NEW_TITLES = 10
+
+const EMPTY_PAGE = { page: 1, results: [], total_pages: 0, total_results: 0 }
+
+/**
+ * The genre's titles out in the last four months or the next one, without the
+ * ones the popular grid right below opens with.
+ */
+const newTitles = async (
+  config: GenrePageConfig,
+  genreId: number,
+  popular: MediaResponse['results']
+) => {
+  // Prerendered once per deploy: the window is the build's, never a visitor's.
+  const { from, to } = newReleaseWindow(Date.now())
+  const window: FilterParams =
+    config.mediaType === 'tv'
+      ? { 'first_air_date.gte': from, 'first_air_date.lte': to }
+      : { 'primary_release_date.gte': from, 'primary_release_date.lte': to }
+  // Two pages: half of page one can already be in the popular grid.
+  const pages = await Promise.all(
+    [1, 2].map((page) =>
+      config
+        .discover({
+          ...window,
+          with_genres: String(genreId),
+          sort_by: 'popularity.desc',
+          page,
+        })
+        .catch(() => EMPTY_PAGE)
+    )
+  )
+  const seen = new Set(popular.map((item) => item.id))
+  return pages
+    .flatMap((page) => page.results ?? [])
+    .filter((item) => {
+      // No synopsis makes an empty page, the kind Google leaves out.
+      if (!item.poster_path || !item.overview?.trim() || seen.has(item.id))
+        return false
+      seen.add(item.id)
+      return true
+    })
+    .slice(0, NEW_TITLES)
+}
+
 export async function GenrePage({
   config,
   slug,
@@ -113,7 +164,8 @@ export async function GenrePage({
       with_genres: String(genre.id),
       sort_by: 'popularity.desc',
     })
-    .catch(() => ({ page: 1, results: [], total_pages: 0, total_results: 0 }))
+    .catch(() => EMPTY_PAGE)
+  const fresh = await newTitles(config, genre.id, initialData?.results ?? [])
 
   const heading = `${genre.name} ${config.sectionLabel}`
   const canonicalPath = `${config.basePath}/genre/${slug}`
@@ -123,7 +175,8 @@ export async function GenrePage({
     genre.name,
     config.bodyPlural,
     entries.map((e) => e.name),
-    initialData?.total_results
+    initialData?.total_results,
+    toListEntries(fresh, config.mediaType).map((e) => e.name)
   )
 
   return (
@@ -146,7 +199,9 @@ export async function GenrePage({
         <h1 className="text-3xl font-bold tracking-tight lg:text-4xl">
           {heading}
         </h1>
-        <p className="max-w-2xl text-muted-foreground">{description}</p>
+        <p className="max-w-2xl wrap-anywhere text-muted-foreground">
+          {description}
+        </p>
       </div>
 
       {/* Sibling-genre nav — discoverability + internal linking for SEO. */}
@@ -159,6 +214,15 @@ export async function GenrePage({
         }))}
       />
 
+      <HubSection
+        id="new-releases"
+        title="New and coming soon"
+        items={fresh}
+        mediaType={config.mediaType}
+        swipe
+      />
+
+      <HubHeading id="most-popular" title="Most popular" />
       {/* Genre infinite-scroll paginates through the Worker API; a failure
           there should leave the genre nav above it intact. */}
       <SectionErrorBoundary

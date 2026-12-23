@@ -105,6 +105,22 @@ describe('buildTitleProse', () => {
     expect(t).toContain('still returning')
   })
 
+  // Bing sends people to series that are airing now, and "episode 9 release
+  // date" is what they typed; the page only said more episodes may follow.
+  it('names the next episode and its date once TMDB has dated it', () => {
+    const running = {
+      ...tv,
+      status: 'Returning Series',
+      nextEpisode: { code: 'S1 E9', date: '2026-12-28' },
+    }
+    const t = text(buildTitleProse(running))
+    expect(t).toContain('The next episode, S1 E9, is due on 28 December 2026.')
+    expect(t).not.toContain('more episodes may follow')
+    expect(
+      text(buildTitleProse({ ...running, status: 'Ended' }))
+    ).not.toContain('next episode')
+  })
+
   it('survives sparse data with no broken sentence', () => {
     const p = buildTitleProse({ kind: 'movie', id: 7, title: 'Obscure' })
     const t = text(p)

@@ -16,6 +16,7 @@
 
 import type { MediaSummary } from '@/services/media-summary'
 
+import { episodeCode, upcomingEpisode, type NextEpisode } from '@/lib/airing'
 import { titleSeparator } from '@/lib/alternate-titles'
 import { countryHub } from '@/lib/countries'
 import {
@@ -77,7 +78,7 @@ const squash = (value?: string | null) =>
     .trim()
 
 /** "2024-03-15" → "15 March 2024". Anything else comes back as given. */
-const longDate = (date?: string | null): string => {
+export const longDate = (date?: string | null): string => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date ?? ''))
   if (!match) return ''
   const month = MONTHS[Number(match[2]) - 1]
@@ -236,6 +237,22 @@ const movieFacts = (details: MediaSummary, facts: SeoFact[]) => {
   push(facts, 'Studio', readable(names(details.production_companies)))
 }
 
+/** "S1 E9, 28 December 2026", or empty without a dated regular episode. */
+const episodeText = (episode?: NextEpisode | null): string => {
+  const code = episodeCode(episode)
+  const date = longDate(episode?.air_date)
+  return code && date ? `${code}, ${date}` : ''
+}
+
+/** Next only while it is still ahead: this copy can be six hours old. */
+const episodeFacts = (details: MediaSummary, facts: SeoFact[]) => {
+  const next = upcomingEpisode(details)
+  const today = new Date().toISOString().slice(0, 10)
+  if (next?.air_date && next.air_date >= today)
+    push(facts, 'Next episode', episodeText(next))
+  push(facts, 'Latest episode', episodeText(details.last_episode_to_air))
+}
+
 const tvFacts = (details: MediaSummary, facts: SeoFact[]) => {
   push(facts, 'First aired', longDate(details.first_air_date))
   push(facts, 'Last aired', longDate(details.last_air_date))
@@ -243,6 +260,7 @@ const tvFacts = (details: MediaSummary, facts: SeoFact[]) => {
   const episodes = Number(details.number_of_episodes) || 0
   push(facts, 'Seasons', seasons ? String(seasons) : '')
   push(facts, 'Episodes', episodes ? String(episodes) : '')
+  episodeFacts(details, facts)
   push(facts, 'Network', readable(names(details.networks, 2)))
   push(facts, 'Created by', readable(names(details.created_by, 3)))
 }

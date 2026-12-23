@@ -4,6 +4,7 @@ import { getPopularSeries } from '@/services/series'
 
 import { siteConfig } from '@/config/site'
 import { withSiteSocial } from '@/lib/page-metadata'
+import { PageBreadcrumb } from '@/lib/structured-data'
 import { tasteCandidates } from '@/lib/taste'
 import { TastePicker } from '@/components/start/taste-picker'
 
@@ -35,6 +36,7 @@ export default async function StartPage() {
 
   return (
     <section className="container min-h-svh max-w-6xl py-20 lg:py-28">
+      <PageBreadcrumb name="What should I watch?" url="/start" />
       <div className="mb-10 max-w-[62ch] space-y-3">
         <h1 className="text-3xl font-bold tracking-tight lg:text-4xl">
           What should I watch?

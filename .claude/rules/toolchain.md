@@ -17,3 +17,18 @@ paths:
 - **A worktree's `node_modules` and `video/node_modules` are links into the main checkout.** Before changing packages, remove the link itself (`rmdirSync`, not recursive), or the install rewrites main's copy.
 - **`wrangler dev` holds `out/` open on Windows**: a rebuild while it runs dies with `EBUSY: rmdir 'out'`. Stop the dev task and kill stray `workerd` processes before `pnpm build:cf`.
 - **The probes that need the real player** (`pnpm hop:probe`, `pnpm resume:probe`, `pnpm pause:probe`) run against `pnpm dev` plus `pnpm harness` in `../reely-pro-player`. `pnpm share:probe` writes and deletes one throwaway user. `pnpm relay:canary` runs hourly in CI and opens a `relay-down` issue.
+
+### Probes and Cloudflare reports
+
+```bash
+pnpm share:probe        # a real list and profile unfurled through D1, the Worker and wsrv
+pnpm hop:probe          # a played stream is never taken from the viewer (real page AND real player)
+pnpm resume:probe       # resume + playback prefs through the real page AND real player
+pnpm pause:probe        # click, Space and K pause the film, also while it buffers (real player)
+pnpm tap:probe          # main-thread cost of search, menu, Watch Now and server taps on a slowed CPU
+pnpm cls:sweep [origin] # nothing jumps on load, scroll, open, Back or refresh (10 pages)
+pnpm restyle:sweep      # no tap on any page restyles the whole page, no page animates on the main thread at rest
+pnpm relay:canary       # can the Reely Player play? ticket, shell, relay walk to a segment
+pnpm cf:cpu [hours]     # production Worker CPU BY ROUTE (Workers Logs)
+pnpm cf:alerts          # ensure the 7 Cloudflare email alerts exist (abuse, blocks, SSL, DDoS)
+```

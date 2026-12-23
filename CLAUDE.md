@@ -25,17 +25,8 @@ pnpm deploy:full        # build:cf + deploy
 pnpm imdb:ratings       # regenerate public/imdb-ratings/*.json shards
 pnpm og:build           # regenerate the static OG image
 pnpm waf:apply          # push Cloudflare WAF + CDN cache rules
-pnpm share:probe        # a real list and profile unfurled through D1, the Worker and wsrv
-pnpm hop:probe          # a played stream is never taken from the viewer (real page AND real player)
-pnpm resume:probe       # resume + playback prefs through the real page AND real player
-pnpm pause:probe        # click, Space and K pause the film, also while it buffers (real player)
-pnpm tap:probe          # main-thread cost of search, menu, Watch Now and server taps on a slowed CPU
-pnpm cls:sweep [origin] # nothing jumps on load, scroll, open, Back or refresh (10 pages)
-pnpm restyle:sweep      # no tap on any page restyles the whole page, no page animates on the main thread at rest
-pnpm relay:canary       # can the Reely Player play? ticket, shell, relay walk to a segment
 pnpm cf:health [hours]  # production health: kills, invocations, eyeball 5xx, crawlers
-pnpm cf:cpu [hours]     # production Worker CPU BY ROUTE (Workers Logs)
-pnpm cf:alerts          # ensure the 7 Cloudflare email alerts exist (abuse, blocks, SSL, DDoS)
+# real-browser probes (cls:sweep, tap:probe, hop:probe, ...), cf:cpu, cf:alerts: .claude/rules/toolchain.md
 pnpm lighthouse         # medians; prefer the Lighthouse workflow, a home connection measures itself
 ```
 

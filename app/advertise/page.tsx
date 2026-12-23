@@ -8,6 +8,7 @@ import { GITHUB_SPONSORS_URL, PRO_EMAIL, sponsorMailto } from '@/config/support'
 import { SITE_CARD } from '@/lib/og/share-image'
 import { withSiteSocial } from '@/lib/page-metadata'
 import { pageTitle } from '@/lib/seo-title'
+import { PageBreadcrumb } from '@/lib/structured-data'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 import { SponsorCard } from '@/components/sponsor-card'
@@ -113,6 +114,7 @@ const NEVER = [
 export default function AdvertisePage() {
   return (
     <main className="container max-w-3xl py-20 lg:py-32">
+      <PageBreadcrumb name="Advertise" url="/advertise" />
       <h1 className="text-3xl font-bold tracking-tight text-balance lg:text-4xl">
         Put your brand on every page of Reely
       </h1>

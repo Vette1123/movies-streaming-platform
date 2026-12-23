@@ -1,6 +1,7 @@
 import { cache } from 'react'
 
 import type { Credit } from '@/types/credit'
+import type { NextEpisode } from '@/lib/airing'
 import {
   alternateTitles,
   type RawAlternativeTitles,
@@ -66,6 +67,8 @@ export interface MediaSummary {
   episode_run_time?: number[]
   networks?: { id: number; name: string }[]
   created_by?: { id: number; name: string }[]
+  next_episode_to_air?: NextEpisode | null
+  last_episode_to_air?: NextEpisode | null
 
   /** Slimmed out of `recommendations` by slimSummary — see below. */
   related?: RelatedTitle[]

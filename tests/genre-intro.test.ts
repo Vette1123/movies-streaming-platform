@@ -39,6 +39,16 @@ describe('genreIntro', () => {
     expect(text).toContain('Browse thousands of drama movies by popularity')
   })
 
+  // Seven genre hubs were still "Crawled - currently not indexed" on 2026-12-23.
+  it('names the new titles the popular sentence has not named', () => {
+    expect(
+      genreIntro('Drama', 'movies', names, 1234, ['The Godfather', 'X', 'Y'])
+    ).toContain('and The Godfather. New drama movies include X and Y. Browse')
+    expect(genreIntro('Drama', 'movies', names, 1234, ['X'])).not.toContain(
+      'New drama'
+    )
+  })
+
   it('omits the count when TMDB does not send one', () => {
     expect(genreIntro('Drama', 'movies', names, undefined)).toContain(
       'Browse drama movies by popularity'

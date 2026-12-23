@@ -53,6 +53,12 @@ describe('a page still fetching its title', () => {
       expect(css).toMatch(/\.shell-reserve \{\s*min-height: 300svh/)
     }
   )
+
+  // Three screens are shorter than a long series page: the restored scroll was
+  // clamped onto the footer, and the episodes pushed it off (0.92 on Back).
+  it('takes the footer off the page until the title is there', () => {
+    expect(css).toContain('body:has(.shell-reserve) :is(footer, .sponsor-slot)')
+  })
 })
 
 it('gives each page its own footer, so Back never moves a shared one', () => {

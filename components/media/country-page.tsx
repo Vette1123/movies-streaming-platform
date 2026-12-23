@@ -22,7 +22,7 @@ import {
   itemListJsonLd,
   JsonLd,
 } from '@/lib/structured-data'
-import { HubSiblingNav, PosterGrid } from '@/components/media/hub-parts'
+import { HubSection, HubSiblingNav } from '@/components/media/hub-parts'
 import type { YearPageConfig } from '@/components/media/year-page'
 
 /**
@@ -94,26 +94,6 @@ const discoverPages = async (
       return true
     })
 }
-
-const Section = ({
-  id,
-  title,
-  items,
-  mediaType,
-}: {
-  id: string
-  title: string
-  items: Results
-  mediaType: 'movie' | 'tv'
-}) =>
-  items.length === 0 ? null : (
-    <section aria-labelledby={id} className="mb-12">
-      <h2 id={id} className="mb-4 text-xl font-semibold lg:text-2xl">
-        {title}
-      </h2>
-      <PosterGrid items={items} mediaType={mediaType} />
-    </section>
-  )
 
 export async function CountryPage({
   config,
@@ -202,13 +182,13 @@ export async function CountryPage({
         </p>
       ) : (
         <>
-          <Section
+          <HubSection
             id="new-releases"
             title="New and coming soon"
             items={fresh}
             mediaType={mediaType}
           />
-          <Section
+          <HubSection
             id="most-popular"
             title="Most popular"
             items={popular}
