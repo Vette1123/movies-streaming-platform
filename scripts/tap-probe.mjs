@@ -4,7 +4,9 @@
  *
  * What the taps real phones report as slow cost the main thread: search, the
  * menu, Watch Now, the server switcher, a season, a mood and a poster, on a
- * phone viewport with the CPU throttled. `--css`
+ * phone viewport with the CPU throttled. The "long list" taps first scroll a
+ * genre page until it holds LONG_LIST cards, as a browsing visitor does: a tap
+ * there is priced by every card already loaded. `--css`
  * injects rules, so a suspected cost can be switched off and compared;
  * `--trace` prints the top self-time functions of the first run of each tap.
  *
@@ -33,7 +35,24 @@ const CSS = arg('css', '')
 const TRACE = args.includes('--trace')
 const ONLY = arg('only', '')
 
+// Ten pages of a genre: where the slowest real taps came from.
+const LONG_LIST = 200
+const MENU = `[...document.querySelectorAll('header button')].find((b) => /Toggle Menu/.test(b.textContent))`
+const SEARCH = `[...document.querySelectorAll('header button')].find((b) => /Search\\.\\.\\./.test(b.textContent))`
+
 const TAPS = [
+  {
+    name: 'menu, long list',
+    path: '/movies/genre/action',
+    cards: LONG_LIST,
+    find: MENU,
+  },
+  {
+    name: 'search, long list',
+    path: '/movies/genre/action',
+    cards: LONG_LIST,
+    find: SEARCH,
+  },
   {
     name: 'search on /',
     path: '/',
@@ -63,6 +82,11 @@ const TAPS = [
     name: 'season',
     path: '/tv-shows/1396',
     find: `[...document.querySelectorAll('button')].find((b) => /Season 2/.test(b.textContent))`,
+  },
+  {
+    name: 'episode',
+    path: '/tv-shows/1396',
+    find: `document.querySelector('button[aria-label^="Play episode"]')`,
   },
   {
     name: 'server switcher',
@@ -128,9 +152,14 @@ const locate = (find) =>
     return r.width && r.y > 0 && r.y < innerHeight ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null
   })()`)
 
-// The live site answers a title page with the bot check unless the request has
-// the CI pass. Only our own pages get it, never the player or an image host.
-const OWN_PAGES = { urlPattern: `${base}/*`, resourceType: 'Document' }
+// The live site answers a title page, a season and the next page of a list with
+// the bot check unless the request has the CI pass (without it the season tap
+// measured an empty season). Only our own site gets it, never the player or an
+// image host.
+const OWN_PAGES = [
+  { urlPattern: `${base}/*`, resourceType: 'Document' },
+  { urlPattern: `${base}/api/*` },
+]
 const withPass = (headers) =>
   Object.entries({ ...siteHeaders(), ...headers }).map(([name, value]) => ({
     name,
@@ -140,7 +169,7 @@ const withPass = (headers) =>
 async function signIn(on) {
   const cookie = { name: 'reely_account', url: base }
   if (!on) {
-    await send('Fetch.enable', { patterns: [OWN_PAGES] })
+    await send('Fetch.enable', { patterns: OWN_PAGES })
     return send('Network.deleteCookies', cookie)
   }
   await send('Network.setCookie', { ...cookie, value: '1' })
@@ -181,6 +210,20 @@ async function clickWhenReady({ name, before }) {
   throw new Error(`${name}: the button before it never hydrated`)
 }
 
+/** Scroll until the list holds `cards` posters, the way a visitor gets there. */
+async function scrollToCards({ name, cards }) {
+  let count = 0
+  for (let i = 0; i < 160; i++) {
+    count = await evaluate(`(() => {
+      scrollTo({ top: document.body.scrollHeight - innerHeight - (${i} % 2) * 300, behavior: 'instant' })
+      return document.querySelectorAll('main .card-lift').length
+    })()`)
+    if (count >= cards) return
+    await sleep(250)
+  }
+  throw new Error(`${name}: the list stopped at ${count} of ${cards} cards`)
+}
+
 async function tapOnce(tap, traced) {
   await signIn(tap.signedIn === true)
   await send('Page.navigate', { url: base + tap.path })
@@ -194,6 +237,7 @@ async function tapOnce(tap, traced) {
     throw new Error(
       `${tap.name}: no hydrated button (${await evaluate('document.title')})`
     )
+  if (tap.cards) await scrollToCards(tap)
   if (CSS)
     await evaluate(
       `document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(CSS)} }))`

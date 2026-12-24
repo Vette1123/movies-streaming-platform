@@ -174,6 +174,27 @@ describe('cf-health eyeball 4xx buckets', () => {
     expect(bucketFor(resolve(400))).toBeUndefined()
   })
 
+  // The whole unclassified column on 2026-12-25: a sixth wordlist.
+  it.each([
+    '/bitbucket-pipelines.yml',
+    '/GoogleService-Info.plist',
+    '/cgi-bin/printenv.pl',
+    '/web.config',
+    '/prisma/schema.prisma',
+    '/.chef/config.rb',
+    '/config.rb',
+    '/host.json',
+    '/app/settings.py',
+    '/azure-pipelines.yml',
+    '/gitlab-ci.yml',
+    '/config.properties',
+    '/env.dev.js',
+    '/.idea/httpRequests/http-client.cookies',
+    '/api/requestlogs',
+  ])('files the sixth wordlist path %s', (path) => {
+    expect(bucketFor(row(path))).toBeDefined()
+  })
+
   it('leaves a real route unclassified', () => {
     expect(bucketFor(row('/movies/550'))).toBeUndefined()
     expect(bucketFor(row('/en/star_trek_the_original_series'))).toBeUndefined()

@@ -72,6 +72,13 @@ export const BUCKETS = [
     'bot: AI-gateway/admin-panel wordlist (404, nothing to find)',
     /^\/(v1|console\/api|api\/v\d+|model\/info|spend\/logs|v3\/api-docs|rest\/settings|helm)(\/|$)|^\/api(\/|\/(status|config|setup|keys|channel|option|env|env\.js|backup|user\/self|models|version|system|tags|openapi\.json|auth\/providers)\/?)?$|^\/((data\/)?[\w-]+\.db|(\.?mcp|\.claude|openapi|env|service[_-]account|asset-manifest|firebase|products|package|ngsw)\.json|\.dev\.vars|\.claude\/.+|\.vite\/.+|(docker-)?compose\.ya?ml|values\.ya?ml|settings\.py|service-worker\.js|uploads|files|storage|logs|bak|data|old|dump|backup|metrics|server-status|health|\.well-known|\.well-known\/openid-configuration)$/,
   ],
+  // Sixth wordlist, sampled 2026-12-25 (159 in 24h, the whole unclassified
+  // column): source and config files of stacks this site is not built on. No
+  // route here ends in one of these extensions.
+  [
+    'bot: foreign-stack source wordlist (404, nothing to find)',
+    /(\.(rb|py|pl|plist|prisma|config|ya?ml|properties|cookies)$|^\/cgi-bin\/|^\/(host\.json|env\.\w+\.js|api\/requestlogs)$)/i,
+  ],
   // `pnpm seo:verify` asks for a page that cannot exist, to prove it is a 404.
   ['our own 404 check (seo:verify)', /^\/definitely-not-a-real-page$/],
   // IoT botnet probes, sampled 2026-12-15 (24 of the 30 unclassified 4xx in

@@ -7,7 +7,11 @@ import {
   ledgerShards,
   ledgerSitemapEntries,
 } from '@/lib/sitemap-ledger'
-import { LEDGER_SHARDS } from '@/lib/sitemap-sections'
+import {
+  LEDGER_SHARDS,
+  staticRoutes,
+  YEAR_PAGES_CHANGED_AT,
+} from '@/lib/sitemap-sections'
 
 import {
   detailIds,
@@ -52,6 +56,24 @@ describe('sitemap ledger', () => {
   it('drops a title taken down since it was listed', () => {
     const urls = ledgerSitemapEntries({ movie: [969681] }, new Set(), BASE)
     expect(urls).toEqual([])
+  })
+
+  // 2026-12-25: 72 past-year pages and five policy pages said they had not
+  // changed since January 2024, so Google left six year pages on copies from
+  // before their intro named a single title.
+  it('never says a page is unchanged since the site launched', () => {
+    const routes = staticRoutes()
+    const old = routes.filter(
+      ({ lastModified }) =>
+        lastModified && String(lastModified) < YEAR_PAGES_CHANGED_AT
+    )
+    expect(old.map(({ url }) => url)).toEqual([])
+    expect(YEAR_PAGES_CHANGED_AT).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(Date.parse(YEAR_PAGES_CHANGED_AT)).toBeLessThanOrEqual(Date.now())
+    const year = (path: string) =>
+      routes.find(({ url }) => url.endsWith(path))?.lastModified
+    expect(year('/movies/year/2003')).toBe(YEAR_PAGES_CHANGED_AT)
+    expect(year('/tv-shows/year/2008')).toBe(YEAR_PAGES_CHANGED_AT)
   })
 
   // 2026-12-22: ~92,800 title URLs carried no lastmod, so Google kept ranking

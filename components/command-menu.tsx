@@ -475,8 +475,8 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
         className={cn(
           // Widens only where there is room to spare. It used to jump to 16rem
           // at lg, which is exactly the band where the desktop nav is fighting
-          // for the same pixels.
-          'relative w-full justify-start pl-9 text-sm text-muted-foreground transition-colors hover:border-primary/40 sm:pr-14 md:w-44 min-[85rem]:w-52 2xl:w-64'
+          // for the same pixels. Under 15rem it is a square with the icon.
+          'relative w-full justify-start pl-9 text-sm text-muted-foreground transition-colors hover:border-primary/40 max-[15rem]:pr-0.5 sm:pr-14 md:w-44 min-[85rem]:w-52 2xl:w-64'
         )}
         onClick={() => setOpen(true)}
         {...props}
@@ -485,7 +485,7 @@ export function CommandMenu({ ...props }: CommandDialogProps) {
           className="absolute left-3 size-4 shrink-0 opacity-60"
           aria-hidden
         />
-        <span className="truncate">Search...</span>
+        <span className="truncate max-[15rem]:sr-only">Search...</span>
         <kbd className="pointer-events-none absolute top-1/2 right-2 hidden h-6 -translate-y-1/2 items-center gap-1 rounded-md border bg-background px-1.5 font-mono text-[11px] font-medium text-muted-foreground shadow-sm select-none sm:flex">
           <span className="text-sm leading-none">⌘</span>K
         </kbd>

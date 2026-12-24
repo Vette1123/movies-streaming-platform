@@ -38,6 +38,19 @@ describe('opening an overlay does not restyle the page', () => {
     )
   })
 
+  // An endless list keeps every card it loaded, and each tap painted them all.
+  it.each(['media-content', 'filtered-media-content', 'discover-grid'])(
+    'far cards are skipped in %s, and the hover glow is not cut',
+    (name) => {
+      expect(css).toContain(
+        '@supports (overflow-clip-margin: 64px) { .card-grid > a { aspect-ratio: 2 / 3; content-visibility: auto; overflow-clip-margin: 64px; } }'
+      )
+      expect(readFileSync(`components/media/${name}.tsx`, 'utf8')).toMatch(
+        /className="card-grid grid [^"]*">\s*\{(?:pages|items)\b/
+      )
+    }
+  )
+
   // The names above are the libraries' own. An upgrade that renames either one
   // would bring the cost back with nothing else failing.
   it('the libraries still write what these rules answer', () => {
@@ -58,5 +71,13 @@ describe('opening an overlay does not restyle the page', () => {
       'utf8'
     )
     expect(constants).toContain("'--removed-body-scroll-bar-size'")
+  })
+
+  // 2026-12-25: a title without a poster was capped at 250px, smaller than its
+  // neighbours in a wider column, and the 2:3 cell left a gap under it.
+  it('sizes a card without a poster like the ones that have one', () => {
+    const card = readFileSync('components/card.tsx', 'utf8')
+    expect(card).toContain('<MediaPosterFallback')
+    expect(card).not.toMatch(/<MediaPosterFallback[^>]*className/)
   })
 })

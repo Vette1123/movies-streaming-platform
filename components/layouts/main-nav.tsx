@@ -26,7 +26,8 @@ export function BrandLogo() {
     <Link
       href="/"
       aria-label={`${siteConfig.name} home`}
-      className="flex shrink-0 items-baseline space-x-2"
+      // Under 15rem the search box covered it; the drawer has a Home link.
+      className="flex shrink-0 items-baseline space-x-2 max-[15rem]:hidden"
     >
       <Icons.reelLogo className="size-7 shrink-0 self-center" />
       {/* Hidden below sm: the mark alone is the brand on a phone, and the

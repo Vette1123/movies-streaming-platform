@@ -109,11 +109,7 @@ const CardComponent = ({
           className="rounded-lg object-cover transition-transform duration-500 ease-out group-hover/card:scale-105"
         />
       ) : (
-        <MediaPosterFallback
-          itemType={itemType}
-          title={title}
-          className="w-[250px] max-w-full"
-        />
+        <MediaPosterFallback itemType={itemType} title={title} />
       )}
 
       {/* The pure-CSS half of the hover: scrim, play affordance, and the

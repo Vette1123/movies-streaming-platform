@@ -6,6 +6,43 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const css = read('styles/globals.css')
 const rails = ['components/list.tsx', 'components/main-page/static-rail.tsx']
 
+// 2026-12-25: on a phone at 200% zoom (195px wide) the search button lay over
+// the heart and the logo, so neither could be tapped, and a card with no poster
+// showed its icon with the title cut away. Measured in Chrome from 160 to 390px.
+describe('a phone at 200% zoom', () => {
+  it('drops the heart, then the logo, before search covers them', () => {
+    expect(read('components/layouts/site-header.tsx')).toContain(
+      'max-[17.5rem]:hidden'
+    )
+    expect(read('components/layouts/main-nav.tsx')).toContain(
+      'max-[15rem]:hidden'
+    )
+    expect(read('components/command-menu.tsx')).toContain('max-[15rem]:pr-0.5')
+  })
+
+  it('keeps the title, not the icon, on a tiny card with no poster', () => {
+    const blank = read('components/media/media-poster-fallback.tsx')
+    expect(blank).toContain("'@container flex aspect-2/3")
+    expect(blank).toContain('@max-[7rem]:hidden')
+  })
+
+  // 56px wide with the name printed beside it: the icon is all that fits.
+  it('keeps the icon on a thumbnail whose row prints the name', () => {
+    expect(read('components/account/next-up-panel.tsx')).toMatch(
+      /<MediaPosterFallback[^>]*iconOnly/
+    )
+    expect(read('components/media/media-poster-fallback.tsx')).toMatch(
+      /!iconOnly && '@max-\[7rem\]:hidden'/
+    )
+  })
+
+  it('shows search as an icon, not a cut-off "S..."', () => {
+    expect(read('components/command-menu.tsx')).toMatch(
+      /max-\[15rem\]:sr-only">\s*Search/
+    )
+  })
+})
+
 const HEADING = 32
 const HEADING_GAP = 16
 // Tailwind's w-40 is 10rem; the other tiers name their pixels.

@@ -143,6 +143,7 @@ function NextUpRow({ item }: { item: NextUpItem }) {
             <MediaPosterFallback
               itemType={isSeries ? 'tv' : 'movie'}
               title={item.name}
+              iconOnly
             />
           )}
         </div>
