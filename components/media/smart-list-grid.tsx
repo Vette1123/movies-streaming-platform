@@ -5,7 +5,9 @@ import { useQuery } from '@tanstack/react-query'
 
 import { discoverApi } from '@/lib/api-client'
 import { smartQuery } from '@/lib/filter-query'
+import { useShownError } from '@/hooks/use-shown-error'
 import { Skeleton } from '@/components/ui/skeleton'
+import { LoadFailed } from '@/components/account/load-failed'
 import { PosterTile } from '@/components/media/poster-tile'
 
 /** One page of discover. A list nobody scrolls is a list nobody reads. */
@@ -32,20 +34,22 @@ export function SmartListGrid({
 }) {
   const resolved = useMemo(() => smartQuery(query), [query])
 
-  const { data, isError } = useQuery({
+  const asked = useQuery({
     queryKey: ['smart-list', query],
     staleTime: 10 * 60 * 1000,
     retry: false,
     queryFn: () =>
       discoverApi(resolved.mediaType, resolved.params, { page: 1 }),
   })
+  const { data, refetch } = asked
+  const failure = useShownError(asked)
 
-  if (isError) {
+  if (failure) {
     return (
-      <p className="text-sm text-muted-foreground">
-        Could not work out what is in this list right now. Reloading usually
-        fixes it.
-      </p>
+      <LoadFailed onRetry={refetch}>
+        Could not work out what is in this list right now. The list itself is
+        fine.
+      </LoadFailed>
     )
   }
 

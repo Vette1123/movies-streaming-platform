@@ -35,7 +35,7 @@ export const SaveButton = React.memo(function SaveButton({
   // Until mounted, the saved state is unknown on the server (localStorage is
   // client-only), so we render the neutral "Save" state on both the server and
   // the first client render to stay hydration-safe (React #418).
-  const saved = isMounted && isSaved(media.id)
+  const saved = isMounted && isSaved(media)
 
   const handleClick = () => {
     const title = getMediaTitle(media)

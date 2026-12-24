@@ -1138,6 +1138,32 @@ async function notFoundAsset(env, url) {
   })
 }
 
+/** The community pages, and the exported shell each one is drawn into. */
+const COMMUNITY_SHELLS = [
+  [LIST_PATH, SHELL_LIST],
+  [PROFILE_PATH, SHELL_PROFILE],
+  [LISTS_PATH, SHELL_LISTS],
+]
+
+/**
+ * What a visitor to a community page gets when the database read behind it
+ * fails: the page's own shell, which asks the API again and offers a retry.
+ * They used to get a line of JSON. Null for every other path.
+ */
+async function failedPage(pathname, env, url) {
+  const shell = COMMUNITY_SHELLS.find(([path]) => path.test(pathname))?.[1]
+  if (!shell) return null
+  const page = await env.ASSETS.fetch(new URL(shell, url.origin))
+  return new Response(page.body, {
+    status: 503,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Retry-After': '120',
+    },
+  })
+}
+
 /**
  * The two dynamic blocks a shell needs, shared by both render paths below so
  * they cannot drift into producing different HTML.
@@ -2345,7 +2371,15 @@ const worker = {
           },
         })
       }
-      return json({ error: 'internal error' }, { status: 500 })
+      return (
+        (await failedPage(pathname, env, url)) ??
+        json(
+          { error: 'internal error' },
+          // Without this the helper's own header let a browser keep the
+          // failure for an hour.
+          { status: 500, headers: { 'Cache-Control': 'no-store' } }
+        )
+      )
     }
   },
 }

@@ -46,6 +46,17 @@ const RESUME_DEBOUNCE_MS = 30_000
  */
 const PULL_INTERVAL_MS = 20_000
 
+const statusOf = ({
+  ok,
+  full,
+}: {
+  ok: boolean
+  full?: boolean
+}): SyncStatus => {
+  if (full) return 'full'
+  return ok ? 'idle' : 'error'
+}
+
 /**
  * Drive library sync for the whole app.
  *
@@ -70,14 +81,14 @@ export function useLibrarySync(): {
     setStatus('syncing')
     try {
       let result = await syncOnce(writeStore)
-      // A truncated pull means the server had more than one page of changes —
-      // a first sign-in on a device with a long history. Keep going rather than
-      // leaving the library half-restored until the next edit.
+      // More to do in either direction: a first sign-in on a device with a long
+      // history, or an import too big for one request. Keep going rather than
+      // leaving the library half-moved until the next edit.
       let guard = 0
       while (result.ok && result.more && guard++ < 20) {
         result = await syncOnce(writeStore)
       }
-      setStatus(result.ok ? 'idle' : 'error')
+      setStatus(statusOf(result))
     } finally {
       running.current = false
     }

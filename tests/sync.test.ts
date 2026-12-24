@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  acknowledge,
   applyChanges,
   applyResumeRows,
   collectChanges,
   collectResumeChanges,
   itemKey,
   SYNCED_STORES,
+  takeBatch,
 } from '@/lib/library-sync'
-import { normaliseChanges } from '@/lib/sync/routes'
+import { MAX_CHANGES, MAX_SYNC_BYTES } from '@/lib/sync/limits'
+import { MAX_PULL_ROWS, normaliseChanges, pullPage } from '@/lib/sync/routes'
 import type { WatchedItem } from '@/hooks/use-local-storage'
 
 const NOW = Date.parse('2026-08-15T12:00:00Z')
@@ -119,6 +122,15 @@ describe('normaliseChanges (server side)', () => {
     expect(normaliseChanges(many, NOW)).toHaveLength(500)
   })
 
+  it('refuses a string that is not JSON, which would break the public profile', () => {
+    expect(
+      normaliseChanges(
+        [{ store: 'reviews', key: 'movie:1', payload: 'x', updated_at: NOW }],
+        NOW
+      )
+    ).toEqual([])
+  })
+
   it('returns nothing for input that is not an array', () => {
     expect(normaliseChanges(null, NOW)).toEqual([])
     expect(normaliseChanges({ store: 'watchlist' }, NOW)).toEqual([])
@@ -131,7 +143,7 @@ describe('collectChanges (client side)', () => {
     contents[key] ?? []
 
   it('sends everything on a first run and NO tombstones', () => {
-    const { changes, next } = collectChanges(
+    const changes = collectChanges(
       stores,
       read({ watchlist: [item()] }),
       {},
@@ -142,7 +154,6 @@ describe('collectChanges (client side)', () => {
     // The rule that makes signing in on a second device safe: an empty mirror
     // means "never uploaded", not "everything was deleted".
     expect(changes.some((change) => change.payload === null)).toBe(false)
-    expect(next.watchlist['series:1399']).toBeDefined()
   })
 
   it('sends nothing when nothing changed', () => {
@@ -150,18 +161,30 @@ describe('collectChanges (client side)', () => {
     const mirror = {
       watchlist: { [itemKey(saved)]: Date.parse(saved.modified_at!) },
     }
-    const { changes } = collectChanges(
+    expect(
+      collectChanges(stores, read({ watchlist: [saved] }), mirror, NOW)
+    ).toEqual([])
+  })
+
+  it('sends a row with no readable date once, not on every sync', () => {
+    const undated = item({ added_at: '', modified_at: '' })
+    const mirror = {}
+    const first = collectChanges(
       stores,
-      read({ watchlist: [saved] }),
+      read({ watchlist: [undated] }),
       mirror,
       NOW
     )
-    expect(changes).toEqual([])
+    expect(first).toHaveLength(1)
+    acknowledge(mirror, first)
+    expect(
+      collectChanges(stores, read({ watchlist: [undated] }), mirror, NOW + 1)
+    ).toEqual([])
   })
 
   it('sends a tombstone once a mirror exists', () => {
     const mirror = { watchlist: { 'series:1399': NOW - 5000 } }
-    const { changes, next } = collectChanges(stores, read({}), mirror, NOW)
+    const changes = collectChanges(stores, read({}), mirror, NOW)
     expect(changes).toEqual([
       {
         store: 'watchlist',
@@ -170,8 +193,70 @@ describe('collectChanges (client side)', () => {
         updated_at: NOW,
       },
     ])
-    // Remembered, so it is sent once rather than forever.
-    expect(next.watchlist['series:1399']).toBe(NOW)
+    // Taken by the server, so it is sent once rather than forever.
+    acknowledge(mirror, changes)
+    expect(collectChanges(stores, read({}), mirror, NOW + 1)).toEqual([])
+  })
+})
+
+describe('takeBatch', () => {
+  const change = (i: number, payload: WatchedItem | null = null) => ({
+    store: 'watchlist',
+    key: `movie:${i}`,
+    payload,
+    updated_at: NOW,
+  })
+
+  it('stops at the number of rows the server will read', () => {
+    const many = Array.from({ length: 900 }, (_, i) => change(i))
+    const batch = takeBatch(many)
+    expect(batch).toHaveLength(MAX_CHANGES)
+    expect(normaliseChanges(batch, NOW)).toHaveLength(MAX_CHANGES)
+  })
+
+  it('counts bytes, so two-byte letters do not go over the cap', () => {
+    const overview = 'م'.repeat(1000)
+    const many = Array.from({ length: 400 }, (_, i) =>
+      change(i, item({ id: i, overview }))
+    )
+    const batch = takeBatch(many)
+    expect(batch.length).toBeGreaterThan(0)
+    expect(
+      new TextEncoder().encode(JSON.stringify({ since: NOW, changes: batch }))
+        .length
+    ).toBeLessThanOrEqual(MAX_SYNC_BYTES)
+  })
+
+  it('always moves at least one row, or the rest would wait for ever', () => {
+    const huge = change(1, item({ overview: 'x'.repeat(MAX_SYNC_BYTES) }))
+    expect(takeBatch([huge, change(2)])).toHaveLength(1)
+  })
+})
+
+describe('pullPage', () => {
+  const row = (i: number, received_at: number) => ({
+    store: 'watchlist',
+    item_key: `movie:${i}`,
+    payload: null,
+    updated_at: NOW,
+    received_at,
+  })
+
+  it('leaves the cursor a little behind the clock when there is no more', () => {
+    const page = pullPage([row(1, NOW - 5)], NOW)
+    expect(page.more).toBe(false)
+    expect(page.cursor).toBeLessThan(NOW)
+    expect(page.cursor).toBeGreaterThan(NOW - 60_000)
+  })
+
+  it('ends a full page before a push it may have cut in two', () => {
+    const rows = Array.from({ length: MAX_PULL_ROWS }, (_, i) =>
+      row(i, i < MAX_PULL_ROWS - 10 ? 1000 + i : NOW)
+    )
+    const page = pullPage(rows, NOW)
+    expect(page.more).toBe(true)
+    expect(page.rows).toHaveLength(MAX_PULL_ROWS - 10)
+    expect(page.cursor).toBeLessThan(NOW)
   })
 })
 
@@ -310,7 +395,7 @@ describe('collectResumeChanges', () => {
   })
 
   it('uploads what is newer than the mirror', () => {
-    const { changes } = collectResumeChanges(
+    const changes = collectResumeChanges(
       { 'movie:550': stored(1200, NOW) },
       {},
       NOW
@@ -328,23 +413,22 @@ describe('collectResumeChanges', () => {
 
   it('tombstones a position the player cleared, but only after first run', () => {
     const previous = { 'movie:550': NOW - 1000 }
-    const { changes } = collectResumeChanges({}, previous, NOW)
+    const changes = collectResumeChanges({}, previous, NOW)
     expect(changes).toEqual([
       { store: 'resume', key: 'movie:550', payload: null, updated_at: NOW },
     ])
-    expect(collectResumeChanges({}, {}, NOW).changes).toEqual([])
+    expect(collectResumeChanges({}, {}, NOW)).toEqual([])
   })
 
   it('skips rows with unreadable stamps without declaring them deleted', () => {
     const previous = { 'movie:550': NOW }
-    const { changes, current } = collectResumeChanges(
-      { 'movie:550': { position_seconds: 5, updated_at: 'not a date' } },
-      previous,
-      NOW
-    )
-    expect(changes).toEqual([])
-    // The mirror keeps the key, so no later sync reads it as a deletion.
-    expect(current).toEqual(previous)
+    expect(
+      collectResumeChanges(
+        { 'movie:550': { position_seconds: 5, updated_at: 'not a date' } },
+        previous,
+        NOW
+      )
+    ).toEqual([])
   })
 })
 

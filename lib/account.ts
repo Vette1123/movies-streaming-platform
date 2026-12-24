@@ -13,6 +13,8 @@
  * render → effect → setState cascade, and lets a page paint the right control on
  * its first frame instead of after a round trip.
  */
+import { toast } from 'sonner'
+
 import {
   trackAccountDeleted,
   trackApiError,
@@ -66,7 +68,7 @@ export interface AccountPrefs {
    * Neither drops an alert: the notification row is written by the sweep either
    * way and is waiting when the app is next opened. See lib/push/quiet.ts.
    */
-  quiet?: QuietHours
+  quiet?: QuietHours | null
   digest?: boolean
 }
 
@@ -374,6 +376,30 @@ export async function savePrefs(next: AccountPrefs): Promise<boolean> {
     })
     return false
   }
+}
+
+/**
+ * A save behind a control on screen: one that fails puts the old value back and
+ * says so. Left alone, the switch shows a setting the account does not have, and
+ * the next visit quietly undoes it.
+ *
+ * The player's own menus stay on `savePrefs`: what was picked there has to hold
+ * for the stream on screen whether or not the account heard about it.
+ */
+export async function saveSetting(next: AccountPrefs): Promise<boolean> {
+  const before: Record<string, unknown> = { ...state.prefs }
+  if (await savePrefs(next)) return true
+
+  const prefs: Record<string, unknown> = { ...state.prefs }
+  for (const [key, value] of Object.entries(next)) {
+    // Changed again since: that save answers for it.
+    if (prefs[key] === value) prefs[key] = before[key]
+  }
+  state = { ...state, prefs }
+  notify()
+  writeProfileCache(cacheFromState(state))
+  toast.error('That was not saved. Check your connection and try again.')
+  return false
 }
 
 /**

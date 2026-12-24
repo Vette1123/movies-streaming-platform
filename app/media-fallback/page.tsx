@@ -14,8 +14,10 @@ import { mediaDescription } from '@/lib/seo-description'
 import { mediaDocHeading, mediaHeading } from '@/lib/seo-title'
 import { useLocationPathname } from '@/hooks/use-location-pathname'
 import { useServedMetadata } from '@/hooks/use-served-metadata'
+import { useShownError } from '@/hooks/use-shown-error'
 import { MoviesDetailsContent } from '@/components/media/details-content'
 import { MovieDetailsHero } from '@/components/media/details-hero'
+import { PageUnavailable } from '@/components/media/page-unavailable'
 import { SeriesDetailsContent } from '@/components/series/details-content'
 import { SeriesDetailsHero } from '@/components/series/details-hero'
 import { SeriesPlaybackProvider } from '@/components/series/playback-context'
@@ -93,7 +95,7 @@ export default function MediaFallbackPage() {
   const pathname = useLocationPathname()
   const target = React.useMemo(() => parseLocation(pathname), [pathname])
 
-  const { data, isError } = useQuery<Payload>({
+  const query = useQuery<Payload>({
     queryKey: ['media-fallback', target?.type, target?.id],
     enabled: Boolean(target),
     staleTime: 60 * 60 * 1000,
@@ -105,6 +107,8 @@ export default function MediaFallbackPage() {
       return readInlinePayload<Payload>(path) ?? getJson<Payload>(path)
     },
   })
+  const { data, isFetching, refetch } = query
+  const failure = useShownError(query)
 
   // What the Worker wrote into the head is gone by the time this runs —
   // React re-rendered it from the SHELL's metadata on hydration, which is
@@ -112,13 +116,19 @@ export default function MediaFallbackPage() {
   // renders JS, so that is what it filed. See hooks/use-served-metadata.ts.
   useServedMetadata(React.useMemo(() => servedMetadata(data), [data]))
 
-  if (isError) {
+  if (failure) {
     return (
-      <div className="container flex min-h-[60vh] items-center justify-center">
-        <p className="text-muted-foreground">
-          We couldn&apos;t load this title. Please try again.
-        </p>
-      </div>
+      <PageUnavailable
+        error={failure}
+        what="title"
+        missing={{
+          title: 'This title is not here',
+          description:
+            'The link is wrong, or the title was removed from TMDB, where the titles on Reely come from.',
+        }}
+        retrying={isFetching}
+        onRetry={() => void refetch()}
+      />
     )
   }
 

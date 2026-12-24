@@ -9,7 +9,7 @@ import {
   RICH_SOURCE,
   visibleSourcesFor,
 } from '@/config/sources'
-import { savePrefs } from '@/lib/account'
+import { savePrefs, saveSetting } from '@/lib/account'
 import {
   BOOST_LEVELS,
   BRIGHTNESS_LEVELS,
@@ -85,7 +85,7 @@ export function PlaybackPanel() {
             label="Hide episode titles I have not watched"
             description="Episodes you have not ticked off show as &ldquo;Episode 4&rdquo; instead of their name, with a Show control on each one. Episodes you have already watched, and whatever is playing, always show their real title."
             checked={prefs.spoilerFree === true}
-            onChange={(next) => void savePrefs({ spoilerFree: next })}
+            onChange={(next) => void saveSetting({ spoilerFree: next })}
           />
         )}
 

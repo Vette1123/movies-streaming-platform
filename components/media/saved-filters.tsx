@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { BookmarkPlus, Check, X } from 'lucide-react'
 
-import { cachedProfile, hasAccountHint, savePrefs } from '@/lib/account'
+import { cachedProfile, hasAccountHint, saveSetting } from '@/lib/account'
 import {
   trackFilterPresetApplied,
   trackFilterPresetSaved,
@@ -86,10 +86,11 @@ export function SavedFilters({
     )
   }
 
-  const commit = async (next: typeof presets) => {
+  const commit = async (next: typeof presets): Promise<boolean> => {
     setBusy(true)
-    await savePrefs({ presets: next })
+    const saved = await saveSetting({ presets: next })
     setBusy(false)
+    return saved
   }
 
   const save = async () => {
@@ -108,9 +109,10 @@ export function SavedFilters({
       // shows — which is exactly what a smart list built from it has to know.
       path: pathname === '/tv-shows' ? '/tv-shows' : '/movies',
     })
+    // The name stays typed until it is kept, so a failed save costs one press.
+    if (!(await commit(next))) return
     setNaming(false)
     setName('')
-    await commit(next)
     trackFilterPresetSaved({ preset_count: next.length })
   }
 

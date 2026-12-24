@@ -6,6 +6,8 @@ import { RefreshCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 
+import { focusSectionHeading } from './focus-heading'
+
 /**
  * A section that could not be read, said in words and with a way out.
  *
@@ -32,8 +34,7 @@ export function LoadFailed({
   useLayoutEffect(() => {
     const node = box.current
     return () => {
-      if (!node?.contains(document.activeElement)) return
-      node.closest('section')?.querySelector('h2')?.focus()
+      if (node?.contains(document.activeElement)) focusSectionHeading(node)
     }
   }, [])
 
@@ -59,7 +60,6 @@ export function LoadFailed({
         variant="outline"
         size="sm"
         aria-disabled={busy}
-        className="aria-disabled:opacity-60"
         onClick={() => void retry()}
       >
         <RefreshCw

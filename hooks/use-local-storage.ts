@@ -86,6 +86,17 @@ const isBuiltItem = (
   )
 }
 
+/**
+ * TMDB numbers films and series separately, so an id alone names two titles.
+ * Matching on the id is how rating a film deleted the rating of a series.
+ */
+export const titleKey = ({ type, id }: Pick<WatchedItem, 'type' | 'id'>) =>
+  `${type}:${id}`
+
+/** The same key for something not stored yet. */
+export const titleKeyOf = (media: WatchedSource): string =>
+  titleKey(buildWatchedItem(media))
+
 export function buildWatchedItem(
   media: WatchedSource,
   extra?: Pick<WatchedItem, 'season' | 'episode'>
@@ -135,6 +146,8 @@ const EMPTY: WatchedItem[] = []
 interface KeyStore {
   value: WatchedItem[]
   loaded: boolean
+  /** False while the last write did not reach localStorage. */
+  saved: boolean
   listeners: Set<Listener>
 }
 
@@ -146,7 +159,7 @@ const stores = new Map<string, KeyStore>()
 function getStore(key: string): KeyStore {
   let store = stores.get(key)
   if (!store) {
-    store = { value: EMPTY, loaded: false, listeners: new Set() }
+    store = { value: EMPTY, loaded: false, saved: true, listeners: new Set() }
     stores.set(key, store)
   }
   return store
@@ -172,8 +185,11 @@ function commit(key: string, next: WatchedItem[]) {
   store.value = next
   try {
     window.localStorage.setItem(key, JSON.stringify(next))
+    store.saved = true
   } catch {
-    // ignore write failures (quota / private mode)
+    // Quota or private mode. The page keeps working from memory, and the sync
+    // engine is told, because this value is gone after a reload.
+    store.saved = false
   }
   store.listeners.forEach((notify) => notify(key))
 }
@@ -191,6 +207,7 @@ function bindStorage() {
     if (!store) return
     try {
       store.value = event.newValue ? JSON.parse(event.newValue) : EMPTY
+      store.saved = true
     } catch {
       return
     }
@@ -217,6 +234,11 @@ export function readStore(key: string): WatchedItem[] {
 export function writeStore(key: string, next: WatchedItem[]): void {
   load(key)
   commit(key, next)
+}
+
+/** Whether what `readStore` returns would survive a reload. */
+export function isStoreSaved(key: string): boolean {
+  return getStore(key).saved
 }
 
 /** Notify on any change to one key, including one made by another tab. */

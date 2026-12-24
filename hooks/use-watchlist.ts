@@ -11,8 +11,11 @@ import { noteReferralActivity } from '@/lib/referral-activity'
 import { maybeNudgeSupport } from '@/lib/support-nudge'
 import {
   buildWatchedItem,
+  titleKey,
+  titleKeyOf,
   useLocalStorage,
   WatchedItem,
+  WatchedSource,
 } from '@/hooks/use-local-storage'
 
 type MediaItem = MovieDetails | SeriesDetails
@@ -25,9 +28,9 @@ const WATCHLIST_KEY = 'watchlist'
 
 interface WatchlistHookResult {
   watchlist: WatchedItem[]
-  isSaved: (id: number) => boolean
+  isSaved: (media: WatchedSource) => boolean
   toggle: (media: MediaItem) => void
-  remove: (id: number) => void
+  remove: (item: WatchedItem) => void
   /** Download the watchlist as a JSON file. */
   exportWatchlist: () => void
   /** Parse an exported JSON file and merge it into the watchlist. */
@@ -38,32 +41,33 @@ export function useWatchlist(): WatchlistHookResult {
   const [watchlist, setWatchlist] = useLocalStorage(WATCHLIST_KEY, [])
 
   const isSaved = useCallback(
-    (id: number) => watchlist.some((item) => item.id === id),
+    (media: WatchedSource) => {
+      const key = titleKeyOf(media)
+      return watchlist.some((item) => titleKey(item) === key)
+    },
     [watchlist]
   )
 
   const remove = useCallback(
-    (id: number) => {
-      const existing = watchlist.find((item) => item.id === id)
-      setWatchlist(watchlist.filter((item) => item.id !== id))
-      if (existing) {
-        trackWatchlistRemoved({
-          media_id: id,
-          media_type: toAnalyticsMediaType(existing.type),
-          title: existing.title,
-        })
-      }
+    (item: WatchedItem) => {
+      const key = titleKey(item)
+      setWatchlist(watchlist.filter((entry) => titleKey(entry) !== key))
+      trackWatchlistRemoved({
+        media_id: item.id,
+        media_type: toAnalyticsMediaType(item.type),
+        title: item.title,
+      })
     },
     [watchlist, setWatchlist]
   )
 
   const toggle = useCallback(
     (media: MediaItem) => {
-      if (isSaved(media.id)) {
-        remove(media.id)
+      const item = buildWatchedItem(media)
+      if (isSaved(media)) {
+        remove(item)
         return
       }
-      const item = buildWatchedItem(media)
       const next = [...watchlist, item]
       setWatchlist(next)
       noteReferralActivity()
@@ -106,10 +110,10 @@ export function useWatchlist(): WatchlistHookResult {
         throw new Error('The watchlist file must be a JSON array of titles.')
       }
       const incoming = parsed as Partial<WatchedItem>[]
-      const existingIds = new Set(watchlist.map((item) => item.id))
+      const existing = new Set(watchlist.map(titleKey))
       const added: WatchedItem[] = []
       for (const item of incoming) {
-        if (!item.id || !item.title || existingIds.has(item.id)) continue
+        if (!item.id || !item.title) continue
         const normalized: WatchedItem = {
           id: item.id,
           type: (item.type === 'series'
@@ -124,7 +128,8 @@ export function useWatchlist(): WatchlistHookResult {
           ...(item.season !== undefined && { season: item.season }),
           ...(item.episode !== undefined && { episode: item.episode }),
         }
-        existingIds.add(item.id)
+        if (existing.has(titleKey(normalized))) continue
+        existing.add(titleKey(normalized))
         added.push(normalized)
       }
       if (!added.length) return

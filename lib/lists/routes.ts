@@ -198,6 +198,13 @@ async function readBody(
 }
 
 /**
+ * What anybody may still do to their own lists once support has lapsed. A
+ * published list stays up after a lapse (see loadPublicList), so taking it down
+ * must never be behind the paywall.
+ */
+const TAKE_DOWN = new Set<unknown>(['delete', 'unpublish'])
+
+/**
  * GET  /api/lists        — everything this account owns
  * POST /api/lists        — { action: 'save' | 'delete' | 'publish' | 'unpublish', … }
  *
@@ -212,12 +219,6 @@ export async function handleLists(
   const now = Date.now()
   const user = await loadSession(db, sessionCookieOf(request), now)
   if (!user) return json({ success: false, error: 'Not signed in' }, 401)
-  if (!isEntitled(user, now)) {
-    return json(
-      { success: false, error: 'Lists are a supporter feature.' },
-      402
-    )
-  }
 
   if (request.method === 'GET') {
     const rows = await db
@@ -235,6 +236,12 @@ export async function handleLists(
   if (!body) return json({ success: false, error: 'Bad request' }, 400)
 
   const action = body.action
+  if (!TAKE_DOWN.has(action) && !isEntitled(user, now)) {
+    return json(
+      { success: false, error: 'Lists are a supporter feature.' },
+      402
+    )
+  }
   const id = typeof body.id === 'string' ? body.id : null
 
   if (action === 'delete') {

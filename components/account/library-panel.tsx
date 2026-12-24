@@ -1,10 +1,9 @@
 'use client'
 
-import { useMemo } from 'react'
-import { Check, CloudOff, RefreshCw, TriangleAlert } from 'lucide-react'
+import { Check, RefreshCw, TriangleAlert } from 'lucide-react'
 
 import { trackFeatureUsed } from '@/lib/analytics'
-import { SYNCED_STORES } from '@/lib/library-sync'
+import { SYNCED_STORES, type SyncStatus } from '@/lib/library-sync'
 import { useAccount } from '@/hooks/use-account'
 import { useLibrarySync } from '@/hooks/use-library-sync'
 import { useLocalStorage } from '@/hooks/use-local-storage'
@@ -28,16 +27,17 @@ export function LibraryPanel() {
   const [history] = useLocalStorage('watchedItems', [])
   const [completed] = useLocalStorage('completedItems', [])
   const [reviews] = useLocalStorage('reviews', [])
+  const [hidden] = useLocalStorage('hiddenItems', [])
 
-  const counts: Record<string, number> = useMemo(
-    () => ({
-      watchlist: watchlist.length,
-      watchedItems: history.length,
-      completedItems: completed.length,
-      reviews: reviews.length,
-    }),
-    [completed.length, history.length, reviews.length, watchlist.length]
-  )
+  // Typed by the store list, so a store added there without a count here is a
+  // compile error. "Titles you hid" said 0 for everybody until it was.
+  const counts: Record<(typeof SYNCED_STORES)[number]['key'], number> = {
+    watchlist: watchlist.length,
+    watchedItems: history.length,
+    completedItems: completed.length,
+    reviews: reviews.length,
+    hiddenItems: hidden.length,
+  }
 
   if (!pro) {
     return (
@@ -52,11 +52,11 @@ export function LibraryPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {SYNCED_STORES.map(({ key, label }) => (
           <div key={key} className="rounded-lg border bg-card/50 p-4">
             <p className="font-mono text-2xl font-semibold tabular-nums">
-              {counts[key] ?? 0}
+              {counts[key].toLocaleString('en-US')}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">{label}</p>
           </div>
@@ -64,7 +64,7 @@ export function LibraryPanel() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SyncStatus status={status} />
+        <SyncNote status={status} />
         <Button
           size="sm"
           variant="outline"
@@ -94,7 +94,7 @@ export function LibraryPanel() {
   )
 }
 
-function SyncStatus({ status }: { status: string }) {
+function SyncNote({ status }: { status: SyncStatus }) {
   if (status === 'syncing') {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -104,22 +104,26 @@ function SyncStatus({ status }: { status: string }) {
   }
   if (status === 'error') {
     return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <TriangleAlert className="size-4" /> Could not reach the server. Your
-        library is safe on this device and will sync when it is back.
+      <p className="flex max-w-[60ch] items-start gap-2 text-sm text-muted-foreground">
+        <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+        Could not reach the server. Your library is safe on this device and will
+        sync when it is back.
       </p>
     )
   }
-  if (status === 'offline') {
+  if (status === 'full') {
     return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <CloudOff className="size-4" /> Offline
+      <p className="flex max-w-[60ch] items-start gap-2 text-sm text-muted-foreground">
+        <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+        This browser has no room left for Reely, so part of your library is not
+        on this device. Your account still has all of it. Clear some site data,
+        then sync again.
       </p>
     )
   }
   return (
     <p className="flex items-center gap-2 text-sm text-muted-foreground">
-      <Check className="size-4" /> Up to date
+      <Check className="size-4" aria-hidden /> Up to date
     </p>
   )
 }

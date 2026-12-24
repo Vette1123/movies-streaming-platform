@@ -17,6 +17,8 @@ import { loadSession, sessionCookieOf } from '@/lib/auth/session'
 import { isEntitled } from '@/lib/billing/entitlement'
 import { activateReferral } from '@/lib/billing/gifts'
 
+import { MAX_CHANGES, MAX_SYNC_BYTES } from './limits'
+
 /**
  * The stores, as an allowlist. `store` lands in a primary key, so an unbounded
  * value would let a client write unlimited distinct rows under one account —
@@ -39,18 +41,17 @@ export const SYNC_STORES = [
   'hidden',
 ]
 
-/**
- * Bounds, all of them chosen so one request can never be expensive.
- *
- * The body cap is what keeps an unauthenticated-shaped mistake from costing CPU;
- * the change cap is what keeps a first sync of a huge library from arriving as
- * one enormous statement batch. A large library simply pages: the client sends
- * 500 at a time until it runs out.
- */
-export const MAX_SYNC_BYTES = 256 * 1024
-export const MAX_CHANGES = 500
 /** Per pull. Far above any realistic delta between two visits. */
-const MAX_PULL_ROWS = 2000
+export const MAX_PULL_ROWS = 2000
+/**
+ * How far behind "now" the cursor a client gets back is.
+ *
+ * A row is stamped when its request starts and is readable when its write
+ * commits. A pull that lands between the two would store a cursor past a row it
+ * never saw. Re-reading the last few seconds is free, because applying a row
+ * twice changes nothing; missing one is permanent.
+ */
+const SETTLE_MS = 10_000
 const MAX_KEY_LENGTH = 64
 /** One item's JSON. A WatchedItem with a long overview is ~1 KB. */
 const MAX_PAYLOAD_LENGTH = 4096
@@ -99,6 +100,9 @@ export function normaliseChanges(input: unknown, now: number): SyncChange[] {
       if (typeof encoded !== 'string' || encoded.length > MAX_PAYLOAD_LENGTH) {
         continue
       }
+      // The public profile runs json_extract over this column, and one row that
+      // is not JSON makes that whole query throw.
+      if (typeof change.payload === 'string' && !isJson(encoded)) continue
       payload = encoded
     }
 
@@ -109,6 +113,45 @@ export function normaliseChanges(input: unknown, now: number): SyncChange[] {
   }
 
   return out
+}
+
+const isJson = (text: string): boolean => {
+  try {
+    JSON.parse(text)
+    return true
+  } catch {
+    return false
+  }
+}
+
+interface PulledRow {
+  store: string
+  item_key: string
+  payload: string | null
+  updated_at: number
+  received_at: number
+}
+
+/**
+ * What one pull hands over, and where the next one starts.
+ *
+ * A full page stops before its last `received_at`, because the rows of one push
+ * share that value and the cut may have fallen in the middle of them. The next
+ * page then starts on the whole group.
+ */
+export function pullPage(
+  rows: PulledRow[],
+  now: number
+): { rows: PulledRow[]; more: boolean; cursor: number } {
+  if (rows.length < MAX_PULL_ROWS) {
+    return { rows, more: false, cursor: now - SETTLE_MS }
+  }
+  const last = rows[rows.length - 1].received_at
+  const whole = rows.filter((row) => row.received_at < last)
+  // ponytail: a page holding ONE value cannot be cut, so what follows it would
+  // be skipped. One push is at most MAX_CHANGES rows, a quarter of a page.
+  const page = whole.length > 0 ? whole : rows
+  return { rows: page, more: true, cursor: page[page.length - 1].received_at }
 }
 
 /** The body, or null if it is over the cap. See hmac-webhook.ts for the shape. */
@@ -139,9 +182,8 @@ const json = (body: unknown, status = 200) =>
  * Request:  { since: <epoch ms>, changes: [{ store, key, payload, updated_at }] }
  * Response: { now, changes: [...] }
  *
- * `now` is what the client stores as its next `since`. Taken once, before the
- * write, so an item written during this request is never skipped by the next
- * pull.
+ * `now` is what the client stores as its next `since`. It is a cursor over
+ * `received_at`, not a clock reading: see `pullPage`.
  */
 export async function handleSync(
   request: Request,
@@ -166,21 +208,28 @@ export async function handleSync(
 
   const input = body as { since?: unknown; changes?: unknown }
   const since = Number(input.since)
-  const cursor = Number.isFinite(since) && since > 0 ? since : 0
+  // From the start means every row, including one written before `received_at`
+  // existed, which holds 0.
+  const cursor = Number.isFinite(since) && since > 0 ? since : -1
   const changes = normaliseChanges(input.changes, now)
 
   if (changes.length > 0) {
     // One round trip regardless of how many items moved. The WHERE on the
     // conflict clause is the merge rule itself: an older write loses, so a
     // delayed request from a device that has been offline cannot undo newer
-    // edits made since.
+    // edits made since. A row sent again unchanged is not a write either: it
+    // would move `received_at` and send the row back out to every device.
     const statement = db.prepare(
-      `INSERT INTO sync_items (user_id, store, item_key, payload, updated_at)
-       VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO sync_items
+         (user_id, store, item_key, payload, updated_at, received_at)
+       VALUES (?, ?, ?, ?, ?, ?)
        ON CONFLICT(user_id, store, item_key) DO UPDATE SET
          payload = excluded.payload,
-         updated_at = excluded.updated_at
-       WHERE excluded.updated_at >= sync_items.updated_at`
+         updated_at = excluded.updated_at,
+         received_at = excluded.received_at
+       WHERE excluded.updated_at > sync_items.updated_at
+          OR (excluded.updated_at = sync_items.updated_at
+              AND excluded.payload IS NOT sync_items.payload)`
     )
     await db.batch(
       changes.map((change) =>
@@ -189,7 +238,8 @@ export async function handleSync(
           change.store,
           change.key,
           change.payload,
-          change.updated_at
+          change.updated_at,
+          now
         )
       )
     )
@@ -211,34 +261,29 @@ export async function handleSync(
     }
   }
 
-  // Everything newer than the client's cursor, including tombstones — a delete
-  // that only exists as an absent row would be resurrected by the next device
-  // that still holds the item.
+  // Everything that ARRIVED after the client's cursor, including tombstones — a
+  // delete that only exists as an absent row would be resurrected by the next
+  // device that still holds the item.
   const pulled = await db
     .prepare(
-      `SELECT store, item_key, payload, updated_at
+      `SELECT store, item_key, payload, updated_at, received_at
        FROM sync_items
-       WHERE user_id = ? AND updated_at > ?
-       ORDER BY updated_at ASC
+       WHERE user_id = ? AND received_at > ?
+       ORDER BY received_at ASC
        LIMIT ${MAX_PULL_ROWS}`
     )
     .bind(user.id, cursor)
-    .all<{
-      store: string
-      item_key: string
-      payload: string | null
-      updated_at: number
-    }>()
+    .all<PulledRow>()
 
-  const rows = pulled.results ?? []
+  const page = pullPage(pulled.results ?? [], now)
 
   return json({
     success: true,
-    now,
+    now: page.cursor,
     // Truncated pulls are honest about it: the client immediately syncs again
-    // from the last row's stamp rather than believing it is up to date.
-    more: rows.length === MAX_PULL_ROWS,
-    changes: rows.map((row) => ({
+    // from where this page stopped rather than believing it is up to date.
+    more: page.more,
+    changes: page.rows.map((row) => ({
       store: row.store,
       key: row.item_key,
       payload: row.payload,

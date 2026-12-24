@@ -200,7 +200,7 @@ export const Episodes = ({
 
   const handleWatchEpisode = (episode: EpisodeDetails) => {
     const existingItemIndex = watchedItems.findIndex(
-      (item) => item.id === episode?.show_id
+      (item) => item.type === 'series' && item.id === episode?.show_id
     )
     let nextItems: WatchedItem[]
     if (existingItemIndex === -1) {

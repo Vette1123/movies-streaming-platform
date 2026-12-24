@@ -149,6 +149,9 @@ export function ChoiceChips({
  * makes it usable with a thumb. Borderless — the `SettingGroup` around it draws
  * the box, and the description is capped at 65ch so the text column and the
  * switch do not end up with a hole between them.
+ *
+ * `aria-disabled`, never `disabled`: every one of these goes off for as long as
+ * its own save takes, and a disabled button loses the keyboard's focus.
  */
 export function SettingSwitch({
   label,
@@ -168,8 +171,10 @@ export function SettingSwitch({
       type="button"
       role="switch"
       aria-checked={checked}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
+      aria-disabled={disabled}
+      onClick={() => {
+        if (!disabled) onChange(!checked)
+      }}
       className={cn(
         'flex w-full items-start gap-4 p-4 text-left transition-colors hover:bg-white/4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:-outline-offset-2',
         disabled && 'cursor-not-allowed opacity-60 hover:bg-transparent'

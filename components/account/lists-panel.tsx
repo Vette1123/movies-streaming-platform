@@ -1,12 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy, Globe, Plus, Star, Trash2, Wand2, X } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { loadLists } from '@/lib/account-load'
 import { trackApiError, trackFeatureUsed, trackShared } from '@/lib/analytics'
 import { presetMediaType, type FilterPreset } from '@/lib/filter-presets'
 import type { ListItem, StoredList } from '@/lib/lists/routes'
+import { surface, surfaceDivide } from '@/lib/surfaces'
+import { cn } from '@/lib/utils'
 import { useAccount } from '@/hooks/use-account'
 import { useCopy } from '@/hooks/use-copy'
 import { useLocalStorage, type WatchedItem } from '@/hooks/use-local-storage'
@@ -16,6 +19,7 @@ import { Label } from '@/components/ui/label'
 import { SkeletonRows } from '@/components/ui/skeleton'
 import { SmartListGrid } from '@/components/media/smart-list-grid'
 
+import { focusSectionHeading } from './focus-heading'
 import { LoadFailed } from './load-failed'
 import { SupporterGate } from './supporter-gate'
 
@@ -32,12 +36,14 @@ const listAction = (body: Record<string, unknown>): string =>
  * library is the palette.
  */
 export function ListsPanel() {
-  const { pro, prefs } = useAccount()
+  const { pro, prefs, signedIn } = useAccount()
   const [lists, setLists] = useState<StoredList[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const sending = useRef(false)
 
   // A failed refresh keeps the lists already on screen.
   const load = useCallback(async (): Promise<boolean> => {
@@ -48,15 +54,20 @@ export function ListsPanel() {
   }, [])
 
   useEffect(() => {
-    if (!pro) return
+    // Not only for supporters: lists outlive the support that made them, and a
+    // public one stays public until its owner can reach the switch.
+    if (!signedIn) return
     // Fetch-on-mount: the lists live on the server and there is nothing to show
     // until they arrive. The rule fires on the synchronous failure branch.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load()
-  }, [load, pro])
+  }, [load, signedIn])
 
   const send = useCallback(
     async (body: Record<string, unknown>) => {
+      // The one guard: the buttons only look disabled, so they keep the focus.
+      if (sending.current) return null
+      sending.current = true
       setBusy(true)
       setError(null)
       try {
@@ -93,20 +104,60 @@ export function ListsPanel() {
         })
         return null
       } finally {
+        sending.current = false
         setBusy(false)
       }
     },
     [load]
   )
 
+  // The button that did it goes with the change, so the words and the focus
+  // have to land somewhere that stays.
+  const settle = (message: string) => {
+    toast.success(message)
+    const at = document.activeElement
+    if (at === document.body || box.current?.contains(at)) {
+      focusSectionHeading(box.current)
+    }
+  }
+
+  const remove = async (id: string): Promise<boolean> => {
+    if (!(await send({ action: 'delete', id }))) return false
+    settle('List deleted')
+    return true
+  }
+
+  const hide = async (id: string) => {
+    if (await send({ action: 'unpublish', id })) {
+      settle('The list is private now')
+    }
+  }
+
   if (!pro) {
     return (
-      <SupporterGate title="Lists worth sharing">
-        Group titles into lists that mean something — a weekend, a marathon, the
-        five films you make everyone watch. Add a note and a personal score to
-        each, then publish any list as a real link that unfurls with poster art
-        wherever you paste it.
-      </SupporterGate>
+      <div ref={box} className="space-y-8">
+        <SupporterGate title="Lists worth sharing">
+          Group titles into lists that mean something — a weekend, a marathon,
+          the five films you make everyone watch. Add a note and a personal
+          score to each, then publish any list as a real link that unfurls with
+          poster art wherever you paste it.
+        </SupporterGate>
+        {failed && lists === null && (
+          <LoadFailed onRetry={load}>
+            Could not check for lists you made before. If you have any, nothing
+            is lost: they are stored on your account.
+          </LoadFailed>
+        )}
+        {lists && lists.length > 0 && (
+          <KeptLists
+            lists={lists}
+            busy={busy}
+            error={error}
+            onHide={(id) => void hide(id)}
+            onDelete={(id) => void remove(id)}
+          />
+        )}
+      </div>
     )
   }
 
@@ -123,7 +174,7 @@ export function ListsPanel() {
   const open = lists.find((list) => list.id === editing) ?? null
 
   return (
-    <div className="space-y-4">
+    <div ref={box} className="space-y-4">
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -142,8 +193,7 @@ export function ListsPanel() {
             send({ action: publish ? 'publish' : 'unpublish', id: open.id })
           }
           onDelete={async () => {
-            await send({ action: 'delete', id: open.id })
-            setEditing(null)
+            if (await remove(open.id)) setEditing(null)
           }}
         />
       ) : (
@@ -194,6 +244,130 @@ export function ListsPanel() {
         </>
       )}
     </div>
+  )
+}
+
+/**
+ * The lists of somebody whose support ended: still theirs, so still theirs to
+ * take down. Everything else about them needs support.
+ */
+function KeptLists({
+  lists,
+  busy,
+  error,
+  onHide,
+  onDelete,
+}: {
+  lists: StoredList[]
+  busy: boolean
+  error: string | null
+  onHide: (id: string) => void
+  onDelete: (id: string) => void
+}) {
+  return (
+    <div className="space-y-4">
+      <div className="space-y-1">
+        <h2 className="text-base font-semibold">Lists you already made</h2>
+        <p className="max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
+          They stay on your account, and a public one keeps its page. You can
+          make a list private or delete it here. Editing and publishing need
+          support.
+        </p>
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <ul className={cn(surface, surfaceDivide)}>
+        {lists.map((list) => (
+          <li
+            key={list.id}
+            className="flex flex-wrap items-center justify-between gap-3 p-4"
+          >
+            <div className="min-w-0 flex-[1_1_12rem]">
+              <p className="font-medium wrap-anywhere">{list.name}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {summaryOf(list)}
+                {list.slug ? ' · public' : ''}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {list.slug && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-disabled={busy}
+                  aria-label={`Make private: ${list.name}`}
+                  onClick={() => onHide(list.id)}
+                >
+                  <Globe className="mr-2 size-4" aria-hidden />
+                  Make private
+                </Button>
+              )}
+              <DeleteList
+                name={list.name}
+                busy={busy}
+                size="sm"
+                onDelete={() => onDelete(list.id)}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** Longer than a double-click, shorter than reading "Delete for good". */
+const SECOND_PRESS_MS = 500
+
+/** Two presses, because a deleted list cannot be brought back. */
+function DeleteList({
+  name,
+  busy,
+  onDelete,
+  size = 'default',
+  className,
+}: {
+  name: string
+  busy: boolean
+  onDelete: () => void
+  size?: 'default' | 'sm'
+  className?: string
+}) {
+  const [armed, setArmed] = useState(false)
+  const armedAt = useRef(0)
+  const label = armed ? 'Delete for good' : 'Delete'
+
+  return (
+    <Button
+      variant={armed ? 'destructive' : 'ghost'}
+      size={size}
+      className={cn(
+        !armed && 'text-destructive hover:text-destructive',
+        className
+      )}
+      aria-disabled={busy}
+      aria-label={`${label}: ${name}`}
+      onBlur={() => setArmed(false)}
+      onKeyDown={(event) => {
+        // A held Enter presses again and again.
+        if (event.repeat && event.key === 'Enter') event.preventDefault()
+      }}
+      onClick={(event) => {
+        // Safari gives a tapped button no focus, so there would be no blur.
+        event.currentTarget.focus()
+        if (busy) return
+        if (armed && event.timeStamp - armedAt.current < SECOND_PRESS_MS) return
+        if (armed) onDelete()
+        armedAt.current = event.timeStamp
+        setArmed(!armed)
+      }}
+    >
+      <Trash2 className="mr-2 size-4" aria-hidden />
+      {label}
+    </Button>
   )
 }
 
@@ -298,7 +472,7 @@ function ListEditor({
   const [saved, setSaved] = useState(false)
 
   const save = async () => {
-    await onSave({
+    const kept = await onSave({
       name: name.trim() || list.name,
       description: description.trim() || null,
       items,
@@ -306,6 +480,8 @@ function ListEditor({
       // omitting it would turn a smart list into an empty ordinary one.
       smart_query: list.smart_query,
     })
+    // The panel says what went wrong. "Saved" here would contradict it.
+    if (!kept) return
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
@@ -363,14 +539,14 @@ function ListEditor({
       )}
 
       <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-        <Button onClick={() => void save()} disabled={busy}>
+        <Button onClick={() => void save()} aria-disabled={busy}>
           {saved ? <Check className="mr-2 size-4" /> : null}
           {saved ? 'Saved' : 'Save list'}
         </Button>
 
         <Button
           variant="outline"
-          disabled={busy}
+          aria-disabled={busy}
           onClick={() => void onPublish(!list.slug)}
         >
           <Globe className="mr-2 size-4" />
@@ -379,15 +555,12 @@ function ListEditor({
 
         {list.slug && <ShareLink slug={list.slug} />}
 
-        <Button
-          variant="ghost"
-          className="ml-auto text-destructive hover:text-destructive"
-          disabled={busy}
-          onClick={onDelete}
-        >
-          <Trash2 className="mr-2 size-4" />
-          Delete
-        </Button>
+        <DeleteList
+          name={list.name}
+          busy={busy}
+          onDelete={onDelete}
+          className="ml-auto"
+        />
       </div>
     </div>
   )

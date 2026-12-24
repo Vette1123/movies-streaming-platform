@@ -49,8 +49,9 @@ export function DataPanel() {
       >
         <Button
           variant="outline"
-          disabled={busy}
+          aria-disabled={busy}
           onClick={async () => {
+            if (busy) return
             setBusy(true)
             setListsMissing(false)
             const { data, listsMissing: missing } = await buildExport(account)

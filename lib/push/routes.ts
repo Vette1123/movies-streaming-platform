@@ -34,12 +34,6 @@ export async function handlePushSubscribe(
   const now = Date.now()
   const user = await loadSession(db, sessionCookieOf(request), now)
   if (!user) return json({ success: false, error: 'Not signed in' }, 401)
-  if (!isEntitled(user, now)) {
-    return json(
-      { success: false, error: 'Alerts are a supporter feature.' },
-      402
-    )
-  }
 
   let body: {
     endpoint?: unknown
@@ -73,7 +67,21 @@ export async function handlePushSubscribe(
       .prepare('DELETE FROM push_subs WHERE id = ? AND user_id = ?')
       .bind(id, user.id)
       .run()
-    return json({ success: true })
+    // Alerts are one switch per device. The page needs to know when the last
+    // one went, because only then is the account itself done with them.
+    const left = await db
+      .prepare('SELECT COUNT(*) AS devices FROM push_subs WHERE user_id = ?')
+      .bind(user.id)
+      .first<{ devices: number }>()
+    return json({ success: true, devices: left?.devices ?? 0 })
+  }
+
+  // After the unsubscribe: a lapsed supporter must still be able to turn it off.
+  if (!isEntitled(user, now)) {
+    return json(
+      { success: false, error: 'Alerts are a supporter feature.' },
+      402
+    )
   }
 
   const p256dh = typeof body.keys?.p256dh === 'string' ? body.keys.p256dh : ''

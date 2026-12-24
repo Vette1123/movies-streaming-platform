@@ -243,7 +243,13 @@ function GiveAway({
         </ul>
       )}
 
-      <Button variant="outline" disabled={busy} onClick={() => void onMint()}>
+      <Button
+        variant="outline"
+        aria-disabled={busy}
+        onClick={() => {
+          if (!busy) void onMint()
+        }}
+      >
         <Plus className="mr-2 size-4" />
         New code
       </Button>

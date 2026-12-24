@@ -11,7 +11,13 @@ import {
 } from '@/lib/analytics'
 import { syncWatchStats } from '@/lib/person'
 import { noteReferralActivity } from '@/lib/referral-activity'
-import { buildWatchedItem, useLocalStorage } from '@/hooks/use-local-storage'
+import {
+  buildWatchedItem,
+  titleKey,
+  titleKeyOf,
+  useLocalStorage,
+  type WatchedItem,
+} from '@/hooks/use-local-storage'
 import { readSeasonEpisodeParams } from '@/hooks/use-search-params'
 
 type MediaItem = MovieDetails | SeriesDetails
@@ -29,7 +35,7 @@ interface WatchedMediaHookResult {
   handleWatchMedia: (media: MediaItem, target?: WatchTarget) => void
   watchedItems: ReturnType<typeof useLocalStorage>[0]
   deleteWatchedItems: () => void
-  removeWatchedItem: (id: number) => void
+  removeWatchedItem: (item: WatchedItem) => void
 }
 
 export function useWatchedMedia(): WatchedMediaHookResult {
@@ -47,16 +53,14 @@ export function useWatchedMedia(): WatchedMediaHookResult {
   }, [watchedItems, setWatchedItems])
 
   const removeWatchedItem = useCallback(
-    (id: number) => {
-      const existing = watchedItems.find((item) => item.id === id)
-      setWatchedItems(watchedItems.filter((item) => item.id !== id))
-      if (existing) {
-        trackWatchHistoryItemRemoved({
-          media_id: id,
-          media_type: toAnalyticsMediaType(existing.type),
-          title: existing.title,
-        })
-      }
+    (item: WatchedItem) => {
+      const key = titleKey(item)
+      setWatchedItems(watchedItems.filter((entry) => titleKey(entry) !== key))
+      trackWatchHistoryItemRemoved({
+        media_id: item.id,
+        media_type: toAnalyticsMediaType(item.type),
+        title: item.title,
+      })
     },
     [watchedItems, setWatchedItems]
   )
@@ -71,8 +75,9 @@ export function useWatchedMedia(): WatchedMediaHookResult {
       const seasonQueryINT = target?.season || params.seasonQueryINT
       const episodeQueryINT = target?.episode || params.episodeQueryINT
       const isMovie = 'title' in media
+      const key = titleKeyOf(media)
       const existingItemIndex = watchedItems.findIndex(
-        (item) => item.id === media.id
+        (item) => titleKey(item) === key
       )
 
       if (existingItemIndex === -1) {

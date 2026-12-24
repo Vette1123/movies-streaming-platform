@@ -45,6 +45,10 @@ export function sqliteD1(...migrations: string[]): {
         bound.set(child, { sql, args })
         return child
       },
+      // D1 runs a statement with nothing to bind as it is.
+      first: () => execute(sql, []).first(),
+      all: () => execute(sql, []).all(),
+      run: () => execute(sql, []).run(),
     }
     bound.set(statement, { sql, args: [] })
     return statement

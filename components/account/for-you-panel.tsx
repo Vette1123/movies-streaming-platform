@@ -10,6 +10,7 @@ import { POSTER_QUALITY } from '@/lib/image-loader'
 import { getPosterImageURL } from '@/lib/utils'
 import { useAccount } from '@/hooks/use-account'
 import { useHiddenMedia } from '@/hooks/use-hidden-media'
+import { titleKey } from '@/hooks/use-local-storage'
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BlurredImage } from '@/components/blurred-image'
@@ -37,7 +38,7 @@ interface Answer {
  */
 export function ForYouPanel() {
   const { pro } = useAccount()
-  const { hide, hiddenIds } = useHiddenMedia()
+  const { hide, hiddenKeys } = useHiddenMedia()
   const [items, setItems] = useState<ForYouItem[]>([])
   const [seeds, setSeeds] = useState<string[]>([])
   const [state, setState] = useState<State>('loading')
@@ -142,7 +143,7 @@ export function ForYouPanel() {
             titles from the NEXT response; this is what makes the tile you just
             dismissed disappear now, without a refetch. */}
         {items
-          .filter((item) => !hiddenIds.has(item.id))
+          .filter((item) => !hiddenKeys.has(titleKey(item)))
           .map((item) => (
             <li key={`${item.type}-${item.id}`} className="relative">
               <Tile item={item} />

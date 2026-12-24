@@ -202,6 +202,7 @@ function ShareCard({
   }
 
   const share = async () => {
+    if (busy) return
     setBusy(true)
     try {
       const file = await make()
@@ -229,7 +230,7 @@ function ShareCard({
   }
 
   return (
-    <Button disabled={busy} onClick={() => void share()}>
+    <Button aria-disabled={busy} onClick={() => void share()}>
       {busy ? (
         <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
       ) : (

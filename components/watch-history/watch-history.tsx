@@ -4,6 +4,7 @@ import React from 'react'
 import { History } from 'lucide-react'
 import { toast } from 'sonner'
 
+import type { WatchedItem } from '@/hooks/use-local-storage'
 import { useMounted } from '@/hooks/use-mounted'
 import { useWatchedMedia } from '@/hooks/use-watched-media'
 import { WatchedItemsGrid } from '@/components/watch-history/watched-items-grid'
@@ -15,10 +16,9 @@ export const WatchHistoryContainer = () => {
     useWatchedMedia()
   const isMounted = useMounted()
 
-  const handleRemove = (id: number) => {
-    const item = watchedItems.find((entry) => entry.id === id)
-    removeWatchedItem(id)
-    if (item) toast(`Removed “${item.title}” from your watch history`)
+  const handleRemove = (item: WatchedItem) => {
+    removeWatchedItem(item)
+    toast(`Removed “${item.title}” from your watch history`)
   }
 
   return (

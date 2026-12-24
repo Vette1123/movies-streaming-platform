@@ -6,6 +6,8 @@ import { MovieDetails } from '@/types/movie-details'
 import { SeriesDetails } from '@/types/series-details'
 import {
   buildWatchedItem,
+  titleKey,
+  titleKeyOf,
   useLocalStorage,
   type WatchedItem,
 } from '@/hooks/use-local-storage'
@@ -48,9 +50,10 @@ export function normaliseRating(value: number): number | null {
 export function useReview(media: MovieDetails | SeriesDetails): ReviewState {
   const [reviews, setReviews] = useLocalStorage(STORE, [])
 
+  const key = media ? titleKeyOf(media) : null
   const existing = useMemo(
-    () => reviews.find((item: WatchedItem) => item.id === media?.id) ?? null,
-    [reviews, media?.id]
+    () => reviews.find((item) => titleKey(item) === key) ?? null,
+    [reviews, key]
   )
 
   const save = useCallback(
@@ -72,18 +75,15 @@ export function useReview(media: MovieDetails | SeriesDetails): ReviewState {
       }
       if (trimmed) next.note = trimmed
 
-      setReviews([
-        ...reviews.filter((item: WatchedItem) => item.id !== media.id),
-        next,
-      ])
+      setReviews([...reviews.filter((item) => titleKey(item) !== key), next])
     },
-    [existing?.added_at, media, reviews, setReviews]
+    [existing?.added_at, key, media, reviews, setReviews]
   )
 
   const clear = useCallback(() => {
     if (!existing) return
-    setReviews(reviews.filter((item: WatchedItem) => item.id !== media.id))
-  }, [existing, media, reviews, setReviews])
+    setReviews(reviews.filter((item) => titleKey(item) !== key))
+  }, [existing, key, reviews, setReviews])
 
   return {
     rating: existing?.rating ?? null,

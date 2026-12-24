@@ -19,6 +19,12 @@ import { isEntitled, type BillingRow } from '@/lib/billing/entitlement'
 /** How many of each the directory shows. A page, not an archive. */
 export const DIRECTORY_LISTS = 24
 export const DIRECTORY_PEOPLE = 18
+/**
+ * Public profiles read to fill those places. A lapsed one is dropped after the
+ * query, so reading exactly 18 let old lapsed accounts empty the page.
+ * ponytail: past 54 lapsed profiles older than the newest shown, page through.
+ */
+const PEOPLE_READ = DIRECTORY_PEOPLE * 4
 
 /** Posters kept per card: enough for a strip, few enough to stay small. */
 const CARD_POSTERS = 5
@@ -128,7 +134,8 @@ export async function loadDirectory(
       .prepare(
         `SELECT lists.slug, lists.name, lists.description, lists.items,
                 lists.smart_query, lists.updated_at,
-                users.name AS owner, users.handle
+                users.name AS owner,
+                CASE WHEN users.profile_public = 1 THEN users.handle END AS handle
          FROM lists JOIN users ON users.id = lists.user_id
          WHERE lists.published = 1
          ORDER BY lists.updated_at DESC
@@ -145,7 +152,7 @@ export async function loadDirectory(
          FROM users
          WHERE users.profile_public = 1 AND users.handle IS NOT NULL
          ORDER BY users.created_at ASC
-         LIMIT ${DIRECTORY_PEOPLE}`
+         LIMIT ${PEOPLE_READ}`
       )
       .all<PersonRow>(),
     db
@@ -176,6 +183,7 @@ export async function loadDirectory(
     }),
     people: (people.results ?? [])
       .filter((row) => isEntitled(row, now))
+      .slice(0, DIRECTORY_PEOPLE)
       .map((row) => ({
         handle: row.handle,
         name: row.name,

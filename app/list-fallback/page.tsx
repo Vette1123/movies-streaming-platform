@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 
 import { getJson } from '@/lib/api-client'
@@ -9,8 +8,9 @@ import type { PublicList } from '@/lib/lists/routes'
 import { listDescription } from '@/lib/seo-description'
 import { useLocationPathname } from '@/hooks/use-location-pathname'
 import { useServedMetadata } from '@/hooks/use-served-metadata'
-import { buttonVariants } from '@/components/ui/button'
+import { useShownError } from '@/hooks/use-shown-error'
 import { PublicListView } from '@/components/lists/public-list-view'
+import { PageUnavailable } from '@/components/media/page-unavailable'
 
 // The shell for /l/<slug>. There is no prerendered page for a published list —
 // lists are created after the build, by people — so the Worker always answers
@@ -25,7 +25,7 @@ export default function ListFallbackPage() {
   const pathname = useLocationPathname()
   const slug = React.useMemo(() => parseSlug(pathname), [pathname])
 
-  const { data, isError } = useQuery<PublicList>({
+  const query = useQuery<PublicList>({
     queryKey: ['public-list', slug],
     enabled: Boolean(slug),
     staleTime: 5 * 60 * 1000,
@@ -38,6 +38,8 @@ export default function ListFallbackPage() {
       return body.list
     },
   })
+  const { data, isFetching, refetch } = query
+  const failure = useShownError(query)
 
   // Hydration wipes the head the Worker wrote — see use-served-metadata.
   useServedMetadata(
@@ -53,20 +55,19 @@ export default function ListFallbackPage() {
       : null
   )
 
-  if (isError) {
+  if (failure) {
     return (
-      <div className="container flex min-h-[60vh] max-w-2xl flex-col items-center justify-center gap-4 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          This list is not here
-        </h1>
-        <p className="leading-relaxed text-muted-foreground">
-          It was unpublished, or the link is wrong. Lists can be taken down by
-          the person who made them at any time.
-        </p>
-        <Link href="/" className={buttonVariants({ variant: 'outline' })}>
-          Go to Reely
-        </Link>
-      </div>
+      <PageUnavailable
+        error={failure}
+        what="list"
+        missing={{
+          title: 'This list is not here',
+          description:
+            'It was unpublished, or the link is wrong. Lists can be taken down by the person who made them at any time.',
+        }}
+        retrying={isFetching}
+        onRetry={() => void refetch()}
+      />
     )
   }
 
