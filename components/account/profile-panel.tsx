@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Copy, ExternalLink } from 'lucide-react'
 
+import { loadAccountData } from '@/lib/account-load'
 import { trackApiError, trackFeatureUsed } from '@/lib/analytics'
 import { normaliseHandle } from '@/lib/profile/routes'
 import { useAccount } from '@/hooks/use-account'
@@ -13,6 +14,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 
 import { SettingGroup, SettingSwitch } from './controls'
+import { LoadFailed } from './load-failed'
 import { SupporterGate } from './supporter-gate'
 
 interface Settings {
@@ -34,6 +36,7 @@ const MAX_BIO = 160
 export function ProfilePanel() {
   const { pro } = useAccount()
   const [settings, setSettings] = useState<Settings | null>(null)
+  const [failed, setFailed] = useState(false)
   const [handle, setHandle] = useState('')
   const [bio, setBio] = useState('')
   const [busy, setBusy] = useState(false)
@@ -45,25 +48,22 @@ export function ProfilePanel() {
     setBio(next.bio ?? '')
   }, [])
 
+  const load = useCallback(async () => {
+    const next = await loadAccountData<Settings>(
+      '/api/profile',
+      'profile_load',
+      ({ published }) => typeof published === 'boolean'
+    )
+    if (next) apply(next)
+    setFailed(next === null)
+  }, [apply])
+
   useEffect(() => {
     if (!pro) return
-    const load = async () => {
-      try {
-        const response = await fetch('/api/profile')
-        if (!response.ok) return
-        const data = await response.json()
-        if (data?.success) apply(data as Settings)
-      } catch {
-        setError('Could not reach the server.')
-        trackApiError({
-          source: 'profile_load',
-          message: 'network failure',
-          expected: true,
-        })
-      }
-    }
+    // Fetch-on-mount: the settings live on the server.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load()
-  }, [apply, pro])
+  }, [load, pro])
 
   const send = useCallback(
     async (body: Record<string, unknown>) => {
@@ -117,6 +117,14 @@ export function ProfilePanel() {
         the titles you rated highest and every list you published. It is the one
         page here you can send to somebody who has never heard of Reely.
       </SupporterGate>
+    )
+  }
+
+  if (!settings && failed) {
+    return (
+      <LoadFailed onRetry={load}>
+        Your profile settings could not be loaded. Your page is unchanged.
+      </LoadFailed>
     )
   }
 

@@ -64,6 +64,7 @@ imports) — `process.env` reads only; nothing was guessed.
 | `errors:triage`        | Triages the GitHub issues PostHog error tracking files                                       | PostHog              |
 | `share:probe`          | E2E probe of the share cards against a real deployment                                       | Cloudflare           |
 | `trial:probe`          | E2E probe of the trial refund against a real deployment                                      | Cloudflare           |
+| `account:probe`        | Account sections while the server is down, three sizes, mocked sign-in (needs `pnpm dev`)    | none                 |
 | `search:probe`         | Proves the search palette results scroll on a phone                                          | none                 |
 | `tap:probe`            | Main-thread cost of the taps phones report as slow, server switcher included                 | none                 |
 | `restyle:sweep`        | Presses every control: no tap restyles the page, no page restyles at rest                    | none                 |

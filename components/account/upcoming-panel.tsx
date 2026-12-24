@@ -13,7 +13,8 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { trackApiError, trackFeatureUsed } from '@/lib/analytics'
+import { loadAccountData } from '@/lib/account-load'
+import { trackFeatureUsed } from '@/lib/analytics'
 import { buildIcs, type UpcomingItem } from '@/lib/upcoming/ics'
 import { useAccount } from '@/hooks/use-account'
 import { useCopy } from '@/hooks/use-copy'
@@ -21,6 +22,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { SkeletonRows } from '@/components/ui/skeleton'
 
+import { LoadFailed } from './load-failed'
 import { SupporterGate } from './supporter-gate'
 
 type State = 'loading' | 'ready' | 'failed'
@@ -107,35 +109,23 @@ export function UpcomingPanel() {
   const [state, setState] = useState<State>('loading')
 
   const load = useCallback(async (rotate = false): Promise<boolean> => {
-    try {
-      const response = await fetch('/api/upcoming', {
-        method: rotate ? 'POST' : 'GET',
-      })
-      const body = (await response.json()) as Feed
-      if (!response.ok || !body.success) {
-        setState('failed')
-        trackApiError({
-          source: 'upcoming',
-          message: `upcoming failed: ${response.status}`,
-          status: response.status,
-        })
-        return false
-      }
-      setItems(body.items ?? [])
-      setFeedPath(body.feedPath ?? null)
-      setRssPath(body.rssPath ?? null)
-      setWatchlist(body.watchlist ?? 0)
-      setState('ready')
-      return true
-    } catch {
-      setState('failed')
-      trackApiError({
-        source: 'upcoming',
-        message: 'network failure',
-        expected: true,
-      })
+    const body = await loadAccountData<Feed>(
+      '/api/upcoming',
+      'upcoming',
+      ({ success }) => success === true,
+      { method: rotate ? 'POST' : 'GET' }
+    )
+    if (!body) {
+      // A link that could not be replaced leaves the schedule on screen.
+      if (!rotate) setState('failed')
       return false
     }
+    setItems(body.items ?? [])
+    setFeedPath(body.feedPath ?? null)
+    setRssPath(body.rssPath ?? null)
+    setWatchlist(body.watchlist ?? 0)
+    setState('ready')
+    return true
   }, [])
 
   useEffect(() => {
@@ -183,10 +173,10 @@ export function UpcomingPanel() {
 
   if (state === 'failed') {
     return (
-      <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+      <LoadFailed onRetry={() => load()}>
         The schedule is not reachable at the moment. Your watchlist and alerts
-        are unaffected — try this section again in a minute.
-      </p>
+        are unaffected.
+      </LoadFailed>
     )
   }
 

@@ -298,14 +298,17 @@ export function AccountPanel() {
     <div className="space-y-10">
       <Identity account={account} />
 
-      <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
         <SectionRail current={section} onSelect={go} />
 
         <div className="min-w-0">
           {open ? (
             <section className="space-y-5">
               <div className="space-y-1">
-                <h2 className="text-xl font-semibold tracking-tight">
+                <h2
+                  tabIndex={-1}
+                  className="text-xl font-semibold tracking-tight outline-hidden"
+                >
                   {open.title}
                 </h2>
                 <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
@@ -532,7 +535,9 @@ function Overview({
 function Tile({ value, label }: { value: number; label: string }) {
   return (
     <div className="rounded-lg border bg-card/50 p-4">
-      <p className="font-mono text-2xl font-semibold tabular-nums">{value}</p>
+      <p className="font-mono text-2xl font-semibold tabular-nums">
+        {value.toLocaleString('en-US')}
+      </p>
       <p className="mt-1 text-xs text-muted-foreground">{label}</p>
     </div>
   )

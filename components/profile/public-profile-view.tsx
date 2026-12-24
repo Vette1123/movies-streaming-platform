@@ -35,7 +35,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
         <Avatar picture={profile.picture} who={who} />
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="text-3xl font-bold tracking-tight lg:text-4xl">
+            <h1 className="min-w-0 text-3xl font-bold tracking-tight wrap-anywhere lg:text-4xl">
               {who}
             </h1>
             <SupporterBadge />
@@ -92,7 +92,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
       {profile.lists.length > 0 && (
         <section className="mt-14">
           <SectionHeading>Lists</SectionHeading>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {profile.lists.map((list) => (
               <li key={list.slug}>
                 <Link
@@ -205,8 +205,8 @@ function Figure({
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         {icon}
       </p>
-      <p className="mt-2 font-mono text-3xl font-semibold tabular-nums">
-        {value}
+      <p className="mt-2 font-mono text-2xl font-semibold tabular-nums sm:text-3xl">
+        {value.toLocaleString('en-US')}
       </p>
       <p className="mt-1 text-xs text-muted-foreground">{label}</p>
     </div>

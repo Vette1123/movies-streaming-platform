@@ -57,7 +57,7 @@ export function CommunityDirectory() {
             title="Lists people published"
             note="Made by hand, out of their own libraries. Open one and take whatever you like."
           />
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {data.lists.map((list) => (
               <li key={list.slug}>
                 <ListCard list={list} />
@@ -73,7 +73,7 @@ export function CommunityDirectory() {
             title="People worth following"
             note="Public pages: what they have finished, what they rated highest, what they publish."
           />
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {data.people.map((person) => (
               <li key={person.handle}>
                 <Link
@@ -136,7 +136,7 @@ function ListCard({ list }: { list: DirectoryList }) {
       {/* A fixed-height strip so a one-poster card and a five-poster card are
           the same shape — a directory of different-sized boxes reads as broken
           rather than as variety. */}
-      <div className="flex h-28 gap-1.5">
+      <div className="flex h-28 gap-1.5 overflow-hidden">
         {list.posters.length > 0 ? (
           list.posters.map((path, index) => (
             // eslint-disable-next-line @next/next/no-img-element

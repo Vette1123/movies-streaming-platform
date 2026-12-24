@@ -5,6 +5,7 @@ import { Check, Copy, Gift, Plus, Share2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { siteConfig } from '@/config/site'
+import { loadAccountData } from '@/lib/account-load'
 import {
   trackApiError,
   trackFeatureUsed,
@@ -19,6 +20,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SkeletonRows } from '@/components/ui/skeleton'
+
+import { LoadFailed } from './load-failed'
 
 interface GiftCode {
   code: string
@@ -54,34 +57,19 @@ interface Overview {
 export function GiftsPanel() {
   const { pro, signedIn } = useAccount()
   const [data, setData] = useState<Overview | null>(null)
+  const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch('/api/gifts')
-      if (!response.ok) {
-        setData({
-          codes: [],
-          referrals: 0,
-          earned: 0,
-          toNext: REFERRALS_PER_MONTH,
-        })
-        return
-      }
-      setData((await response.json()) as Overview)
-    } catch {
-      trackApiError({
-        source: 'gifts_load',
-        message: 'network failure',
-        expected: true,
-      })
-      setData({
-        codes: [],
-        referrals: 0,
-        earned: 0,
-        toNext: REFERRALS_PER_MONTH,
-      })
-    }
+  // A failed refresh keeps the codes already on screen.
+  const load = useCallback(async (): Promise<boolean> => {
+    const next = await loadAccountData<Overview>(
+      '/api/gifts',
+      'gifts_load',
+      ({ codes }) => Array.isArray(codes)
+    )
+    if (next) setData(next)
+    setFailed(next === null)
+    return next !== null
   }, [])
 
   useEffect(() => {
@@ -114,7 +102,9 @@ export function GiftsPanel() {
           return false
         }
         trackFeatureUsed({ feature: 'gifts', action, outcome: 'ok' })
-        await load()
+        if (!(await load())) {
+          toast('Done, but this page could not refresh. Reload to see it.')
+        }
         return true
       } catch {
         toast('Could not reach the server.')
@@ -131,14 +121,27 @@ export function GiftsPanel() {
     [load]
   )
 
-  if (!data) return <SkeletonRows rows={3} />
+  if (!data && !failed) return <SkeletonRows rows={3} />
+
+  const redeem = (
+    <Redeem busy={busy} onRedeem={(code) => send({ action: 'redeem', code })} />
+  )
+
+  if (!data) {
+    return (
+      <div className="space-y-10">
+        {redeem}
+        <LoadFailed onRetry={load}>
+          Your codes and invites could not be loaded. Nothing is lost: they are
+          stored on your account.
+        </LoadFailed>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-10">
-      <Redeem
-        busy={busy}
-        onRedeem={(code) => send({ action: 'redeem', code })}
-      />
+      {redeem}
 
       <Referrals
         referrals={data.referrals}
@@ -192,7 +195,7 @@ function Redeem({
           spellCheck={false}
           placeholder="ABCD-EFGH-JK"
           onChange={(event) => setCode(event.target.value)}
-          className="w-56 font-mono tracking-wider uppercase"
+          className="w-56 max-w-full font-mono tracking-wider uppercase"
         />
         <Button type="submit" disabled={busy || code.trim().length < 10}>
           <Gift className="mr-2 size-4" />
