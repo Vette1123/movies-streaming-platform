@@ -44,6 +44,10 @@ finds came from real visitors' slow taps and from reading the live sitemap.
 - **Git Bash rewrote `/movies` to a Windows path**, so a sweep measured nothing.
   It said so and failed, which is the only reason I noticed.
 
+- **`seo:verify` called ten good pages broken** after the deploy. Given the `www`
+  address it wanted `www.www.reely.space`. A check that fails right after a
+  release is not proof the release did it: run it the way it passed before.
+
 ## What worked
 
 - Comparing the live sitemap's dates per family of pages. One wrong constant was

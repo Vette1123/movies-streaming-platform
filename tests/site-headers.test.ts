@@ -2,9 +2,26 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { siteHeaders } from '../scripts/lib/site-headers.mjs'
+import { canonicalOrigin, siteHeaders } from '../scripts/lib/site-headers.mjs'
 
 const root = path.join(__dirname, '..')
+
+// Given https://www.reely.space, seo:verify wanted www.www.reely.space and
+// called ten good pages broken (2026-12-25).
+describe('canonicalOrigin', () => {
+  it.each(['https://reely.space', 'https://www.reely.space'])(
+    'reads %s as the www address the pages name',
+    (origin) => {
+      expect(canonicalOrigin(origin)).toBe('https://www.reely.space')
+    }
+  )
+
+  it('leaves a local server alone', () => {
+    expect(canonicalOrigin('http://localhost:3000')).toBe(
+      'http://localhost:3000'
+    )
+  })
+})
 
 describe('siteHeaders', () => {
   it('carries the CI pass through the WAF when the secret is set', () => {
