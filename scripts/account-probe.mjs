@@ -27,7 +27,12 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { shots: { type: 'string' }, only: { type: 'string' } },
 })
-const APP = positionals[0] ?? 'http://localhost:3000'
+// The mocks answer one exact origin, and reely.space redirects to www: without
+// this the probe drives the signed-out page, and its clicks reach Google.
+const GIVEN = positionals[0] ?? 'http://localhost:3000'
+const APP = await fetch(`${GIVEN}/account`, { method: 'HEAD' })
+  .then((res) => new URL(res.url).origin)
+  .catch(() => GIVEN)
 const PORT = Number(process.env.ACCOUNT_PROBE_PORT) || 9361
 
 // The list form stops at 80 characters; a film title does not.
@@ -431,8 +436,15 @@ async function probe(view, part, port) {
         )
         check(await until(() => has(FILM)), 'list editor: opens')
         await fits('list editor')
-        await evaluate(
-          `document.querySelector('main [role=group][aria-label=Rating]').scrollIntoView({ block: 'center' })`
+        check(
+          await until(() =>
+            evaluate(`(() => {
+              const stars = document.querySelector('main [role=group][aria-label=Rating]')
+              stars?.scrollIntoView({ block: 'center' })
+              return !!stars
+            })()`)
+          ),
+          'list editor: has the rating stars'
         )
         await shot('list-editor')
       }
@@ -604,13 +616,19 @@ async function probe(view, part, port) {
     )
     const region = 'document.querySelector("main select")'
     const kept = await evaluate(`${region}.value`)
+    // The last check's notice is still up, and must not answer for this one.
+    await evaluate(
+      "document.querySelectorAll('[data-sonner-toast]').forEach((t) => { t.dataset.seen = '1' })"
+    )
     await choose(
       region,
       '[...el.options].find((o) => o.value && o.value !== el.value).value'
     )
     check(
-      (await until(() => has('That was not saved', '[data-sonner-toaster]'))) &&
-        (await evaluate(`${region}.value`)) === kept,
+      (await until(() =>
+        has('That was not saved', '[data-sonner-toast]:not([data-seen])')
+      )) &&
+        (await until(async () => (await evaluate(`${region}.value`)) === kept)),
       'alerts: a country that was not saved goes back, and says so'
     )
 
