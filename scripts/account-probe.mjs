@@ -6,6 +6,8 @@
 //
 // Run: pnpm dev, then
 //   pnpm account:probe [origin] [--shots dir]
+// The live site works too, minus the community page: the Worker answers it, and
+// Cloudflare challenges a headless Chrome there.
 // Three sizes at once, about a minute. The dark theme only.
 
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -145,10 +147,11 @@ const SECTIONS = [
   ['upcoming', 'The schedule is not reachable', 'has a date yet'],
 ]
 // [name, path, words] The pages that print names other people typed.
+const LOCAL = ['localhost', '127.0.0.1'].includes(new URL(APP).hostname)
 const PUBLIC_PAGES = [
   ['community', '/lists', 'Lists people published'],
   ['public profile', '/profile-fallback', 'keeping score since'],
-]
+].filter(([, path]) => LOCAL || path !== '/lists')
 const VIEWS = [
   { name: 'phone320', width: 320, height: 800, scale: 1, mobile: true },
   // 200% browser zoom on a 390px phone. A root font size set from script is
@@ -163,6 +166,7 @@ const VIEWS = [
 const TOO_WIDE = `(() => {
   const edge = document.documentElement.clientWidth + 1
   const main = document.querySelector('main')
+  if (!main) return 'no <main>'
   return [...main.querySelectorAll('*')].filter((el) => {
     const box = el.getBoundingClientRect()
     if (box.width === 0 || box.right <= edge) return false
@@ -360,6 +364,7 @@ async function probe(view, port) {
 }
 
 await requireServer(`${APP}/account`, 'pnpm dev')
+if (!LOCAL) console.log('skipped: /lists, challenged outside localhost')
 if (values.shots) mkdirSync(values.shots, { recursive: true })
 const failures = await Promise.all(
   VIEWS.map((view, i) => probe(view, PORT + i))
