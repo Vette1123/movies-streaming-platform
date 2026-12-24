@@ -490,6 +490,20 @@
       contain-intrinsic-size: auto 423px;
     }
   }
+
+  /* An endless grid keeps every card it has loaded, and opening the menu or
+     search painted all of them again: with 200 cards, 232ms per tap on a slow
+     phone against 152ms with the far ones skipped. The cell holds its 2:3 while
+     skipped, so nothing moves. Skipping also clips a card to its cell, which
+     would cut the hover lift and glow (10px + 5% + 40px), so a browser that
+     cannot widen the clip keeps rendering them all. */
+  @supports (overflow-clip-margin: 64px) {
+    .card-grid > a {
+      aspect-ratio: 2 / 3;
+      content-visibility: auto;
+      overflow-clip-margin: 64px;
+    }
+  }
 }
 
 /* Hero trailer preview: object-cover a 16:9 YouTube iframe over the hero at any

@@ -225,7 +225,7 @@ export const FilteredMediaContent = ({
                     footer from lurching when a page lands: the reserved height
                     never changes across skeleton → real. */}
                 {!showInitialSkeleton && (
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                  <div className="card-grid grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                     {pages.map((page, index) => (
                       <React.Fragment key={index}>
                         {page?.results

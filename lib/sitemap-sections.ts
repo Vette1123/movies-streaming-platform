@@ -165,11 +165,16 @@ const generateCollectionUrls = (): Promise<MetadataRoute.Sitemap> =>
     )
   )
 
-const SITE_LAUNCH_DATE = '2024-01-01T00:00:00.000Z'
+/**
+ * The day the past years' pages last changed in a way a reader can see: their
+ * intro names the year's top titles. Typed by hand like
+ * DETAIL_PAGES_CHANGED_AT, never the build time: a finished year holds still.
+ */
+export const YEAR_PAGES_CHANGED_AT = '2026-12-19'
 
 // When the browse hubs last changed, which is this build.
 //
-// The hubs carried SITE_LAUNCH_DATE, and that is a false answer in the
+// The hubs carried the site's launch date, and that is a false answer in the
 // direction that costs the most: it told Google the homepage, /movies,
 // /tv-shows and every genre hub had not changed since January 2024. They change
 // on every deploy — their rows are trending and popular lists that turn over,
@@ -191,7 +196,7 @@ const SITE_LAUNCH_DATE = '2024-01-01T00:00:00.000Z'
 // `dynamic = 'force-static'` means this evaluates once, at build.
 const CONTENT_REFRESHED_AT = new Date().toISOString()
 
-function staticRoutes(): MetadataRoute.Sitemap {
+export function staticRoutes(): MetadataRoute.Sitemap {
   return [
     {
       url: baseUrl,
@@ -211,8 +216,9 @@ function staticRoutes(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.5,
     },
-    // No lastmod: a fixed launch date told Google the page never changed, and
-    // the build time would claim it changed every deploy. Omitted is honest.
+    // No lastmod here or on the policy pages: a fixed launch date told Google
+    // the page never changed, and the build time would claim it changed every
+    // deploy. Omitted is honest.
     {
       url: `${baseUrl}/start`,
       changeFrequency: 'weekly',
@@ -236,7 +242,6 @@ function staticRoutes(): MetadataRoute.Sitemap {
     },
     {
       url: `${baseUrl}/disclaimer`,
-      lastModified: SITE_LAUNCH_DATE,
       changeFrequency: 'yearly',
       priority: 0.3,
     },
@@ -245,7 +250,6 @@ function staticRoutes(): MetadataRoute.Sitemap {
     // never sees before writing to the host.
     {
       url: `${baseUrl}/dmca`,
-      lastModified: SITE_LAUNCH_DATE,
       changeFrequency: 'yearly',
       priority: 0.3,
     },
@@ -254,7 +258,6 @@ function staticRoutes(): MetadataRoute.Sitemap {
     // site buys, and it is what a search for "reely supporter" should find.
     {
       url: `${baseUrl}/support`,
-      lastModified: SITE_LAUNCH_DATE,
       changeFrequency: 'monthly',
       priority: 0.6,
     },
@@ -292,13 +295,11 @@ function staticRoutes(): MetadataRoute.Sitemap {
     // reviewer has to be able to read is a page worth being in the sitemap.
     {
       url: `${baseUrl}/privacy`,
-      lastModified: SITE_LAUNCH_DATE,
       changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
       url: `${baseUrl}/terms`,
-      lastModified: SITE_LAUNCH_DATE,
       changeFrequency: 'yearly',
       priority: 0.3,
     },
@@ -339,7 +340,9 @@ function staticRoutes(): MetadataRoute.Sitemap {
         : ('yearly' as const)
       return ['/movies', '/tv-shows'].map((basePath) => ({
         url: `${baseUrl}${basePath}/year/${year}`,
-        lastModified: isCurrentYear ? CONTENT_REFRESHED_AT : SITE_LAUNCH_DATE,
+        lastModified: isCurrentYear
+          ? CONTENT_REFRESHED_AT
+          : YEAR_PAGES_CHANGED_AT,
         changeFrequency,
         priority: isCurrentYear ? 0.7 : 0.5,
       }))

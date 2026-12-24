@@ -81,13 +81,16 @@ export function SiteHeader() {
               Shown to supporters too, and pointing at the same page: for them it
               is where the plan is managed. Rendering it unconditionally is also
               what keeps the icon row from shifting sideways once the browser
-              works out who is looking. */}
+              works out who is looking.
+
+              Under 17.5rem (a phone at 200% zoom) the search box lay on top of
+              it, so there it goes: the drawer and the footer still have it. */}
           <SupportLink
             surface="header"
             aria-label="Support Reely"
             className={cn(
               buttonVariants({ size: 'icon', variant: 'ghost' }),
-              'shrink-0 text-primary hover:text-primary'
+              'shrink-0 text-primary hover:text-primary max-[17.5rem]:hidden'
             )}
           >
             <Heart className="size-5" />

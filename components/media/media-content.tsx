@@ -90,7 +90,7 @@ export const MediaContent = ({
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5 lg:gap-8">
+      <div className="card-grid grid grid-cols-2 gap-4 lg:grid-cols-5 lg:gap-8">
         {pages &&
           pages.map((page, index) => (
             <React.Fragment key={index}>
