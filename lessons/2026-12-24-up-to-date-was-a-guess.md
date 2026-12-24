@@ -59,6 +59,13 @@ Sync, lists, alerts and import each reported success without checking it.
 - **A mock that answers instantly hides what a page does while it waits.** The
   import's focus check passed on the old code until the answer took 500 ms.
 
+- **I ran the live probe on `reely.space`, which redirects to `www`.** The mocks
+  answer one exact origin, so it drove the signed-out page and clicked through
+  to Google's sign-in form. The probe follows the redirect first now.
+- **Two checks shared one notice.** The country check found the quiet-hours
+  check's "not saved" still on screen and read the value too early: green
+  locally, red two runs in three on the live site.
+
 ## What worked
 
 - Putting the old behaviours back together, running the new tests once and
