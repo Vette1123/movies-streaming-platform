@@ -41,6 +41,9 @@
 - I set the root font size from script to imitate large text and nearly "fixed"
   an install banner that was fine: `rem` media queries follow the browser's own
   setting, not the page's. Half the width at twice the scale is real 200% zoom.
+- The probe crashed on its first live run: `/lists` is challenged for a headless
+  Chrome, which is on record. A script states where it cannot go; this one skips
+  that page outside localhost and prints it.
 
 ## What worked
 
