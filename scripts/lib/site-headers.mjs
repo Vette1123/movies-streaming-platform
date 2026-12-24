@@ -11,6 +11,14 @@ export const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
 
 /**
+ * The address a page's canonical names, for the origin a script was given.
+ *
+ * @param {string} origin
+ */
+export const canonicalOrigin = (origin) =>
+  origin.replace(/^https:\/\/(www\.)?/, 'https://www.')
+
+/**
  * @param {{ CI_WAF_BYPASS?: string }} [env]
  * @returns {Record<string, string>}
  */

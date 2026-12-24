@@ -1,4 +1,4 @@
-import { siteHeaders } from './lib/site-headers.mjs'
+import { canonicalOrigin, siteHeaders } from './lib/site-headers.mjs'
 import { mixedBuilds, sitemapFacts } from './lib/sitemap-mix.mjs'
 // Checks the deployed pages for the things an SEO crawl reports on, none of
 // which any build step can catch.
@@ -158,7 +158,7 @@ for (const path of new Set(INDEXABLE)) {
   const canonical = canonicalOf(html)
   const h1s = h1sOf(html)
   const description = decode(descOf(html))
-  const wantCanonical = `${ORIGIN.replace('https://', 'https://www.')}${path === '/' ? '' : path}`
+  const wantCanonical = `${canonicalOrigin(ORIGIN)}${path === '/' ? '' : path}`
   // React moves a boundary over 12.8KB into a hidden div, so an <h1> inside one
   // is invisible to anything that runs no JavaScript and paints late for
   // everyone else. Text-only checks above cannot see the difference.
