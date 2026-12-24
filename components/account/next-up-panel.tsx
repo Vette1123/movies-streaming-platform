@@ -13,6 +13,7 @@ import { SkeletonMediaRows } from '@/components/ui/skeleton'
 import { BlurredImage } from '@/components/blurred-image'
 import { MediaPosterFallback } from '@/components/media/media-poster-fallback'
 
+import { LoadFailed } from './load-failed'
 import { SupporterGate } from './supporter-gate'
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -30,7 +31,7 @@ const pad = (value: number) => String(value).padStart(2, '0')
  */
 export function NextUpPanel() {
   const { pro } = useAccount()
-  const { items, started, state } = useNextUp(pro)
+  const { items, started, state, reload } = useNextUp(pro)
 
   if (!pro) {
     return (
@@ -57,10 +58,10 @@ export function NextUpPanel() {
 
   if (state === 'failed') {
     return (
-      <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+      <LoadFailed onRetry={reload}>
         The queue is not reachable at the moment. Nothing is lost — your
         progress is stored on your account either way.
-      </p>
+      </LoadFailed>
     )
   }
 

@@ -76,13 +76,15 @@ export const readPositionMap = (): Record<string, PlaybackPosition> => {
   }
 }
 
+/** False when storage refused it — a position is never worth throwing for. */
 export const writePositionMap = (
   map: Record<string, PlaybackPosition>
-): void => {
+): boolean => {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(map))
+    return true
   } catch {
-    // quota, private mode, corrupt JSON — a position is never worth throwing for
+    return false
   }
 }
 

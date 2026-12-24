@@ -4,6 +4,7 @@ import React from 'react'
 import { Bookmark } from 'lucide-react'
 import { toast } from 'sonner'
 
+import type { WatchedItem } from '@/hooks/use-local-storage'
 import { useMounted } from '@/hooks/use-mounted'
 import { useWatchlist } from '@/hooks/use-watchlist'
 import { WatchedItemsGrid } from '@/components/watch-history/watched-items-grid'
@@ -13,10 +14,9 @@ export const WatchlistContainer = () => {
   const { watchlist, remove } = useWatchlist()
   const isMounted = useMounted()
 
-  const handleRemove = (id: number) => {
-    const item = watchlist.find((entry) => entry.id === id)
-    remove(id)
-    if (item) toast(`Removed “${item.title}” from your watchlist`)
+  const handleRemove = (item: WatchedItem) => {
+    remove(item)
+    toast(`Removed “${item.title}” from your watchlist`)
   }
 
   return (

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-import { savePrefs } from '@/lib/account'
+import { saveSetting } from '@/lib/account'
 import { ACCENTS, applyAppearance, DENSITIES } from '@/lib/appearance'
 import { useAccount } from '@/hooks/use-account'
 
@@ -43,7 +43,7 @@ export function AppearancePanel() {
           value={accent}
           onSelect={(id) => {
             applyAppearance(id, density)
-            void savePrefs({ accent: id })
+            void saveSetting({ accent: id })
           }}
         />
       </SettingRow>
@@ -58,7 +58,7 @@ export function AppearancePanel() {
           value={density}
           onSelect={(id) => {
             applyAppearance(accent, id)
-            void savePrefs({ density: id })
+            void saveSetting({ density: id })
           }}
         />
       </SettingRow>

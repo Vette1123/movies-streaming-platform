@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react'
 import { trackNotInterested, trackNotInterestedUndone } from '@/lib/analytics'
 import {
   buildWatchedItem,
+  titleKey,
   useLocalStorage,
   WatchedItem,
   WatchedSource,
@@ -29,11 +30,10 @@ const HIDDEN_KEY = 'hiddenItems'
 
 interface HiddenMediaHookResult {
   hidden: WatchedItem[]
-  /** Ids only, for the O(1) test every card on a page makes. */
-  hiddenIds: Set<number>
-  isHidden: (id: number) => boolean
+  /** `titleKey` of each, for the O(1) test every card on a page makes. */
+  hiddenKeys: Set<string>
   hide: (media: WatchedSource) => void
-  unhide: (id: number) => void
+  unhide: (item: WatchedItem) => void
   clear: () => void
 }
 
@@ -44,21 +44,16 @@ export function useHiddenMedia(): HiddenMediaHookResult {
   // hundred cards each running `.some()` over a few hundred hidden titles is
   // the kind of quadratic scan that only shows up on the devices least able to
   // absorb it.
-  const hiddenIds = useMemo(
-    () => new Set(hidden.map((item) => item.id)),
-    [hidden]
-  )
-
-  const isHidden = useCallback((id: number) => hiddenIds.has(id), [hiddenIds])
+  const hiddenKeys = useMemo(() => new Set(hidden.map(titleKey)), [hidden])
 
   const hide = useCallback(
     (media: WatchedSource) => {
-      if (hiddenIds.has(media.id)) return
       // One builder for every store, so a hidden title carries the same shape
       // (and the same key) as a watchlisted one. See WatchedSource: it is the
       // structural minimum precisely so a grid tile can be hidden without a
       // cast or a second nearly-identical builder.
       const item = buildWatchedItem(media)
+      if (hiddenKeys.has(titleKey(item))) return
       setHidden([...hidden, item])
       trackNotInterested({
         media_id: item.id,
@@ -66,25 +61,23 @@ export function useHiddenMedia(): HiddenMediaHookResult {
         title: item.title,
       })
     },
-    [hidden, hiddenIds, setHidden]
+    [hidden, hiddenKeys, setHidden]
   )
 
   const unhide = useCallback(
-    (id: number) => {
-      const existing = hidden.find((item) => item.id === id)
-      setHidden(hidden.filter((item) => item.id !== id))
-      if (existing) {
-        trackNotInterestedUndone({
-          media_id: id,
-          media_type: existing.type === 'movie' ? 'movie' : 'tv',
-          title: existing.title,
-        })
-      }
+    (item: WatchedItem) => {
+      const key = titleKey(item)
+      setHidden(hidden.filter((entry) => titleKey(entry) !== key))
+      trackNotInterestedUndone({
+        media_id: item.id,
+        media_type: item.type === 'movie' ? 'movie' : 'tv',
+        title: item.title,
+      })
     },
     [hidden, setHidden]
   )
 
   const clear = useCallback(() => setHidden([]), [setHidden])
 
-  return { hidden, hiddenIds, isHidden, hide, unhide, clear }
+  return { hidden, hiddenKeys, hide, unhide, clear }
 }

@@ -24,6 +24,11 @@ import { ReferralCookie } from './referral-cookie'
  * and the page only answers while support is live, so a visitor is always
  * looking at what supporting the site buys.
  */
+const listSummary = (list: PublicProfile['lists'][number]): string => {
+  if (list.smart) return 'Updates itself'
+  return `${list.count} ${list.count === 1 ? 'title' : 'titles'}`
+}
+
 export function PublicProfileView({ profile }: { profile: PublicProfile }) {
   const who = profile.name || profile.handle
   const joined = localMonthYear(profile.since)
@@ -128,8 +133,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{list.name}</p>
                     <p className="truncate text-sm text-muted-foreground">
-                      {list.description ||
-                        `${list.count} ${list.count === 1 ? 'title' : 'titles'}`}
+                      {list.description || listSummary(list)}
                     </p>
                   </div>
                 </Link>

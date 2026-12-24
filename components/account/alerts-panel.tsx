@@ -1,17 +1,19 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, BellOff, Loader2 } from 'lucide-react'
 
 import { ALERT_REGIONS, DEFAULT_ALERT_REGION } from '@/config/regions'
-import { savePrefs } from '@/lib/account'
+import { savePrefs, saveSetting, type AccountPrefs } from '@/lib/account'
 import { trackApiError, trackFeatureUsed } from '@/lib/analytics'
 import type { QuietHours } from '@/lib/push/quiet'
 import { base64UrlDecode } from '@/lib/token'
+import { cn } from '@/lib/utils'
 import { useAccount } from '@/hooks/use-account'
 import { Button } from '@/components/ui/button'
 
 import { SettingGroup, SettingSwitch } from './controls'
+import { focusSectionHeading } from './focus-heading'
 import { SupporterGate } from './supporter-gate'
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ''
@@ -25,7 +27,9 @@ type State = 'unsupported' | 'off' | 'on' | 'blocked' | 'busy'
  * both: this browser has to hold a push subscription, and the account has to
  * have alerts turned on (which is the flag the hourly sweep actually queries).
  * Turning it off here removes the subscription rather than leaving a dead
- * endpoint on the server for the sweep to keep trying.
+ * endpoint on the server for the sweep to keep trying. It is this device's
+ * switch: the account's flag goes off with the last device, never before. It
+ * used to go off with the first, so a phone switched off silenced the laptop.
  */
 export function AlertsPanel() {
   const { pro, prefs } = useAccount()
@@ -105,7 +109,9 @@ export function AlertsPanel() {
         return
       }
 
-      await savePrefs({ alerts: true })
+      // Not kept: the device is registered and the account is still off, which
+      // is what `listening` below shows, with "Turn on" to try again.
+      await saveSetting({ alerts: true })
       setState('on')
     } catch (error) {
       trackFeatureUsed({
@@ -121,22 +127,18 @@ export function AlertsPanel() {
 
   const disable = async () => {
     setState('busy')
+    setError(null)
     try {
       const registration = await navigator.serviceWorker.getRegistration()
       const subscription = await registration?.pushManager.getSubscription()
-      if (subscription) {
-        await fetch('/api/push/subscribe', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            endpoint: subscription.endpoint,
-            unsubscribe: true,
-          }),
-        })
-        await subscription.unsubscribe()
+      // The browser's own half is what makes this device silent, so it goes
+      // first and it decides what the page says.
+      if (subscription && !(await subscription.unsubscribe())) {
+        throw new Error('unsubscribe refused')
       }
-      await savePrefs({ alerts: false })
       setState('off')
+      const devices = subscription ? await forgetDevice(subscription) : 0
+      if (devices === 0) await savePrefs({ alerts: false })
     } catch (error) {
       trackFeatureUsed({
         feature: 'push_alerts',
@@ -144,7 +146,8 @@ export function AlertsPanel() {
         outcome: 'failed',
         error_name: error instanceof Error ? error.name : 'unknown',
       })
-      setState('off')
+      setError('Alerts are still on: this browser did not let go. Try again.')
+      setState('on')
     }
   }
 
@@ -159,47 +162,83 @@ export function AlertsPanel() {
     )
   }
 
+  const listening = state === 'on' && prefs.alerts === true
+  const canTurnOn = state === 'off' || (state === 'on' && !listening)
+  const busy = state === 'busy'
+  const { Icon, label } = switchFace(busy, listening)
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium">
-            {state === 'on'
-              ? 'Alerts are on for this device'
-              : 'Alerts are off'}
-          </p>
+          <p className="text-sm font-medium">{headingFor(state, listening)}</p>
           <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
             {stateCopy(state, prefs.alerts === true)}
           </p>
         </div>
 
-        {state === 'on' && (
-          <Button variant="outline" onClick={() => void disable()}>
-            <BellOff className="mr-2 size-4" />
-            Turn off
-          </Button>
-        )}
-        {state === 'off' && (
-          <Button onClick={() => void enable()}>
-            <Bell className="mr-2 size-4" />
-            Turn on
-          </Button>
-        )}
-        {state === 'busy' && (
-          <Button variant="outline" disabled>
-            <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
-            Working
+        {/* One button for all of it, so pressing it does not lose the focus. */}
+        {(listening || canTurnOn || busy) && (
+          <Button
+            variant={canTurnOn ? 'default' : 'outline'}
+            aria-disabled={busy}
+            onClick={() => {
+              if (!busy) void (listening ? disable() : enable())
+            }}
+          >
+            <Icon
+              className={cn('mr-2 size-4', busy && 'animate-spin')}
+              aria-hidden
+            />
+            {label}
           </Button>
         )}
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       <RegionSection region={prefs.region} />
 
       <PacingSection quiet={prefs.quiet} digest={prefs.digest === true} />
     </div>
   )
+}
+
+/**
+ * Tell the server this device is gone, and how many are left. Null when it did
+ * not hear: the device is silent either way, and the hourly sweep drops an
+ * endpoint that stops answering.
+ */
+async function forgetDevice(
+  subscription: PushSubscription
+): Promise<number | null> {
+  let status: number | undefined
+  try {
+    const response = await fetch('/api/push/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        endpoint: subscription.endpoint,
+        unsubscribe: true,
+      }),
+    })
+    status = response.status
+    const body = await response.json().catch(() => null)
+    if (response.ok && typeof body?.devices === 'number') return body.devices
+  } catch {
+    // Offline. Reported below, without a status.
+  }
+  trackApiError({
+    source: 'push_unsubscribe',
+    message: `unsubscribe failed: ${status ?? 'network failure'}`,
+    status,
+    expected: status === undefined,
+  })
+  return null
 }
 
 /** Whole hours only. Nobody sets a do-not-disturb window to 22:47. */
@@ -224,35 +263,51 @@ function PacingSection({
   quiet,
   digest,
 }: {
-  quiet?: QuietHours
+  quiet?: QuietHours | null
   digest: boolean
 }) {
   const [saving, setSaving] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
   const [from, setFrom] = useState(quiet?.from ?? 23)
   const [to, setTo] = useState(quiet?.to ?? 8)
   const enabled = Boolean(quiet)
 
-  const save = async (next: Record<string, unknown>) => {
+  const save = async (next: AccountPrefs): Promise<boolean> => {
     setSaving(true)
-    await savePrefs(next)
+    const saved = await saveSetting(next)
     setSaving(false)
+    return saved
   }
 
-  const writeWindow = (nextFrom: number, nextTo: number) => {
+  const turnOff = async () => {
+    if (saving) return
+    await save({ quiet: null })
+    // The button is only there while quiet hours are on.
+    if (document.activeElement === document.body) {
+      focusSectionHeading(box.current)
+    }
+  }
+
+  const writeWindow = async (nextFrom: number, nextTo: number) => {
     setFrom(nextFrom)
     setTo(nextTo)
     if (nextFrom === nextTo) return
-    void save({
+    const saved = await save({
       quiet: {
         from: nextFrom,
         to: nextTo,
         tz: -new Date().getTimezoneOffset(),
       },
     })
+    if (saved) return
+    // What the account holds, not what was on screen: two equal hours show
+    // here without ever being saved.
+    setFrom(quiet?.from ?? 23)
+    setTo(quiet?.to ?? 8)
   }
 
   return (
-    <div className="space-y-4 border-t pt-6">
+    <div ref={box} className="space-y-4 border-t pt-6">
       <div>
         <p className="text-sm font-medium">Quiet hours</p>
         <p className="mt-1 max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
@@ -268,7 +323,7 @@ function PacingSection({
           <HourSelect
             value={from}
             disabled={saving}
-            onChange={(hour) => writeWindow(hour, to)}
+            onChange={(hour) => void writeWindow(hour, to)}
           />
         </label>
         <label className="flex items-center gap-2">
@@ -276,21 +331,27 @@ function PacingSection({
           <HourSelect
             value={to}
             disabled={saving}
-            onChange={(hour) => writeWindow(from, hour)}
+            onChange={(hour) => void writeWindow(from, hour)}
           />
         </label>
         {enabled && (
           <Button
             variant="ghost"
             size="sm"
-            disabled={saving}
-            onClick={() => void save({ quiet: null })}
+            aria-disabled={saving}
+            onClick={() => void turnOff()}
           >
             Turn off
           </Button>
         )}
         {saving && <Loader2 className="size-4 animate-spin" aria-hidden />}
       </div>
+      {from === to && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Those are the same time, so this is not saved. Pick two different
+          hours.
+        </p>
+      )}
 
       <SettingGroup>
         <SettingSwitch
@@ -317,9 +378,11 @@ function HourSelect({
   return (
     <select
       value={value}
-      disabled={disabled}
-      onChange={(event) => onChange(Number(event.target.value))}
-      className="rounded-md border border-input bg-background px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-60"
+      aria-disabled={disabled}
+      onChange={(event) => {
+        if (!disabled) onChange(Number(event.target.value))
+      }}
+      className="rounded-md border border-input bg-background px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden aria-disabled:opacity-60"
     >
       {HOURS.map((hour) => (
         <option key={hour} value={hour}>
@@ -343,12 +406,11 @@ function HourSelect({
  */
 function RegionSection({ region }: { region?: string }) {
   const [saving, setSaving] = useState(false)
-  const [value, setValue] = useState(region ?? '')
+  const value = region ?? ''
 
   const choose = async (next: string) => {
-    setValue(next)
     setSaving(true)
-    await savePrefs({ region: next })
+    await saveSetting({ region: next })
     setSaving(false)
   }
 
@@ -370,9 +432,11 @@ function RegionSection({ region }: { region?: string }) {
         <span className="text-muted-foreground">Country</span>
         <select
           value={value}
-          disabled={saving}
-          onChange={(event) => void choose(event.target.value)}
-          className="rounded-md border border-input bg-background px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-60"
+          aria-disabled={saving}
+          onChange={(event) => {
+            if (!saving) void choose(event.target.value)
+          }}
+          className="max-w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden aria-disabled:opacity-60"
         >
           <option value="" disabled>
             Choose a country
@@ -395,6 +459,20 @@ function RegionSection({ region }: { region?: string }) {
   )
 }
 
+const switchFace = (busy: boolean, listening: boolean) => {
+  if (busy) return { Icon: Loader2, label: 'Working' }
+  if (listening) return { Icon: BellOff, label: 'Turn off' }
+  return { Icon: Bell, label: 'Turn on' }
+}
+
+/** Two switches, so the heading names the one that is off. */
+const headingFor = (state: State, listening: boolean): string => {
+  if (listening) return 'Alerts are on for this device'
+  // Ready here, and off for the whole account.
+  if (state === 'on') return 'Alerts are off'
+  return 'Alerts are off for this device'
+}
+
 function stateCopy(state: State, accountEnabled: boolean): string {
   if (state === 'unsupported') {
     return 'This browser cannot receive push notifications. Chrome, Edge and Firefox can, and so can Safari once Reely is added to the home screen.'
@@ -405,7 +483,7 @@ function stateCopy(state: State, accountEnabled: boolean): string {
   if (state === 'on') {
     return accountEnabled
       ? 'A new episode of anything on your watchlist, and release days for films you saved. Nothing else, ever.'
-      : 'This device is registered, but alerts are switched off on your account. Turn them back on to start receiving them.'
+      : 'This device is ready, but alerts are switched off on your account. Turn them on to start receiving them.'
   }
   return 'Turn these on to hear about new episodes of shows on your watchlist. Each device you use needs its own switch.'
 }

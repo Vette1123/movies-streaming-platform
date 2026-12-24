@@ -10,7 +10,9 @@ import { collectionDocHeading } from '@/lib/seo-title'
 import { getImageURL } from '@/lib/utils'
 import { useLocationPathname } from '@/hooks/use-location-pathname'
 import { useServedMetadata } from '@/hooks/use-served-metadata'
+import { useShownError } from '@/hooks/use-shown-error'
 import { CollectionView } from '@/components/collection/collection-view'
+import { PageUnavailable } from '@/components/media/page-unavailable'
 
 // The shell for franchise ids the build did not prerender — the collection
 // twin of app/media-fallback. cloudflare/worker.js serves this page's exported
@@ -27,12 +29,14 @@ export default function CollectionFallbackPage() {
   const pathname = useLocationPathname()
   const id = React.useMemo(() => parseId(pathname), [pathname])
 
-  const { data, isError } = useQuery<CollectionDetails>({
+  const query = useQuery<CollectionDetails>({
     queryKey: ['collection-fallback', id],
     enabled: Boolean(id),
     staleTime: 60 * 60 * 1000,
     queryFn: () => getJson<CollectionDetails>(`/api/collection/${id}`),
   })
+  const { data, isFetching, refetch } = query
+  const failure = useShownError(query)
 
   // Hydration wipes the head the Worker wrote — see use-served-metadata.
   useServedMetadata(
@@ -48,13 +52,19 @@ export default function CollectionFallbackPage() {
       : null
   )
 
-  if (isError) {
+  if (failure) {
     return (
-      <div className="container flex min-h-[60vh] items-center justify-center">
-        <p className="text-muted-foreground">
-          We couldn&apos;t load this collection. Please try again.
-        </p>
-      </div>
+      <PageUnavailable
+        error={failure}
+        what="collection"
+        missing={{
+          title: 'This collection is not here',
+          description:
+            'The link is wrong, or the collection was removed from TMDB, where the titles on Reely come from.',
+        }}
+        retrying={isFetching}
+        onRetry={() => void refetch()}
+      />
     )
   }
 

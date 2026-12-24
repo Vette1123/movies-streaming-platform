@@ -122,6 +122,7 @@ export function useNextUp(enabled: boolean): {
   state: NextUpState
   items: NextUpItem[]
   started: number
+  reload: () => Promise<void>
 } {
   const account = useAccount()
   const accountKey = accountKeyOf(account)
@@ -286,5 +287,10 @@ export function useNextUp(enabled: boolean): {
             started: answer?.started ?? 0,
           }
         })()
-  return { state: view.state, items: view.items, started: view.started }
+  return {
+    state: view.state,
+    items: view.items,
+    started: view.started,
+    reload: load,
+  }
 }

@@ -3,7 +3,7 @@
 import React from 'react'
 import { Film, Tv, type LucideIcon } from 'lucide-react'
 
-import { WatchedItem } from '@/hooks/use-local-storage'
+import { titleKey, type WatchedItem } from '@/hooks/use-local-storage'
 import { EmptyState } from '@/components/ui/empty-state'
 import { WatchedItemCard } from '@/components/watch-history/watch-history-card'
 import { WatchedItemCardSkeleton } from '@/components/watch-history/watch-history-skeleton'
@@ -13,7 +13,7 @@ interface WatchedItemsGridProps {
   // localStorage is client-only; false on the server / first client render so we
   // emit the skeleton and stay hydration-safe.
   isMounted: boolean
-  onRemove: (id: number) => void
+  onRemove: (item: WatchedItem) => void
   // Newest-first key: watchlist orders by save time, history by last play.
   sortBy: 'added_at' | 'modified_at'
   empty: {
@@ -76,7 +76,11 @@ export const WatchedItemsGrid = ({
       {toolbar && <div className="mb-2 flex justify-end">{toolbar}</div>}
       <div className="grid grid-cols-2 gap-x-4 gap-y-2 lg:grid-cols-5">
         {sorted.map((item) => (
-          <WatchedItemCard key={item.id} item={item} onRemove={onRemove} />
+          <WatchedItemCard
+            key={titleKey(item)}
+            item={item}
+            onRemove={onRemove}
+          />
         ))}
       </div>
     </div>

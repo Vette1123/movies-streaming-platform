@@ -22,7 +22,7 @@ paths:
 
 ```bash
 pnpm share:probe        # a real list and profile unfurled through D1, the Worker and wsrv
-pnpm account:probe      # account sections when the server is down: notice, retry, focus, width (mocked sign-in)
+pnpm account:probe      # account sections when the server is down, then lapsed lists, alerts, import (mocked sign-in)
 pnpm hop:probe          # a played stream is never taken from the viewer (real page AND real player)
 pnpm resume:probe       # resume + playback prefs through the real page AND real player
 pnpm pause:probe        # click, Space and K pause the film, also while it buffers (real player)

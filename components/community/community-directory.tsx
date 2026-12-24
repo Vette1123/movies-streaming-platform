@@ -9,8 +9,10 @@ import type { Directory, DirectoryList } from '@/lib/community/routes'
 import { supporterLine } from '@/lib/community/routes'
 import { getThumbPosterURL } from '@/lib/utils'
 import { useAccount } from '@/hooks/use-account'
+import { useShownError } from '@/hooks/use-shown-error'
 import { buttonVariants } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
+import { LoadFailed } from '@/components/account/load-failed'
 
 /**
  * Everything other people have made public, and one way in.
@@ -21,7 +23,7 @@ import { Chip } from '@/components/ui/chip'
  * the injected block is for crawlers — neither is a fallback for the other.
  */
 export function CommunityDirectory() {
-  const { data, isError } = useQuery<Directory>({
+  const query = useQuery<Directory>({
     queryKey: ['community'],
     staleTime: 5 * 60 * 1000,
     retry: false,
@@ -33,13 +35,15 @@ export function CommunityDirectory() {
       return body
     },
   })
+  const { data, refetch } = query
+  const failure = useShownError(query)
 
-  if (isError) {
+  if (failure) {
     return (
-      <p className="max-w-[60ch] leading-relaxed text-muted-foreground">
+      <LoadFailed onRetry={refetch}>
         The directory could not be loaded. Everything else on Reely works
-        without it — try again in a moment.
-      </p>
+        without it.
+      </LoadFailed>
     )
   }
 

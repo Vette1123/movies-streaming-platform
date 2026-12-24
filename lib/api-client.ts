@@ -32,6 +32,10 @@ export class ApiError extends Error {
   }
 }
 
+/** The server answered, and the answer is that there is no such thing. */
+export const isNotFound = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 404
+
 /**
  * The one fetch every client call goes through. Exported because the fallback
  * shells (app/*-fallback) hit endpoints that take no query string — they were

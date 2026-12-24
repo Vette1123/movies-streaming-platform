@@ -7,15 +7,20 @@ import { toast } from 'sonner'
 import { trackApiError, trackFeatureUsed } from '@/lib/analytics'
 import { parseImport, type ImportRow } from '@/lib/import/parse'
 import type { ResolvedRow } from '@/lib/import/routes'
+import {
+  combineTallies,
+  continueLabel,
+  destinationOf,
+  importRows,
+  MAX_ROWS,
+  type Destination,
+  type ImportTally,
+} from '@/lib/import/run'
 import { noteReferralActivity } from '@/lib/referral-activity'
 import { useAccount } from '@/hooks/use-account'
-import {
-  readStore,
-  writeStore,
-  type WatchedItem,
-} from '@/hooks/use-local-storage'
 import { Button } from '@/components/ui/button'
 
+import { focusSectionHeading } from './focus-heading'
 import { SupporterGate } from './supporter-gate'
 
 /**
@@ -32,61 +37,29 @@ import { SupporterGate } from './supporter-gate'
  * the library until every batch is done and the count is on screen.
  */
 
-/** Matches lib/import/routes.ts. Kept in step by the two files that own it. */
-const BATCH = 20
-/** A whole Letterboxd history, and then some. Above this the UI says so. */
-const MAX_ROWS = 2000
-
 type Phase = 'idle' | 'working' | 'done'
 
-interface Outcome {
-  matched: number
-  unmatched: number
-  rated: number
-  destination: 'history' | 'watchlist'
+/** What is being imported, kept so a second run carries on from the first. */
+interface Job {
+  destination: Destination
+  source: string
+  /** Lines with no title on them. */
+  skipped: number
+  tally: ImportTally
+  /** Asked again, and still no answer. */
+  stuck: boolean
 }
 
-const nowIso = () => new Date().toISOString()
-
-/**
- * Build the library row for a resolved title.
- *
- * Deliberately thin: an import knows an id, a name and a poster, and inventing
- * an overview or a backdrop it does not have would put placeholder text in
- * somebody's library. Everything else fills in the first time the title is
- * opened.
- */
-function toItem(row: ResolvedRow, rating: number | null): WatchedItem {
-  const stamp = nowIso()
-  const item: WatchedItem = {
-    id: row.id,
-    type: row.type,
-    title: row.title,
-    overview: '',
-    backdrop_path: '',
-    poster_path: row.poster_path ?? '',
-    added_at: stamp,
-    modified_at: stamp,
-  }
-  if (rating !== null) item.rating = rating
-  return item
-}
-
-/** Merge in, never overwrite: an existing row is somebody's own, and it wins. */
-function mergeInto(key: string, incoming: WatchedItem[]): number {
-  const existing = readStore(key)
-  const seen = new Set(existing.map((item) => `${item.type}:${item.id}`))
-  const added = incoming.filter((item) => !seen.has(`${item.type}:${item.id}`))
-  if (added.length > 0) writeStore(key, [...existing, ...added])
-  return added.length
-}
+const count = (n: number, one: string, many: string): string =>
+  `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 
 export function ImportPanel() {
   const { pro } = useAccount()
   const fileInput = useRef<HTMLInputElement>(null)
+  const result = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<Phase>('idle')
   const [progress, setProgress] = useState({ done: 0, total: 0 })
-  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const [job, setJob] = useState<Job | null>(null)
 
   if (!pro) {
     return (
@@ -105,13 +78,49 @@ export function ImportPanel() {
     )
   }
 
-  const run = async (file: File) => {
+  const run = async (
+    rows: ImportRow[],
+    {
+      tally: before,
+      ...about
+    }: Omit<Job, 'tally' | 'stuck'> & { tally?: ImportTally }
+  ) => {
     setPhase('working')
-    setOutcome(null)
+    const next = await importRows(
+      rows,
+      about.destination,
+      resolveBatch,
+      (done, total) => setProgress({ done, total })
+    )
+    if (next.added > 0) noteReferralActivity()
+    // The button that carried on is about to go, and the focus with it.
+    if (next.left.length === 0 && holdsFocus(result.current)) {
+      focusSectionHeading(result.current)
+    }
+    setJob({
+      ...about,
+      tally: before ? combineTallies(before, next) : next,
+      stuck: Boolean(before?.failed) && next.failed > 0,
+    })
+    setPhase('done')
+    trackFeatureUsed({
+      feature: 'library_import',
+      action: 'completed',
+      outcome: importOutcome(next),
+      source: about.source,
+      destination: about.destination,
+      rows: rows.length,
+      matched: next.added,
+      unmatched: next.unmatched,
+      lookup_failed: next.failed,
+      rated: next.rated,
+    })
+  }
 
+  const open = async (file: File) => {
+    setJob(null)
     const parsed = parseImport(await file.text())
     if (parsed.kind === 'unknown' || parsed.rows.length === 0) {
-      setPhase('idle')
       toast.error(
         'That does not look like a Letterboxd or IMDb export. Look for ratings.csv or watchlist.csv.'
       )
@@ -123,61 +132,10 @@ export function ImportPanel() {
       })
       return
     }
-
-    const rows = parsed.rows.slice(0, MAX_ROWS)
-    setProgress({ done: 0, total: rows.length })
-
-    const items: WatchedItem[] = []
-    let unmatched = 0
-    let rated = 0
-
-    for (let start = 0; start < rows.length; start += BATCH) {
-      const slice = rows.slice(start, start + BATCH)
-      const resolved = await resolveBatch(slice)
-
-      for (const row of resolved) {
-        const source = slice[row.index]
-        if (!source) continue
-        if (source.rating !== null) rated++
-        items.push(toItem(row, source.rating))
-      }
-      unmatched += slice.length - resolved.length
-      setProgress({
-        done: Math.min(start + BATCH, rows.length),
-        total: rows.length,
-      })
-    }
-
-    // A file with ratings is a history; a file without them is a watchlist.
-    // That is exactly what the two exports mean, and asking somebody to
-    // classify their own file is asking them to do the reading for us.
-    const destination = rated > 0 ? 'history' : 'watchlist'
-    const matched = mergeInto(
-      destination === 'history' ? 'watchedItems' : 'watchlist',
-      items
-    )
-    if (matched > 0) noteReferralActivity()
-    // The scores go to the reviews store, which is where a rating lives - see
-    // hooks/use-review. Same rows, so an unrated import writes nothing here.
-    if (rated > 0) {
-      mergeInto(
-        'reviews',
-        items.filter((item) => item.rating !== undefined)
-      )
-    }
-
-    setOutcome({ matched, unmatched, rated, destination })
-    setPhase('done')
-    trackFeatureUsed({
-      feature: 'library_import',
-      action: 'completed',
-      outcome: matched > 0 ? 'ok' : 'empty',
+    await run(parsed.rows, {
+      destination: destinationOf(parsed.rows),
       source: parsed.kind,
-      destination,
-      rows: rows.length,
-      matched,
-      unmatched,
-      rated,
+      skipped: parsed.skipped,
     })
   }
 
@@ -207,14 +165,16 @@ export function ImportPanel() {
           const file = event.target.files?.[0]
           // Cleared immediately so picking the same file twice still fires.
           event.target.value = ''
-          if (file) void run(file)
+          if (file) void open(file)
         }}
       />
 
       <div className="flex flex-wrap items-center gap-3">
         <Button
-          disabled={phase === 'working'}
-          onClick={() => fileInput.current?.click()}
+          aria-disabled={phase === 'working'}
+          onClick={() => {
+            if (phase !== 'working') fileInput.current?.click()
+          }}
         >
           {phase === 'working' ? (
             <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
@@ -225,17 +185,38 @@ export function ImportPanel() {
         </Button>
         {phase === 'working' && progress.total > 0 && (
           <span className="font-mono text-sm text-muted-foreground tabular-nums">
-            {progress.done} / {progress.total}
+            {progress.done.toLocaleString('en-US')} /{' '}
+            {progress.total.toLocaleString('en-US')}
           </span>
         )}
       </div>
 
-      {outcome && <Result outcome={outcome} />}
+      {/* Always there: a live region that arrives with its text is not read. */}
+      <div ref={result} role="status">
+        {job && (
+          <Result
+            job={job}
+            busy={phase === 'working'}
+            onContinue={() => {
+              if (phase !== 'working') void run(job.tally.left, job)
+            }}
+          />
+        )}
+      </div>
     </div>
   )
 }
 
-async function resolveBatch(rows: ImportRow[]): Promise<ResolvedRow[]> {
+const holdsFocus = (box: Element | null): boolean =>
+  Boolean(box?.contains(document.activeElement))
+
+const importOutcome = (tally: ImportTally): 'ok' | 'empty' | 'failed' => {
+  if (tally.failed > 0) return 'failed'
+  return tally.added > 0 ? 'ok' : 'empty'
+}
+
+/** Null is "no answer", which is not the same as "no match". */
+async function resolveBatch(rows: ImportRow[]): Promise<ResolvedRow[] | null> {
   try {
     const response = await fetch('/api/import/resolve', {
       method: 'POST',
@@ -251,14 +232,12 @@ async function resolveBatch(rows: ImportRow[]): Promise<ResolvedRow[]> {
     })
     const body = await response.json()
     if (!response.ok || !body?.success) {
-      // Reported, because the UI cannot tell this apart from a bad file: the
-      // whole batch is counted as "unmatched".
       trackApiError({
         source: 'import_resolve',
         message: `resolve failed: ${response.status}`,
         status: response.status,
       })
-      return []
+      return null
     }
     return (body.resolved ?? []) as ResolvedRow[]
   } catch {
@@ -267,30 +246,77 @@ async function resolveBatch(rows: ImportRow[]): Promise<ResolvedRow[]> {
       message: 'network failure',
       expected: true,
     })
-    return []
+    return null
   }
 }
 
-function Result({ outcome }: { outcome: Outcome }) {
-  const where =
-    outcome.destination === 'history' ? 'watch history' : 'watchlist'
+/** One line per thing that happened to the file, and none for what did not. */
+function notesOf({ destination, skipped, tally }: Job): string[] {
+  const where = destination === 'history' ? 'watch history' : 'watchlist'
+  const waiting = tally.left.length - tally.failed
+  return [
+    tally.rated > 0 &&
+      `${count(tally.rated, 'rating', 'ratings')} came across onto the ten-point scale.`,
+    tally.already > 0 &&
+      `${count(tally.already, 'title was', 'titles were')} already in your ${where} and stayed exactly as you had them.`,
+    tally.unmatched > 0 &&
+      `${count(tally.unmatched, 'title', 'titles')} could not be matched and ${tally.unmatched === 1 ? 'was' : 'were'} left out — usually a short, a re-release, or a name that means something different on TMDB.`,
+    skipped > 0 &&
+      `${count(skipped, 'line in the file had', 'lines in the file had')} no title and could not be read.`,
+    tally.failed > 0 &&
+      `${count(tally.failed, 'title', 'titles')} could not be looked up, because the server did not answer.`,
+    waiting > 0 &&
+      `${count(waiting, 'title is', 'titles are')} still to go: one run takes ${MAX_ROWS.toLocaleString('en-US')}.`,
+    tally.full &&
+      'This browser has no room left for Reely, so what was added will not survive a reload. Clear some site data and import again.',
+  ].filter((note) => note !== false)
+}
+
+function Result({
+  job,
+  busy,
+  onContinue,
+}: {
+  job: Job
+  busy: boolean
+  onContinue: () => void
+}) {
+  const { tally, destination } = job
+  const where = destination === 'history' ? 'watch history' : 'watchlist'
+  const notes = notesOf(job)
 
   return (
-    <div className="space-y-2 rounded-lg border p-5">
+    <div className="space-y-3 rounded-lg border p-5">
       <p className="text-sm font-semibold">
-        {outcome.matched} added to your {where}
+        {tally.added.toLocaleString('en-US')} added to your {where}
       </p>
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        {outcome.rated > 0 &&
-          `${outcome.rated} ratings came across onto the ten-point scale. `}
-        {outcome.unmatched > 0
-          ? `${outcome.unmatched} could not be matched to a title and were left out — usually a short, a re-release, or a name that means something different on TMDB.`
-          : 'Everything in the file was matched.'}
-      </p>
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        Anything already in your library was left exactly as it was. Your
-        devices catch up on the next sync.
-      </p>
+      {notes.map((note) => (
+        <p key={note} className="text-sm leading-relaxed text-muted-foreground">
+          {note}
+        </p>
+      ))}
+      {tally.left.length > 0 && (
+        <Button
+          size="sm"
+          variant="outline"
+          aria-disabled={busy}
+          className="h-auto min-h-9 py-1.5"
+          onClick={onContinue}
+        >
+          {busy ? 'Working…' : continueLabel(tally)}
+        </Button>
+      )}
+      {job.stuck && !busy && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Still no answer. Wait a minute, then try again. Your remaining titles
+          are kept while you stay on Import.
+        </p>
+      )}
+      {tally.added > 0 && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Your devices catch up on the next sync.
+        </p>
+      )}
     </div>
   )
 }

@@ -238,19 +238,20 @@ function ReelSlide({
 
   const playerReady = useYouTubePlayer(frameRef, active, muted)
 
-  const saved = isSaved(reel.id)
   // `toggle` builds the stored shape itself, so this hands it the raw fields
   // rather than a pre-built item - building twice is what turned every series
   // saved from a reel into a movie.
+  const media = {
+    id: reel.id,
+    title: reel.mediaType === 'tv' ? undefined : reel.title,
+    name: reel.mediaType === 'tv' ? reel.title : undefined,
+    overview: reel.overview,
+    backdrop_path: reel.backdrop,
+    poster_path: reel.poster,
+  }
+  const saved = isSaved(media)
   const toggleSave = () =>
-    toggle({
-      id: reel.id,
-      title: reel.mediaType === 'tv' ? undefined : reel.title,
-      name: reel.mediaType === 'tv' ? reel.title : undefined,
-      overview: reel.overview,
-      backdrop_path: reel.backdrop,
-      poster_path: reel.poster,
-    } as unknown as Parameters<typeof toggle>[0])
+    toggle(media as unknown as Parameters<typeof toggle>[0])
 
   const still = stillSrc(reel)
 

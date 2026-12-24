@@ -19,7 +19,7 @@ interface WatchedItemCardProps {
   item: WatchedItem
   // When provided, a remove control is shown on the card (used by /watchlist so
   // the page is self-sufficient — no need to open the detail page to un-save).
-  onRemove?: (id: number) => void
+  onRemove?: (item: WatchedItem) => void
 }
 
 export function WatchedItemCard({ item, onRemove }: WatchedItemCardProps) {
@@ -76,7 +76,7 @@ export function WatchedItemCard({ item, onRemove }: WatchedItemCardProps) {
                   // The card is a <Link>; stop the click from navigating.
                   e.preventDefault()
                   e.stopPropagation()
-                  onRemove(item.id)
+                  onRemove(item)
                 }}
                 className="absolute top-2 left-2 grid size-7 cursor-pointer place-items-center rounded-full bg-black/60 text-white backdrop-blur-sm transition hover:scale-110 hover:bg-black/80 lg:opacity-0 lg:group-hover:opacity-100"
               >

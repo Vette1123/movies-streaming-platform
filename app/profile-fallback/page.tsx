@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 
 import { siteConfig } from '@/config/site'
@@ -10,8 +9,9 @@ import type { PublicProfile } from '@/lib/profile/routes'
 import { profileDescription } from '@/lib/seo-description'
 import { useLocationPathname } from '@/hooks/use-location-pathname'
 import { useServedMetadata } from '@/hooks/use-served-metadata'
-import { buttonVariants } from '@/components/ui/button'
+import { useShownError } from '@/hooks/use-shown-error'
 import { Skeleton } from '@/components/ui/skeleton'
+import { PageUnavailable } from '@/components/media/page-unavailable'
 import { PublicProfileView } from '@/components/profile/public-profile-view'
 
 // The shell for /u/<handle>. There is no prerendered page for a profile —
@@ -27,7 +27,7 @@ export default function ProfileFallbackPage() {
   const pathname = useLocationPathname()
   const handle = React.useMemo(() => parseHandle(pathname), [pathname])
 
-  const { data, isError } = useQuery<PublicProfile>({
+  const query = useQuery<PublicProfile>({
     queryKey: ['public-profile', handle],
     enabled: Boolean(handle),
     staleTime: 5 * 60 * 1000,
@@ -41,6 +41,8 @@ export default function ProfileFallbackPage() {
       return body.profile
     },
   })
+  const { data, isFetching, refetch } = query
+  const failure = useShownError(query)
 
   // Hydration wipes the head the Worker wrote — see use-served-metadata.
   useServedMetadata(
@@ -54,20 +56,19 @@ export default function ProfileFallbackPage() {
       : null
   )
 
-  if (isError) {
+  if (failure) {
     return (
-      <div className="container flex min-h-[60vh] max-w-2xl flex-col items-center justify-center gap-4 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Nobody here by that name
-        </h1>
-        <p className="leading-relaxed text-muted-foreground">
-          The page was made private, or the link is wrong. A profile can be
-          taken down by the person who made it at any time.
-        </p>
-        <Link href="/" className={buttonVariants({ variant: 'outline' })}>
-          Go to Reely
-        </Link>
-      </div>
+      <PageUnavailable
+        error={failure}
+        what="profile"
+        missing={{
+          title: 'Nobody here by that name',
+          description:
+            'The page was made private, or the link is wrong. A profile can be taken down by the person who made it at any time.',
+        }}
+        retrying={isFetching}
+        onRetry={() => void refetch()}
+      />
     )
   }
 

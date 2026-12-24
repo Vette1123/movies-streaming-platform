@@ -8,6 +8,7 @@ import { MediaResponse, MediaType } from '@/types/media'
 import { FIRST_SCREEN_POSTERS } from '@/lib/image-sizes'
 import { useHiddenMedia } from '@/hooks/use-hidden-media'
 import { useHoldFooter } from '@/hooks/use-hold-footer'
+import { titleKey } from '@/hooks/use-local-storage'
 import { useMediaFilter } from '@/hooks/use-media-filter'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Card } from '@/components/card'
@@ -38,7 +39,8 @@ export const FilteredMediaContent = ({
   // Titles marked "not interested". Empty on the server and until localStorage
   // has been read, which is correct: the grid renders the same markup a crawler
   // sees, then drops the hidden rows once the browser knows about them.
-  const { hiddenIds } = useHiddenMedia()
+  const { hiddenKeys } = useHiddenMedia()
+  const type = mediaType === 'tv' ? 'series' : 'movie'
 
   const {
     filter,
@@ -227,7 +229,10 @@ export const FilteredMediaContent = ({
                     {pages.map((page, index) => (
                       <React.Fragment key={index}>
                         {page?.results
-                          ?.filter((item) => !hiddenIds.has(item.id))
+                          ?.filter(
+                            (item) =>
+                              !hiddenKeys.has(titleKey({ type, id: item.id }))
+                          )
                           .map((item, position) => (
                             <Card
                               key={item.id}

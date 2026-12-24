@@ -97,6 +97,8 @@ export interface ProfileList {
   name: string
   description: string | null
   count: number
+  /** A filter rather than a fixed set of titles, so `count` says nothing. */
+  smart: boolean
   poster_path: string | null
 }
 
@@ -281,7 +283,7 @@ export async function loadPublicProfile(
     libraryCounts(db, row.id),
     db
       .prepare(
-        `SELECT slug, name, description, items
+        `SELECT slug, name, description, items, smart_query
          FROM lists
          WHERE user_id = ? AND published = 1 AND slug IS NOT NULL
          ORDER BY updated_at DESC LIMIT ${LIST_LIMIT}`
@@ -292,6 +294,7 @@ export async function loadPublicProfile(
         name: string
         description: string | null
         items: string
+        smart_query: string | null
       }>(),
     topRated(db, row.id),
   ])
@@ -318,6 +321,7 @@ export async function loadPublicProfile(
         name: list.name,
         description: list.description,
         count: items.length,
+        smart: list.smart_query !== null,
         poster_path: items[0]?.poster_path ?? null,
       }
     }),

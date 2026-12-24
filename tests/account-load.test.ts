@@ -13,7 +13,7 @@ vi.mock('@/hooks/use-local-storage', () => ({
 }))
 
 const LIST = { id: 'a', name: 'Weekend', items: [] }
-const SUPPORTER = { email: 'a@example.com', name: 'A', pro: true }
+const ACCOUNT = { email: 'a@example.com', name: 'A', signedIn: true }
 
 const answer = (body: unknown, status = 200) =>
   vi.stubGlobal(
@@ -83,20 +83,20 @@ describe('loadAccountData', () => {
 describe('buildExport', () => {
   it('says so when the lists could not be read, and keeps the library', async () => {
     answer({ success: false }, 503)
-    const { data, listsMissing } = await buildExport(SUPPORTER)
+    const { data, listsMissing } = await buildExport(ACCOUNT)
     expect(listsMissing).toBe(true)
     expect(data).not.toHaveProperty('lists')
     expect(data.library).toEqual({ saved: [{ id: 1 }] })
   })
 
-  it('is complete with the lists, and without them for a free account', async () => {
+  it('has the lists of anyone signed in, and asks nothing when signed out', async () => {
     answer({ success: true, lists: [LIST] })
-    const full = await buildExport(SUPPORTER)
+    const full = await buildExport(ACCOUNT)
     expect(full.listsMissing).toBe(false)
     expect(full.data.lists).toEqual([LIST])
 
-    const free = await buildExport({ ...SUPPORTER, pro: false })
-    expect(free.listsMissing).toBe(false)
+    const out = await buildExport({ ...ACCOUNT, signedIn: false })
+    expect(out.listsMissing).toBe(false)
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 })
