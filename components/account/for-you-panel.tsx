@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Sparkles, Star, X } from 'lucide-react'
 
-import { trackApiError } from '@/lib/analytics'
+import { loadAccountData } from '@/lib/account-load'
 import type { ForYouItem } from '@/lib/foryou/routes'
 import { POSTER_QUALITY } from '@/lib/image-loader'
 import { getPosterImageURL } from '@/lib/utils'
@@ -15,9 +15,16 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { BlurredImage } from '@/components/blurred-image'
 import { MediaPosterFallback } from '@/components/media/media-poster-fallback'
 
+import { LoadFailed } from './load-failed'
 import { SupporterGate } from './supporter-gate'
 
 type State = 'loading' | 'ready' | 'failed'
+
+interface Answer {
+  success: boolean
+  items?: ForYouItem[]
+  seeds?: string[]
+}
 
 /**
  * Because you watched.
@@ -36,29 +43,16 @@ export function ForYouPanel() {
   const [state, setState] = useState<State>('loading')
 
   const load = useCallback(async () => {
-    try {
-      const response = await fetch('/api/for-you')
-      const body = await response.json()
-      if (!response.ok || !body?.success) {
-        setState('failed')
-        trackApiError({
-          source: 'for_you',
-          message: `for-you failed: ${response.status}`,
-          status: response.status,
-        })
-        return
-      }
+    const body = await loadAccountData<Answer>(
+      '/api/for-you',
+      'for_you',
+      ({ success }) => success === true
+    )
+    if (body) {
       setItems(body.items ?? [])
       setSeeds(body.seeds ?? [])
-      setState('ready')
-    } catch {
-      setState('failed')
-      trackApiError({
-        source: 'for_you',
-        message: 'network failure',
-        expected: true,
-      })
     }
+    setState(body ? 'ready' : 'failed')
   }, [])
 
   useEffect(() => {
@@ -111,10 +105,9 @@ export function ForYouPanel() {
 
   if (state === 'failed') {
     return (
-      <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-        Suggestions are not reachable at the moment. Try this section again in a
-        minute.
-      </p>
+      <LoadFailed onRetry={load}>
+        Suggestions are not reachable at the moment.
+      </LoadFailed>
     )
   }
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Check, Copy, Globe, Plus, Star, Trash2, Wand2, X } from 'lucide-react'
 
+import { loadLists } from '@/lib/account-load'
 import { trackApiError, trackFeatureUsed, trackShared } from '@/lib/analytics'
 import { presetMediaType, type FilterPreset } from '@/lib/filter-presets'
 import type { ListItem, StoredList } from '@/lib/lists/routes'
@@ -15,6 +16,7 @@ import { Label } from '@/components/ui/label'
 import { SkeletonRows } from '@/components/ui/skeleton'
 import { SmartListGrid } from '@/components/media/smart-list-grid'
 
+import { LoadFailed } from './load-failed'
 import { SupporterGate } from './supporter-gate'
 
 /** 'created' for a save without an id, else the API action itself. */
@@ -32,28 +34,17 @@ const listAction = (body: Record<string, unknown>): string =>
 export function ListsPanel() {
   const { pro, prefs } = useAccount()
   const [lists, setLists] = useState<StoredList[] | null>(null)
+  const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch('/api/lists')
-      if (!response.ok) {
-        setLists([])
-        return
-      }
-      const data = await response.json()
-      setLists(data.lists ?? [])
-    } catch {
-      setError('Could not load your lists.')
-      setLists([])
-      trackApiError({
-        source: 'lists_load',
-        message: 'network failure',
-        expected: true,
-      })
-    }
+  // A failed refresh keeps the lists already on screen.
+  const load = useCallback(async (): Promise<boolean> => {
+    const next = await loadLists('lists_load')
+    if (next) setLists(next)
+    setFailed(next === null)
+    return next !== null
   }, [])
 
   useEffect(() => {
@@ -87,7 +78,11 @@ export function ListsPanel() {
           return null
         }
         trackFeatureUsed({ feature: 'lists', action, outcome: 'ok' })
-        await load()
+        if (!(await load())) {
+          setError(
+            'Done, but this page could not refresh. Reload to see your current lists.'
+          )
+        }
         return data as { id?: string; slug?: string | null }
       } catch {
         setError('Could not reach the server.')
@@ -116,14 +111,24 @@ export function ListsPanel() {
   }
 
   if (lists === null) {
-    return <SkeletonRows rows={3} />
+    if (!failed) return <SkeletonRows rows={3} />
+    return (
+      <LoadFailed onRetry={load}>
+        Your lists could not be loaded. Nothing is lost: they are stored on your
+        account.
+      </LoadFailed>
+    )
   }
 
   const open = lists.find((list) => list.id === editing) ?? null
 
   return (
     <div className="space-y-4">
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       {open ? (
         <ListEditor
@@ -149,7 +154,7 @@ export function ListsPanel() {
               you have saved or watched.
             </p>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {lists.map((list) => (
                 <li key={list.id}>
                   <button
@@ -219,7 +224,7 @@ function NewList({
         setName('')
       }}
     >
-      <div className="min-w-48 flex-1 space-y-2">
+      <div className="min-w-[min(12rem,100%)] flex-1 space-y-2">
         <Label htmlFor="new-list">New list</Label>
         <Input
           id="new-list"
@@ -433,11 +438,11 @@ function ListItems({
   }
 
   return (
-    <ul className="grid gap-3">
+    <ul className="grid grid-cols-1 gap-3">
       {items.map((item, index) => (
         <li
           key={`${item.type}:${item.id}`}
-          className="grid gap-3 rounded-lg border bg-card/50 p-3 sm:grid-cols-[1fr_auto]"
+          className="grid grid-cols-1 gap-3 rounded-lg border bg-card/50 p-3 sm:grid-cols-[minmax(0,1fr)_auto]"
         >
           <div className="min-w-0 space-y-2">
             <p className="truncate text-sm font-medium">{item.title}</p>
@@ -448,7 +453,7 @@ function ListItems({
               onChange={(event) => update(index, { note: event.target.value })}
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Rating
               value={item.rating ?? 0}
               onChange={(rating) => update(index, { rating })}
@@ -483,7 +488,11 @@ function Rating({
   onChange: (value: number) => void
 }) {
   return (
-    <div className="flex items-center gap-0.5" role="group" aria-label="Rating">
+    <div
+      className="grid w-fit grid-cols-5 gap-0.5 sm:flex sm:items-center"
+      role="group"
+      aria-label="Rating"
+    >
       {Array.from({ length: 10 }, (_, index) => index + 1).map((score) => (
         <button
           key={score}

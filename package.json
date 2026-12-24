@@ -61,6 +61,7 @@
     "errors:triage": "node scripts/errors-triage.mjs",
     "share:probe": "node scripts/share-probe.mjs",
     "trial:probe": "node scripts/trial-probe.mjs",
+    "account:probe": "node scripts/account-probe.mjs",
     "search:probe": "node scripts/search-scroll-probe.mjs",
     "pause:probe": "node scripts/pause-probe.mjs",
     "tap:probe": "node scripts/tap-probe.mjs",

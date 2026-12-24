@@ -3,13 +3,15 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Download, Loader2, LogOut, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
 
-import { deleteAccount, signOut } from '@/lib/account'
-import { trackApiError, trackFeatureUsed } from '@/lib/analytics'
+import { accountSnapshot, deleteAccount, signOut } from '@/lib/account'
+import { trackFeatureUsed } from '@/lib/analytics'
+import { buildExport } from '@/lib/library-export'
 import { clearSyncState, SYNCED_STORES } from '@/lib/library-sync'
 import { cn } from '@/lib/utils'
 import { useAccount } from '@/hooks/use-account'
-import { readStore, writeStore } from '@/hooks/use-local-storage'
+import { writeStore } from '@/hooks/use-local-storage'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 
@@ -20,48 +22,6 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
  * page that hides the exit is a page you cannot trust with anything, and the
  * privacy page promises all four of these in one place.
  */
-
-interface ExportShape {
-  exported_at: string
-  account: { email: string | null; name: string | null } | null
-  library: Record<string, unknown[]>
-  lists?: unknown[]
-}
-
-/** The whole library, as one JSON file, built entirely in the browser. */
-async function buildExport(
-  account: { email: string | null; name: string | null; pro: boolean } | null
-): Promise<ExportShape> {
-  const library: Record<string, unknown[]> = {}
-  for (const { key } of SYNCED_STORES) library[key] = readStore(key)
-
-  const data: ExportShape = {
-    exported_at: new Date().toISOString(),
-    account: account ? { email: account.email, name: account.name } : null,
-    library,
-  }
-
-  // Lists only exist server-side, and only for supporters. A failure here must
-  // not cost somebody the library half of their export.
-  if (account?.pro) {
-    try {
-      const response = await fetch('/api/lists')
-      if (response.ok) {
-        const body = await response.json()
-        if (Array.isArray(body?.lists)) data.lists = body.lists
-      }
-    } catch {
-      // Offline. The file still carries everything held on this device.
-      trackApiError({
-        source: 'data_export_lists',
-        message: 'network failure',
-        expected: true,
-      })
-    }
-  }
-
-  return data
-}
 
 function download(data: unknown, filename: string): void {
   const url = URL.createObjectURL(
@@ -79,6 +39,7 @@ function download(data: unknown, filename: string): void {
 export function DataPanel() {
   const account = useAccount()
   const [busy, setBusy] = useState(false)
+  const [listsMissing, setListsMissing] = useState(false)
 
   return (
     <div className="space-y-8">
@@ -91,7 +52,8 @@ export function DataPanel() {
           disabled={busy}
           onClick={async () => {
             setBusy(true)
-            const data = await buildExport(account)
+            setListsMissing(false)
+            const { data, listsMissing: missing } = await buildExport(account)
             download(
               data,
               `reely-library-${new Date().toISOString().slice(0, 10)}.json`
@@ -99,9 +61,17 @@ export function DataPanel() {
             trackFeatureUsed({
               feature: 'data_export',
               action: 'downloaded',
-              outcome: 'ok',
+              outcome: missing ? 'failed' : 'ok',
               with_lists: Array.isArray(data.lists),
             })
+            setListsMissing(missing)
+            // An ended session swaps this page for the sign-in, and the
+            // warning below goes with it.
+            if (missing && accountSnapshot().signedIn === false) {
+              toast(
+                'The file was saved without your lists. Sign in and export again before you delete anything.'
+              )
+            }
             setBusy(false)
           }}
         >
@@ -112,6 +82,15 @@ export function DataPanel() {
           )}
           Export my data
         </Button>
+        {listsMissing && (
+          <p
+            role="alert"
+            className="max-w-[65ch] text-sm leading-relaxed text-destructive"
+          >
+            The file was saved without your lists, because they could not be
+            read. Export again before you delete anything.
+          </p>
+        )}
       </Row>
 
       <ClearDevice pro={account.pro} />
