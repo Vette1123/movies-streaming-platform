@@ -38,6 +38,11 @@ No new TMDB request, no markup change, no `<title>` change (frozen until the
   found it by opening a title I had not. A network is named only when there is one.
 - Worst-case data found two more untrue lines: a series due next week was "still
   returning", and one with no air date "has 8 episodes so far".
+- **The comma in "15,762" shipped a CPU regression.** `toLocaleString` was the
+  first locale call on the Worker's title path. Timed in Node, the first page went
+  from 2ms to 24ms and every later one from 26 to 105 microseconds. All tests, the
+  live checks and 0 kills were green; it showed only when old and new were timed
+  side by side, after the deploy. Time what is added to the Worker before it ships.
 - The question first carried the title, so a twenty-word title was printed twice
   in one paragraph.
 - I nearly treated the UI gate as red tape for a text-only change. All three of
