@@ -12,6 +12,8 @@ next deploy reads that one file. When it is missing, or was made by another vers
 
 - The gap sat between two lines of `wrangler` output, so the first guess was wrangler hashing
   17,000 files. The step before it was ours and had no log line.
+- The change was pushed formatted by `npx prettier`, which this repo does not use: every quote and
+  semicolon of two files flipped. The formatter is `pnpm format` (oxfmt).
 
 ## What worked
 
