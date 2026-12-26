@@ -134,7 +134,7 @@ export async function YearPage({
   const entries = toListEntries(results, config.mediaType)
   const description = yearIntro(
     year,
-    config.bodyPlural,
+    config.mediaType === 'movie' ? 'films' : 'TV shows',
     entries.map((entry) => entry.name),
     descriptionFor(config, year)
   )

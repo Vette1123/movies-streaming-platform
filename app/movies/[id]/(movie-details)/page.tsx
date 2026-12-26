@@ -128,6 +128,7 @@ const MoviePage = async (props: PageDetailsProps) => {
     trailerKey,
     trailerPublishedAt,
     originalLanguage: movieDetails.original_language,
+    countries: movieDetails.origin_country,
     imdbId: movieDetails.imdb_id,
   }
   const jsonLd = movieJsonLd(schemaInput)

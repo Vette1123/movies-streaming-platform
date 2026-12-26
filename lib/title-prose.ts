@@ -19,7 +19,8 @@ import type { Movie } from '@/types/movie-result'
 import type { SeriesDetails } from '@/types/series-details'
 import { episodeCode, upcomingEpisode } from '@/lib/airing'
 import { titleSeparator } from '@/lib/alternate-titles'
-import { longDate } from '@/lib/seo-facts'
+import { dramaLabel, originAdjective } from '@/lib/countries'
+import { episodesAnswer, isUpcoming, longDate } from '@/lib/seo-facts'
 
 export type TitleKind = 'movie' | 'tv'
 
@@ -42,6 +43,10 @@ export interface TitleProseInput {
   /** TV only: last_air_date. */
   endDate?: string
   genres?: string[]
+  /** ISO 3166-1 codes, the first being where it comes from. */
+  countries?: string[]
+  /** TV only: the channel or service it premiered on. */
+  network?: string
   /** Minutes. */
   runtime?: number
   /** Director for a film; creators for a series. */
@@ -58,6 +63,8 @@ export interface TitleProseInput {
   related?: ProseRelated[]
   /** Other names it is searched by, original first. */
   aka?: string[]
+  /** ISO day the sentences are written on. Only a test passes one. */
+  today?: string
 }
 
 export interface TitleProse {
@@ -91,11 +98,6 @@ function article(word: string): string {
   return /^[aeiou]/i.test(word) ? 'an' : 'a'
 }
 
-function yearOf(date?: string): string {
-  const match = /^\d{4}/.exec(date ?? '')
-  return match ? match[0] : ''
-}
-
 export function formatRuntime(minutes?: number): string {
   if (!minutes || minutes < 1) return ''
   const h = Math.floor(minutes / 60)
@@ -105,87 +107,80 @@ export function formatRuntime(minutes?: number): string {
   return `${plural(h, 'hour', 'hours')} ${plural(m, 'minute', 'minutes')}`
 }
 
+// TMDB's joined names, as words that survive a list: "action & adventure and
+// sci-fi & fantasy" cannot be read.
+const GENRE_WORDS: Record<string, string> = {
+  animation: 'animated',
+  'action & adventure': 'action-adventure',
+  'sci-fi & fantasy': 'sci-fi fantasy',
+  'war & politics': 'war-and-politics',
+}
+
 function genreList(genres?: string[]): string[] {
   return (genres ?? [])
     .map((g) => g.trim())
     .filter(Boolean)
     .slice(0, MAX_GENRES)
     .map((g) => g.toLowerCase())
+    .map((g) => GENRE_WORDS[g] ?? g)
 }
 
 function cleanNames(names?: string[]): string[] {
   return (names ?? []).map((n) => n.trim()).filter(Boolean)
 }
 
-/** "a 2019 crime and drama film", "a crime and drama series" — gaps drop out. */
-function descriptor(
-  kind: TitleKind,
-  year: string,
-  genres: string[],
-  yearFirst: boolean
-): string {
-  const noun = kind === 'movie' ? 'film' : 'TV series'
-  const genre = joinList(genres)
-  const lead = [yearFirst ? year : '', genre].filter(Boolean).join(' ')
-  const phrase = [lead, noun].filter(Boolean).join(' ')
-  return `${article(phrase)} ${phrase}`
+/** "a Thai crime and drama film", "a Chinese drama TV series (cdrama)". */
+function descriptor(i: TitleProseInput): string {
+  const noun = i.kind === 'movie' ? 'film' : 'TV series'
+  const phrase = [
+    originAdjective(i.countries),
+    joinList(genreList(i.genres)),
+    noun,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const drama = i.kind === 'tv' ? dramaLabel(i.countries, i.genres) : ''
+  return `${article(phrase)} ${phrase}${drama}`
+}
+
+function byline(verb: string, makers?: string[]): string {
+  const names = joinList(cleanNames(makers).slice(0, 2))
+  return names ? ` ${verb} by ${names}` : ''
 }
 
 function movieIdentity(i: TitleProseInput): string {
-  const year = yearOf(i.date)
-  const genres = genreList(i.genres)
-  const makers = joinList(cleanNames(i.makers).slice(0, 2))
+  const date = longDate(i.date)
+  const what = `${descriptor(i)}${byline('directed', i.makers)}`
   const runtime = formatRuntime(i.runtime)
-  const by = makers ? ` directed by ${makers}` : ''
   const length = runtime ? ` It runs ${runtime}.` : ''
-  const variant = pick([0, 1, 2], i.id)
-  if (variant === 1 && year) {
-    return `Released in ${year}, ${i.title} is ${descriptor('movie', '', genres, false)}${by}.${length}`
-  }
-  if (variant === 2) {
-    return `${i.title} is ${descriptor('movie', year, genres, true)}${by}.${length}`
-  }
-  const when = year ? ` from ${year}` : ''
-  return `${i.title} is ${descriptor('movie', '', genres, false)}${when}${by}.${length}`
-}
-
-function tvSpan(i: TitleProseInput): string {
-  const start = yearOf(i.date)
-  const end = yearOf(i.endDate)
-  const ended = /ended|cancel/i.test(i.status ?? '')
-  if (start && end && end !== start && ended)
-    return `, which aired from ${start} to ${end}`
-  if (start && ended) return `, which aired in ${start}`
-  if (start) return `, which has aired since ${start}`
-  return ''
-}
-
-function tvSize(i: TitleProseInput): string {
-  const s =
-    i.seasons && i.seasons > 0 ? plural(i.seasons, 'season', 'seasons') : ''
-  const e =
-    i.episodes && i.episodes > 0
-      ? plural(i.episodes, 'episode', 'episodes')
-      : ''
-  return [s, e].filter(Boolean).join(' and ')
+  if (!date) return `${i.title} is ${what}.${length}`
+  if (isUpcoming(i.date, i.today))
+    return `${i.title} is ${what}. It is due out on ${date}.${length}`
+  return pick(
+    [
+      `${i.title} is ${what}, released on ${date}.${length}`,
+      `Released on ${date}, ${i.title} is ${what}.${length}`,
+      `${i.title} came out on ${date}. It is ${what}.${length}`,
+    ],
+    i.id
+  )
 }
 
 function tvIdentity(i: TitleProseInput): string {
-  const year = yearOf(i.date)
-  const genres = genreList(i.genres)
-  const makers = joinList(cleanNames(i.makers).slice(0, 2))
-  const by = makers ? ` created by ${makers}` : ''
-  const size = tvSize(i)
-  const ended = /ended|cancel/i.test(i.status ?? '')
-  const sizeSentence = size ? ` It has ${size} so far.` : ''
-  const sizeDone = size ? ` It ran for ${size}.` : ''
-  const tail = ended ? sizeDone : sizeSentence
-  if (pick([0, 1], i.id) === 1 && year) {
-    const end = yearOf(i.endDate)
-    const finale = ended && end && end !== year ? ` and ended in ${end}` : ''
-    return `First aired in ${year}${finale}, ${i.title} is ${descriptor('tv', '', genres, false)}${by}.${tail}`
-  }
-  return `${i.title} is ${descriptor('tv', '', genres, false)}${by}${tvSpan(i)}.${tail}`
+  const date = longDate(i.date)
+  const what = `${descriptor(i)}${byline('created', i.makers)}`
+  const network = i.network?.trim()
+  const when = `${date}${network ? ` on ${network}` : ''}`
+  if (!date) return `${i.title} is ${what}.`
+  if (isUpcoming(i.date, i.today))
+    return `${i.title} is ${what}. It premieres on ${when}.`
+  return pick(
+    [
+      `${i.title} is ${what}. It premiered on ${when}.`,
+      `First aired on ${when}, ${i.title} is ${what}.`,
+    ],
+    i.id
+  )
 }
 
 function castSentence(i: TitleProseInput): string {
@@ -261,7 +256,8 @@ function standingSentence(i: TitleProseInput): string {
   if (i.kind === 'movie' && status && status !== 'Released') {
     parts.push(`Its status on TMDB is ${status.toLowerCase()}.`)
   }
-  if (i.kind === 'tv' && /returning/i.test(status)) {
+  const started = !isUpcoming(i.date, i.today)
+  if (i.kind === 'tv' && started && /returning/i.test(status)) {
     parts.push(returningSentence(i))
   }
   if (i.kind === 'tv' && /cancel/i.test(status)) {
@@ -293,15 +289,29 @@ function akaSentence(i: TitleProseInput): string {
   return `It is also known as ${list}.`
 }
 
+/** A series answers the episode question first, then says how it was received. */
+function closing(i: TitleProseInput): string[] {
+  const join = (...parts: string[]) => parts.filter(Boolean).join(' ')
+  if (i.kind === 'movie')
+    return [join(receptionSentence(i), standingSentence(i))]
+  const answer = episodesAnswer({
+    ...i,
+    firstAired: i.date,
+    lastAired: i.endDate,
+  })
+  // The answer already says when a cancelled series stopped.
+  const cancelled = answer && /cancel/i.test(i.status ?? '')
+  const standing = cancelled ? '' : standingSentence(i)
+  return [join(answer, standing), receptionSentence(i)]
+}
+
 export function buildTitleProse(input: TitleProseInput): TitleProse {
   const identity =
     input.kind === 'movie' ? movieIdentity(input) : tvIdentity(input)
   const paragraphs = [
     [identity, akaSentence(input)].filter(Boolean).join(' '),
     castSentence(input),
-    [receptionSentence(input), standingSentence(input)]
-      .filter(Boolean)
-      .join(' '),
+    ...closing(input),
   ].filter((p) => p.trim().length > 0)
   const related = relatedLinks(input)
   const lead = pick(
@@ -337,6 +347,7 @@ export function movieProse(
     aka: movie.aka,
     date: movie.release_date,
     genres: movie.genres?.map((g) => g.name),
+    countries: movie.origin_country,
     runtime: movie.runtime,
     makers: (credits?.crew ?? [])
       .filter((c) => c.job === 'Director')
@@ -370,6 +381,10 @@ export function seriesProse(
     date: series.first_air_date,
     endDate: series.last_air_date,
     genres: series.genres?.map((g) => g.name),
+    countries: series.origin_country,
+    // TMDB does not say which of several it premiered on.
+    network:
+      series.networks?.length === 1 ? series.networks[0].name : undefined,
     makers: series.created_by?.map((c) => c.name),
     cast: billedCast(credits),
     voteAverage: series.vote_average,

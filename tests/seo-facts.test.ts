@@ -53,6 +53,38 @@ const series: MediaSummary = {
 const factValue = (facts: { label: string; value: string }[], label: string) =>
   facts.find((fact) => fact.label === label)?.value
 
+describe('what people type after a series name', () => {
+  // TMDB calls the language "Mandarin", which nobody searches a series by.
+  it('names the country, not the spoken language, and counts the episodes', () => {
+    const facts = mediaFacts('tv', {
+      ...series,
+      name: 'Desire in Reverie',
+      first_air_date: '2026-12-01',
+      last_air_date: '2026-12-08',
+      number_of_seasons: 1,
+      number_of_episodes: 24,
+      origin_country: ['CN'],
+      original_language: 'zh',
+      spoken_languages: [{ iso_639_1: 'zh', english_name: 'Mandarin' }],
+    })
+    expect(facts.intro).toContain('is a Chinese drama series (cdrama)')
+    expect(facts.answer).toBe(
+      'How many episodes are there? Desire in Reverie ran for 1 season and 24 episodes, and ended on 8 December 2026.'
+    )
+  })
+
+  it('has no answer for a film or for a series TMDB has not counted', () => {
+    expect(mediaFacts('movie', movie).answer).toBe('')
+    expect(
+      mediaFacts('tv', {
+        ...series,
+        number_of_seasons: 2,
+        number_of_episodes: 0,
+      }).answer
+    ).toBe('')
+  })
+})
+
 describe('mediaFacts', () => {
   it('writes a sentence no other title could produce', () => {
     expect(mediaFacts('movie', movie).intro).toBe(

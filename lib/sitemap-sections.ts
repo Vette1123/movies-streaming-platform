@@ -170,7 +170,7 @@ const generateCollectionUrls = (): Promise<MetadataRoute.Sitemap> =>
  * intro names the year's top titles. Typed by hand like
  * DETAIL_PAGES_CHANGED_AT, never the build time: a finished year holds still.
  */
-export const YEAR_PAGES_CHANGED_AT = '2026-12-19'
+export const YEAR_PAGES_CHANGED_AT = '2026-12-26'
 
 // When the browse hubs last changed, which is this build.
 //

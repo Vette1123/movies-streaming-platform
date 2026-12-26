@@ -195,6 +195,25 @@ describe('cf-health eyeball 4xx buckets', () => {
     expect(bucketFor(row(path))).toBeDefined()
   })
 
+  // 2026-12-26: 84 requests guessing where another site keeps its icon.
+  it.each([
+    '/theme/Bob-Theme-Argon/favicon.ico',
+    '/themes/custom/ahaspeed/favicon.ico',
+    '/details/images/favicon.ico',
+    '/images/favicon-196x196.png',
+    '/favicon.ico.png',
+    '/img/logo_512.png',
+    '/imgs/logox.png',
+  ])('files the icon guess %s', (path) => {
+    expect(bucketFor(row(path))).toMatch(/icon/)
+  })
+
+  it('leaves our own icons unclassified, where a 404 is a real failure', () => {
+    expect(bucketFor(row('/favicon.ico'))).toBeUndefined()
+    expect(bucketFor(row('/apple-touch-icon.png'))).toBeUndefined()
+    expect(bucketFor(row('/personal-logo.webp'))).toBeUndefined()
+  })
+
   it('leaves a real route unclassified', () => {
     expect(bucketFor(row('/movies/550'))).toBeUndefined()
     expect(bucketFor(row('/en/star_trek_the_original_series'))).toBeUndefined()

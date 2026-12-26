@@ -1,6 +1,13 @@
 import { siteConfig } from '@/config/site'
 import { SUPPORT_EMAIL } from '@/config/support'
-import { jsonLdText, personList, titleSameAs } from '@/lib/json-ld'
+import { originCountry } from '@/lib/countries'
+import {
+  jsonLdText,
+  personList,
+  schemaLanguage,
+  seriesEndDate,
+  titleSameAs,
+} from '@/lib/json-ld'
 import { mediaDescription, personJobTitle } from '@/lib/seo-description'
 
 export { titleSameAs }
@@ -211,6 +218,8 @@ interface MovieSchemaInput {
   description?: string | null
   releaseDate?: string | null
   runtime?: number | null
+  /** ISO 3166-1 codes, the first being where it comes from. */
+  countries?: string[]
   genres?: string[]
   imageUrl?: string | null
   tagline?: string | null
@@ -233,7 +242,8 @@ export const movieJsonLd = (movie: MovieSchemaInput) => {
     name: movie.title,
     // The film's own language, not the site's. A Japanese or French title
     // filed as `en` is a wrong claim in the graph crawlers read.
-    inLanguage: movie.originalLanguage || 'en',
+    inLanguage: schemaLanguage(movie.originalLanguage),
+    countryOfOrigin: originCountry(movie.countries),
     sameAs: titleSameAs('movie', movie.id, movie.imdbId),
   }
 
@@ -270,6 +280,10 @@ interface SeriesSchemaInput {
   description?: string | null
   firstAirDate?: string | null
   lastAirDate?: string | null
+  /** TMDB's status: only an ended or cancelled series has an end date. */
+  status?: string | null
+  /** ISO 3166-1 codes, the first being where it comes from. */
+  countries?: string[]
   numberOfSeasons?: number | null
   numberOfEpisodes?: number | null
   genres?: string[]
@@ -292,7 +306,8 @@ export const tvSeriesJsonLd = (series: SeriesSchemaInput) => {
     '@id': `${url}#tv-series`,
     url,
     name: series.name,
-    inLanguage: series.originalLanguage || 'en',
+    inLanguage: schemaLanguage(series.originalLanguage),
+    countryOfOrigin: originCountry(series.countries),
     sameAs: titleSameAs('tv', series.id, series.imdbId),
   }
 
@@ -301,7 +316,8 @@ export const tvSeriesJsonLd = (series: SeriesSchemaInput) => {
   if (series.description) schema.description = series.description
   if (series.tagline) schema.alternativeHeadline = series.tagline
   if (series.firstAirDate) schema.startDate = series.firstAirDate
-  if (series.lastAirDate) schema.endDate = series.lastAirDate
+  const ended = seriesEndDate(series.status, series.lastAirDate)
+  if (ended) schema.endDate = ended
   if (series.imageUrl) schema.image = series.imageUrl
   if (series.genres?.length) schema.genre = series.genres
   if (series.numberOfSeasons) schema.numberOfSeasons = series.numberOfSeasons
