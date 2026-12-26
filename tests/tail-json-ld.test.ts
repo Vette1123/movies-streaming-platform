@@ -18,6 +18,10 @@ const PARITY_KEYS = [
   'datePublished',
   'dateCreated',
   'startDate',
+  'endDate',
+  'countryOfOrigin',
+  'numberOfSeasons',
+  'numberOfEpisodes',
   'genre',
   'sameAs',
   'actor',
@@ -71,6 +75,11 @@ describe('tail-id title JSON-LD', () => {
       description: 'A chemistry teacher turns to making meth.',
       genres: ['Drama'],
       released: '2008-01-20',
+      status: 'Ended',
+      lastAired: '2013-09-29',
+      countries: ['KR'],
+      seasons: 5,
+      episodes: 62,
       originalLanguage: 'en',
       cast: ['Bryan Cranston'],
       creators: ['Vince Gilligan'],
@@ -80,6 +89,11 @@ describe('tail-id title JSON-LD', () => {
       name: 'Breaking Bad',
       alternateNames: ['Totál Szívás'],
       firstAirDate: '2008-01-20',
+      status: 'Ended',
+      lastAirDate: '2013-09-29',
+      countries: ['KR'],
+      numberOfSeasons: 5,
+      numberOfEpisodes: 62,
       genres: ['Drama'],
       originalLanguage: 'en',
       cast: ['Bryan Cranston'],
@@ -88,6 +102,12 @@ describe('tail-id title JSON-LD', () => {
     expect(pick(tail)).toEqual(pick(baked))
     expect(tail.creator).toHaveLength(1)
     expect(tail.startDate).toBe('2008-01-20')
+    expect(tail.numberOfEpisodes).toBe(62)
+    expect(tail.endDate).toBe('2013-09-29')
+    expect(tail.countryOfOrigin).toEqual({
+      '@type': 'Country',
+      name: 'South Korea',
+    })
     expect(tail.datePublished).toBeUndefined()
   })
 
@@ -101,5 +121,46 @@ describe('tail-id title JSON-LD', () => {
       originalLanguage: 'ja',
     })
     expect(tail.inLanguage).toBe('ja')
+  })
+
+  // Until 2026-12-26 every running series carried its latest episode as endDate.
+  it('gives a series that is still running no end date', () => {
+    const status = 'Returning Series'
+    const baked = tvSeriesJsonLd({
+      id: 1,
+      name: 'A',
+      status,
+      lastAirDate: '2026-12-20',
+    })
+    const tail = tailTitleJsonLd({
+      type: 'tv',
+      id: 1,
+      name: 'A',
+      canonical: `${SITE}/tv-shows/1`,
+      description: '',
+      status,
+      lastAired: '2026-12-20',
+    })
+    expect(baked.endDate).toBeUndefined()
+    expect(tail.endDate).toBeUndefined()
+  })
+
+  // TMDB's own codes, not ISO ones: "cn" is Cantonese and "xx" is no language.
+  it('never publishes a language code that is not one', () => {
+    const language = (originalLanguage: string) => [
+      movieJsonLd({ id: 1, title: 'A', originalLanguage }).inLanguage,
+      tvSeriesJsonLd({ id: 1, name: 'A', originalLanguage }).inLanguage,
+      tailTitleJsonLd({
+        type: 'tv',
+        id: 1,
+        name: 'A',
+        canonical: `${SITE}/tv-shows/1`,
+        description: '',
+        originalLanguage,
+      }).inLanguage,
+    ]
+    expect(language('cn')).toEqual(['yue', 'yue', 'yue'])
+    expect(language('xx')).toEqual([undefined, undefined, undefined])
+    expect(language('ja')).toEqual(['ja', 'ja', 'ja'])
   })
 })

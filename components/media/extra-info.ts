@@ -1,7 +1,7 @@
 import { MovieDetails } from '@/types/movie-details'
 import { SeriesDetails } from '@/types/series-details'
 import { countryHub } from '@/lib/countries'
-import { languageName } from '@/lib/seo-facts'
+import { languageName, longDate } from '@/lib/seo-facts'
 import { convertMinutesToHours, moneyFormatter } from '@/lib/utils'
 
 const regions = new Intl.DisplayNames(['en'], { type: 'region' })
@@ -68,11 +68,11 @@ export const seriesExtraInfoFormatter = (
 ) => [
   {
     name: 'First Air Date',
-    value: series?.first_air_date,
+    value: longDate(series?.first_air_date),
   },
   {
     name: 'Last Air Date',
-    value: series?.last_air_date,
+    value: longDate(series?.last_air_date),
   },
   {
     name: 'Status',

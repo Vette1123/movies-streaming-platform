@@ -1,3 +1,4 @@
+import { originCountry } from '@/lib/countries'
 import { isImdbId } from '@/lib/imdb-id'
 
 // No aggregateRating on titles, on purpose (removed 2026-11-17). The only
@@ -33,13 +34,24 @@ export const personList = (names?: (string | null | undefined)[] | null) => {
 }
 
 /**
- * The same title on the databases search engines already trust.
- *
- * Unlike a person's id (see personList), a title's TMDB id is the id this page
- * is built from, so the claim is true by construction; IMDb only when the
- * payload already carries it, never a guessed or looked-up one. Shared with
- * the Worker's tail-id fallback, so both say the same.
+ * TMDB's language code as schema.org takes it. Two of TMDB's are its own: "cn"
+ * is Cantonese ("yue") and "xx" means no language, which is no claim at all.
  */
+export const schemaLanguage = (code?: string | null): string | undefined => {
+  if (code === 'xx') return undefined
+  return code === 'cn' ? 'yue' : code || 'en'
+}
+
+/**
+ * A series ends when TMDB says so. `last_air_date` alone is the latest episode
+ * of a running one, and publishing that as endDate says the show is over.
+ */
+export const seriesEndDate = (
+  status?: string | null,
+  lastAired?: string | null
+): string | undefined =>
+  lastAired && /ended|cancel/i.test(status ?? '') ? lastAired : undefined
+
 /**
  * The Worker's tail-id Movie / TVSeries node. It has to name the same entity,
  * with the same properties, as movieJsonLd / tvSeriesJsonLd in
@@ -59,6 +71,13 @@ export function tailTitleJsonLd(input: {
   genres?: string[]
   /** YYYY-MM-DD: release date for a movie, first air date for a series. */
   released?: string
+  /** ISO 3166-1 codes, the first being where it comes from. */
+  countries?: string[]
+  /** Series only: how it stands and its counts, as the baked page has them. */
+  status?: string | null
+  lastAired?: string | null
+  seasons?: number | null
+  episodes?: number | null
   duration?: string
   originalLanguage?: string | null
   imdbId?: string | null
@@ -73,7 +92,8 @@ export function tailTitleJsonLd(input: {
     '@id': `${input.canonical}#${tv ? 'tv-series' : 'movie'}`,
     url: input.canonical,
     name: input.name,
-    inLanguage: input.originalLanguage || 'en',
+    inLanguage: schemaLanguage(input.originalLanguage),
+    countryOfOrigin: originCountry(input.countries),
     description: input.description,
     sameAs: titleSameAs(input.type, input.id, input.imdbId),
   }
@@ -87,6 +107,10 @@ export function tailTitleJsonLd(input: {
       schema.dateCreated = input.released
     }
   }
+  const ended = seriesEndDate(input.status, input.lastAired)
+  if (tv && ended) schema.endDate = ended
+  if (tv && input.seasons) schema.numberOfSeasons = input.seasons
+  if (tv && input.episodes) schema.numberOfEpisodes = input.episodes
   if (input.duration) schema.duration = input.duration
   const actors = personList(input.cast)
   if (actors) schema.actor = actors
@@ -97,6 +121,14 @@ export function tailTitleJsonLd(input: {
   return schema
 }
 
+/**
+ * The same title on the databases search engines already trust.
+ *
+ * Unlike a person's id (see personList), a title's TMDB id is the id this page
+ * is built from, so the claim is true by construction; IMDb only when the
+ * payload already carries it, never a guessed or looked-up one. Shared with
+ * the Worker's tail-id fallback, so both say the same.
+ */
 export const titleSameAs = (
   kind: 'movie' | 'tv',
   id: number | string,

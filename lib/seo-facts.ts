@@ -18,7 +18,7 @@ import type { MediaSummary } from '@/services/media-summary'
 
 import { episodeCode, upcomingEpisode, type NextEpisode } from '@/lib/airing'
 import { titleSeparator } from '@/lib/alternate-titles'
-import { countryHub } from '@/lib/countries'
+import { countryHub, dramaLabel, originAdjective } from '@/lib/countries'
 import {
   findMovieGenreById,
   findTvGenreById,
@@ -39,6 +39,8 @@ export interface SeoLink {
 export interface MediaFacts {
   /** A sentence assembled from the facts, so no two titles read alike. */
   intro: string
+  /** "How many episodes does X have?" and its answer. Empty for a film. */
+  answer: string
   /** The FULL synopsis, not the description's 158-character cut. */
   overview: string
   tagline: string
@@ -87,6 +89,55 @@ export const longDate = (date?: string | null): string => {
 }
 
 const yearOf = (date?: string | null) => String(date ?? '').slice(0, 4)
+
+export const todayIso = () => new Date().toISOString().slice(0, 10)
+
+/** A title with a date still ahead. No date is not a promise either way. */
+export const isUpcoming = (date?: string | null, today = todayIso()) =>
+  Boolean(date && date > today)
+
+const counted = (n: number | null | undefined, one: string) =>
+  n && n > 0 ? `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}` : ''
+
+export interface EpisodeCount {
+  title: string
+  seasons?: number | null
+  episodes?: number | null
+  status?: string | null
+  /** ISO dates: first_air_date and last_air_date. */
+  firstAired?: string | null
+  lastAired?: string | null
+  today?: string
+}
+
+/** How a finished series finished: the tail of the sentence that counts it. */
+const ending = ({ status, lastAired }: EpisodeCount): string => {
+  const date = longDate(lastAired)
+  if (/cancel/i.test(status ?? ''))
+    return date
+      ? `. It was cancelled after its last episode on ${date}.`
+      : '. It was cancelled.'
+  return date ? `, and ended on ${date}.` : ', and has ended.'
+}
+
+/**
+ * The question people type after a series name, and its answer. Shared by the
+ * page's prose and the Worker's crawler block, so they agree. The name is in the
+ * answer only: some are twenty words long, and twice is once too many.
+ */
+export const episodesAnswer = (count: EpisodeCount): string => {
+  const episodes = counted(count.episodes, 'episode')
+  if (!episodes) return ''
+  const size = [counted(count.seasons, 'season'), episodes]
+    .filter(Boolean)
+    .join(' and ')
+  const lead = `How many episodes are there? ${count.title}`
+  if (!count.firstAired || isUpcoming(count.firstAired, count.today))
+    return `${lead} is listed with ${size}.`
+  if (/ended|cancel/i.test(count.status ?? ''))
+    return `${lead} ran for ${size}${ending(count)}`
+  return `${lead} has ${size} so far.`
+}
 
 /** 123 → "2h 3m", 47 → "47m". */
 const runtimeText = (minutes?: number | null): string => {
@@ -170,17 +221,21 @@ const yearLink = (type: 'movie' | 'tv', year: string): SeoLink | null => {
   return { href: `${base}/year/${year}`, text: `The best ${label} of ${year}` }
 }
 
+/** The country people search by; the language only when no country is known. */
+const originOf = (details: MediaSummary) =>
+  originAdjective(details.origin_country) || languageName(details)
+
 const movieIntro = (
   title: string,
   details: MediaSummary,
   genres: string[]
 ): string => {
-  const language = languageName(details)
-  const kind = [language, readable(genres).toLowerCase(), 'movie']
+  const kind = [originOf(details), readable(genres).toLowerCase(), 'movie']
     .filter(Boolean)
     .join(' ')
   const date = longDate(details.release_date)
-  const when = date ? ` released on ${date}` : ''
+  const verb = isUpcoming(details.release_date) ? 'due out' : 'released'
+  const when = date ? ` ${verb} on ${date}` : ''
   const runtime = runtimeText(details.runtime)
   const long = runtime ? `, running ${runtime}` : ''
   return `${title} is ${article(kind)} ${kind}${when}${long}.`
@@ -191,6 +246,8 @@ const airedSpan = (details: MediaSummary): string => {
   const from = yearOf(details.first_air_date)
   const to = yearOf(details.last_air_date)
   if (!from) return ''
+  if (isUpcoming(details.first_air_date))
+    return ` that premieres on ${longDate(details.first_air_date)}`
   if (details.in_production || !to) return ` first aired in ${from}`
   return from === to ? ` aired in ${from}` : ` that ran from ${from} to ${to}`
 }
@@ -211,13 +268,16 @@ const tvIntro = (
   details: MediaSummary,
   genres: string[]
 ): string => {
-  const language = languageName(details)
-  const kind = [language, readable(genres).toLowerCase(), 'series']
+  const kind = [originOf(details), readable(genres).toLowerCase(), 'series']
     .filter(Boolean)
     .join(' ')
-  const network = names(details.networks, 1)[0]
+  const drama = dramaLabel(
+    details.origin_country,
+    names(details.genres, Infinity)
+  )
+  const network = readable(names(details.networks, 2))
   const where = network ? `, on ${network}` : ''
-  return `${title} is ${article(kind)} ${kind}${airedSpan(details)}${seasonSpan(details)}${where}.`
+  return `${title} is ${article(kind)} ${kind}${drama}${airedSpan(details)}${seasonSpan(details)}${where}.`
 }
 
 const introOf = (
@@ -247,8 +307,7 @@ const episodeText = (episode?: NextEpisode | null): string => {
 /** Next only while it is still ahead: this copy can be six hours old. */
 const episodeFacts = (details: MediaSummary, facts: SeoFact[]) => {
   const next = upcomingEpisode(details)
-  const today = new Date().toISOString().slice(0, 10)
-  if (next?.air_date && next.air_date >= today)
+  if (next?.air_date && next.air_date >= todayIso())
     push(facts, 'Next episode', episodeText(next))
   push(facts, 'Latest episode', episodeText(details.last_episode_to_air))
 }
@@ -317,6 +376,17 @@ export function mediaFacts(
 
   return {
     intro: introOf(type, title, details, genres),
+    answer:
+      type === 'tv'
+        ? episodesAnswer({
+            title,
+            seasons: details.number_of_seasons,
+            episodes: details.number_of_episodes,
+            status: details.status,
+            firstAired: details.first_air_date,
+            lastAired: details.last_air_date,
+          })
+        : '',
     overview: squash(details.overview),
     tagline: squash(details.tagline),
     facts,

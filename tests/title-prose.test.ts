@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import type { SeriesDetails } from '@/types/series-details'
 import {
   buildTitleProse,
   formatRuntime,
+  seriesProse,
   MIN_VOTES,
   type TitleProseInput,
 } from '@/lib/title-prose'
@@ -101,7 +103,7 @@ describe('buildTitleProse', () => {
         endDate: '',
       })
     )
-    expect(t).toContain('has aired since 2011')
+    expect(t).toContain('has 8 seasons and 73 episodes so far.')
     expect(t).toContain('still returning')
   })
 
@@ -119,6 +121,129 @@ describe('buildTitleProse', () => {
     expect(
       text(buildTitleProse({ ...running, status: 'Ended' }))
     ).not.toContain('next episode')
+  })
+
+  // 111 pages and 2,034 searches read on 2026-12-27: series pages were found by
+  // "chinese drama" (104 impressions), "cdrama" (84) and "how many episodes"
+  // (59), and said none of the three.
+  it('names the kind of drama and answers how many episodes there are', () => {
+    const cdrama: TitleProseInput = {
+      kind: 'tv',
+      id: 319087,
+      title: 'Desire in Reverie',
+      date: '2026-12-01',
+      endDate: '2026-12-08',
+      genres: ['Drama'],
+      countries: ['CN'],
+      network: 'Tencent Video',
+      status: 'Ended',
+      seasons: 1,
+      episodes: 24,
+      today: '2026-12-27',
+    }
+    const t = text(buildTitleProse(cdrama))
+    expect(t).toContain('a Chinese drama TV series (cdrama)')
+    expect(t).toContain('1 December 2026 on Tencent Video')
+    expect(t).toContain(
+      'How many episodes are there? Desire in Reverie ran for 1 season and 24 episodes, and ended on 8 December 2026.'
+    )
+    const thai = text(buildTitleProse({ ...cdrama, countries: ['TH'] }))
+    expect(thai).toContain('a Thai drama TV series')
+    expect(thai).not.toContain('(')
+    const anime = {
+      ...cdrama,
+      countries: ['JP'],
+      genres: ['Animation', 'Drama'],
+    }
+    expect(text(buildTitleProse(anime))).not.toContain('jdrama')
+  })
+
+  it('never puts a title that is not out yet in the past', () => {
+    const today = '2026-12-27'
+    for (const id of [0, 1, 2]) {
+      const film = text(
+        buildTitleProse({ ...movie, id, date: '2027-01-05', today })
+      )
+      expect(film).toContain('is due out on 5 January 2027')
+      expect(film).not.toMatch(/Released on|came out|released on/)
+      const show = text(
+        buildTitleProse({
+          ...tv,
+          id,
+          date: '2027-01-05',
+          endDate: '',
+          status: 'In Production',
+          seasons: 1,
+          episodes: 12,
+          today,
+        })
+      )
+      expect(show).toContain('premieres on 5 January 2027')
+      expect(show).toContain('is listed with 1 season and 12 episodes.')
+      expect(show).not.toMatch(/First aired|premiered|so far|ran for/)
+    }
+  })
+
+  // TMDB files a series as "Returning" before its first episode has aired.
+  it('does not call a series returning, or counted so far, before it starts', () => {
+    const soon = text(
+      buildTitleProse({
+        ...tv,
+        date: '2027-01-04',
+        status: 'Returning Series',
+        today: '2026-12-27',
+      })
+    )
+    expect(soon).not.toContain('still returning')
+    const undated = text(
+      buildTitleProse({ ...tv, date: '', endDate: '', status: 'Planned' })
+    )
+    expect(undated).toContain('is listed with 8 seasons and 73 episodes.')
+  })
+
+  it('says once that a series was cancelled, and when it stopped', () => {
+    const t = text(buildTitleProse({ ...tv, status: 'Canceled' }))
+    expect(t).toContain('It was cancelled after its last episode on')
+    expect(t.match(/cancelled/g)).toHaveLength(1)
+    const uncounted = text(
+      buildTitleProse({ ...tv, status: 'Canceled', seasons: 0, episodes: 0 })
+    )
+    expect(uncounted).toContain('cancelled')
+  })
+
+  it("writes TMDB's joined genres as words, not with an ampersand", () => {
+    const genres = ['Action & Adventure', 'Sci-Fi & Fantasy', 'Animation']
+    const t = text(buildTitleProse({ ...tv, genres }))
+    expect(t).toContain('action-adventure, sci-fi fantasy and animated')
+    expect(t).not.toContain('&')
+  })
+
+  // Brooklyn Nine-Nine lists [NBC, FOX] and premiered on FOX.
+  it('names the premiere network only when there is one to name', () => {
+    const show = (...networks: string[]) =>
+      text(
+        seriesProse(
+          {
+            id: 48891,
+            name: 'Brooklyn Nine-Nine',
+            first_air_date: '2013-09-17',
+            networks: networks.map((name) => ({ name })),
+          } as unknown as SeriesDetails,
+          undefined,
+          [],
+          []
+        )
+      )
+    expect(show('NBC', 'FOX')).not.toContain('NBC')
+    expect(show('HBO')).toContain('17 September 2013 on HBO')
+  })
+
+  it('gives a film its release date and country, whatever the wording', () => {
+    for (const id of [0, 1, 2]) {
+      const t = text(buildTitleProse({ ...movie, id, countries: ['JP'] }))
+      expect(t).toContain('15 October 1999')
+      expect(t).toContain('a Japanese drama and thriller film')
+    }
   })
 
   it('survives sparse data with no broken sentence', () => {

@@ -136,6 +136,13 @@ export const BUCKETS = [
     'bot: guessed conventional path',
     /^\/(static|wp|new|blog|assets|include|files|wordpress|cms|feed|site|main)\//,
   ],
+  // Guesses at where another site keeps its icon. Ours are all at the root
+  // (/favicon.ico, /apple-touch-icon.png), and a 404 on one of those is real, so
+  // only a folder or a doubled extension matches.
+  [
+    'bot: guessed icon/logo path (404, ours are at the root)',
+    /^\/.+\/[^/]*(favicon|logo)[^/]*\.\w+$|^\/favicon\.\w+\.\w+$/i,
+  ],
   // Chrome asks every origin for this before using the private prefetch proxy.
   // Not a bot and not an error — 404 means "no opinion", which is the answer we
   // want. It recurs daily, so it is classified rather than left as noise.

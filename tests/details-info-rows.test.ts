@@ -36,6 +36,9 @@ describe('detail page info rows', () => {
     expect(names(rows)).not.toContain('Last Air Date')
     expect(names(rows)).not.toContain('Original Country')
     expect(names(rows)).toContain('Number of Seasons')
+    expect(rows.find((row) => row.name === 'First Air Date')?.value).toBe(
+      '1 January 2024'
+    )
   })
 
   it('keeps a zero count but drops blank strings', () => {

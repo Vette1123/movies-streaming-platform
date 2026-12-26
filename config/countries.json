@@ -3,10 +3,23 @@
     "code": "KR",
     "slug": "south-korea",
     "name": "South Korea",
-    "adjective": "Korean"
+    "adjective": "Korean",
+    "drama": "kdrama"
   },
-  { "code": "CN", "slug": "china", "name": "China", "adjective": "Chinese" },
-  { "code": "JP", "slug": "japan", "name": "Japan", "adjective": "Japanese" },
+  {
+    "code": "CN",
+    "slug": "china",
+    "name": "China",
+    "adjective": "Chinese",
+    "drama": "cdrama"
+  },
+  {
+    "code": "JP",
+    "slug": "japan",
+    "name": "Japan",
+    "adjective": "Japanese",
+    "drama": "jdrama"
+  },
   { "code": "TH", "slug": "thailand", "name": "Thailand", "adjective": "Thai" },
   {
     "code": "TW",

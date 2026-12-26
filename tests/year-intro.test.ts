@@ -7,9 +7,9 @@ describe('yearIntro', () => {
 
   it('names the top five, so no two years read alike', () => {
     expect(
-      yearIntro('1999', 'movies', ['A', 'B', 'C', 'D', 'E', 'F'], line)
+      yearIntro('1999', 'films', ['A', 'B', 'C', 'D', 'E', 'F'], line)
     ).toBe(
-      'The most voted movies of 1999 are A, B, C, D and E. Ranked by votes.'
+      'The most popular films of 1999 are A, B, C, D and E. Ranked by votes.'
     )
   })
 

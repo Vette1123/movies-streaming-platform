@@ -18,6 +18,8 @@ export interface Country {
   name: string
   /** "Thai", as in "Thai TV shows". */
   adjective: string
+  /** What people type for a drama series from there: "cdrama", never "c-drama". */
+  drama?: string
 }
 
 export const COUNTRIES: Country[] = countries
@@ -27,6 +29,25 @@ export const findCountryBySlug = (slug: string) =>
 
 const findCountryByCode = (code?: string) =>
   COUNTRIES.find((country) => country.code === code)
+
+/** "Thai", for the first country a title comes from. Empty when unlisted. */
+export const originAdjective = (codes?: string[]) =>
+  findCountryByCode(codes?.[0])?.adjective ?? ''
+
+/** schema.org's Country, or undefined for a country the site has no name for. */
+export const originCountry = (codes?: string[]) => {
+  const name = findCountryByCode(codes?.[0])?.name
+  return name ? { '@type': 'Country', name } : undefined
+}
+
+const NOT_A_DRAMA = new Set(['Animation', 'Documentary', 'Reality', 'Talk'])
+
+/** " (cdrama)" for a Chinese drama series; empty for every other kind of show. */
+export const dramaLabel = (codes?: string[], genres: string[] = []) => {
+  const label = findCountryByCode(codes?.[0])?.drama
+  if (!label || !genres.includes('Drama')) return ''
+  return genres.some((genre) => NOT_A_DRAMA.has(genre)) ? '' : ` (${label})`
+}
 
 /** The country hub a title belongs on, or null for a country without one. */
 export const countryHub = (type: 'movie' | 'tv', code?: string) => {
