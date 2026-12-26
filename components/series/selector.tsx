@@ -97,7 +97,7 @@ export function SeasonsSelector({
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
               TAB_PILL,
-              'relative snap-start transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden motion-reduce:transition-none',
+              'relative snap-start scroll-mt-20 transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden motion-reduce:transition-none',
               selected
                 ? 'bg-foreground text-background'
                 : 'bg-white/6 text-muted-foreground ring-1 ring-white/10 ring-inset hover:bg-white/10 hover:text-foreground'

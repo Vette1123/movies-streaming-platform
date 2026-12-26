@@ -37,11 +37,8 @@ export const useSeasonEpisodes = (
     // Keep the previous season's episodes on screen while the next season
     // loads, so switching seasons never flashes an empty list.
     placeholderData: keepPreviousData,
-    // Retry transient failures (Worker/TMDB hiccups) before giving up, so a
-    // single blip can never leave the list blank. 404s (nonexistent seasons)
-    // are resolved to an empty list in the action and never reach here.
-    retry: 3,
-    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
+    // No `retry` of its own: QueryProvider's retries a hiccup and never a 4xx.
+    // The one that was here sent a refused security check four times over.
     staleTime: 5 * 60 * 1000,
   })
 

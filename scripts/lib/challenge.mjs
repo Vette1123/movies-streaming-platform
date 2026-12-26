@@ -17,6 +17,7 @@
 // that into one top-level hop through CHALLENGE_HOP_PATH, which is challenged
 // and then 302s back.
 
+import SEARCH_REFERERS from '../../config/search-referers.json' with { type: 'json' }
 import { SMOKE_PATHS, STATIC_HUB_PREFIXES } from './cloud-asn.mjs'
 
 export const CHALLENGE_HOP_PATH = '/api/verify'
@@ -62,6 +63,27 @@ export const CHALLENGE_API_PREFIXES = [
 // the Worker.
 export const KODI_UA = 'Reely-Kodi/'
 
+// Somebody who clicked a result in a search engine or an AI answer. They are let
+// into the page they clicked; the gate stays on for everybody else.
+//
+// 2026-12-26: 22 search visitors met the challenge on a title page in 24 hours
+// and 6 never got through it. The ones who did lost their referrer on the way,
+// so PostHog filed them as "direct" and Bing traffic looked like it had died on
+// 2026-11-20, the day the gate went up, while Bing kept counting the clicks.
+//
+// ponytail: a Referer is a string anybody can send. The scrapers do not bother:
+// 22 of the 9,340 addresses challenged on a title page that day sent a search
+// one. The cloud-network block, the frozen-UA block and the rate limit still
+// apply. The gauge is `pnpm cf:health` invocations: if they jump with no new
+// visitors, empty the list. Yandex is absent because its crawler is refused.
+// The same list has the Worker write the page data into the page
+// (lib/inline-payload.ts): the data APIs stay gated, so a page that had to ask
+// for it would meet the check it was just spared.
+export { SEARCH_REFERERS }
+
+const fromSearchExpr = () =>
+  SEARCH_REFERERS.map((r) => `http.referer contains "${r}"`).join(' or ')
+
 const startsWithAny = (prefixes) =>
   prefixes.map((p) => `starts_with(http.request.uri.path, "${p}")`).join(' or ')
 
@@ -76,17 +98,25 @@ export const challengeExpr = ({ assetExpr, hostExempt }) =>
   `(((${startsWithAny(CHALLENGE_PAGE_PREFIXES)})` +
   ` and not (${startsWithAny(STATIC_HUB_PREFIXES)})` +
   ` and not (${pathIsAny(SMOKE_PATHS)})` +
-  ` and not (${assetExpr}))` +
+  ` and not (${assetExpr})` +
+  ` and not (${fromSearchExpr()}))` +
   ` or (${startsWithAny(CHALLENGE_API_PREFIXES)}))` +
   ' and not cf.client.bot' +
   ` and not (http.user_agent contains "${KODI_UA}")` +
   ` and ${hostExempt}`
 
 /** The same decision as challengeExpr(), for the test. */
-export function isChallenged({ path, verifiedBot, ua = '', asset = false }) {
+export function isChallenged({
+  path,
+  verifiedBot,
+  ua = '',
+  asset = false,
+  referer = '',
+}) {
   if (verifiedBot || ua.includes(KODI_UA)) return false
   if (CHALLENGE_API_PREFIXES.some((p) => path.startsWith(p))) return true
   if (!CHALLENGE_PAGE_PREFIXES.some((p) => path.startsWith(p))) return false
   if (STATIC_HUB_PREFIXES.some((p) => path.startsWith(p))) return false
+  if (SEARCH_REFERERS.some((r) => referer.includes(r))) return false
   return !SMOKE_PATHS.includes(path) && !asset
 }

@@ -1,6 +1,8 @@
+import { isChallenged } from '@/scripts/lib/challenge.mjs'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
+import SEARCH_REFERERS from '@/config/search-referers.json'
 import {
   inlinesPayload,
   parseInlinePayload,
@@ -29,10 +31,29 @@ function element(html: string) {
 
 describe('inline tail payload', () => {
   it('inlines for crawlers that render, not for browsers or crawlers that do not', () => {
-    expect(inlinesPayload(GOOGLEBOT)).toBe(true)
-    expect(inlinesPayload(CHROME)).toBe(false)
-    expect(inlinesPayload(CLAUDEBOT)).toBe(false)
-    expect(inlinesPayload(null)).toBe(false)
+    expect(inlinesPayload(GOOGLEBOT, null)).toBe(true)
+    expect(inlinesPayload(CHROME, null)).toBe(false)
+    expect(inlinesPayload(CLAUDEBOT, null)).toBe(false)
+    expect(inlinesPayload(null, null)).toBe(false)
+  })
+
+  // 2026-12-26: the WAF lets a search visitor into the page without a challenge,
+  // so they hold no pass and the gated /api/media would put the check on screen.
+  it('inlines for whoever the WAF lets in from a search result, nobody else', () => {
+    for (const site of SEARCH_REFERERS) {
+      const referer = `https${site}`
+      expect(inlinesPayload(CHROME, referer)).toBe(true)
+      expect(
+        isChallenged({
+          path: '/movies/12345',
+          verifiedBot: false,
+          ua: CHROME,
+          referer,
+        })
+      ).toBe(false)
+    }
+    expect(inlinesPayload(CHROME, 'https://www.reely.space/')).toBe(false)
+    expect(inlinesPayload(CHROME, 'https://evil.example/')).toBe(false)
   })
 
   it('round-trips a payload whose text could close the script tag', () => {
@@ -58,13 +79,19 @@ describe('inline tail payload', () => {
   it('is wired: the Worker writes it and the shell reads it first', () => {
     const worker = readFileSync('cloudflare/worker.js', 'utf8')
     expect(worker).toContain(
-      "inlinesPayload(request.headers.get('User-Agent'))"
+      "request.headers.get('User-Agent'),\n    request.headers.get('Referer')"
     )
     expect(worker).toContain(
       '<script type="application/ld+json">${jsonLdText(jsonLd)}</script>${meta.payload ?? \'\'}'
     )
     expect(readFileSync('app/media-fallback/page.tsx', 'utf8')).toContain(
       'readInlinePayload<Payload>(path) ?? getJson<Payload>(path)'
+    )
+    expect(worker).toContain(
+      'payloadScript(`/api/collection/${id}`, JSON.stringify(collection))'
+    )
+    expect(readFileSync('app/collection-fallback/page.tsx', 'utf8')).toContain(
+      'readInlinePayload<CollectionDetails>(path) ??'
     )
   })
 })

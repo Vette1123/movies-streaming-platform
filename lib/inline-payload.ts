@@ -7,16 +7,26 @@
 // the same cache entry and the shell reads it instead of asking. Everyone else
 // keeps the preload: the many crawlers that never run JS never pay for the
 // payload, and a browser's second request is the cheap, cached one.
+//
+// Except a visitor from a search engine (config/search-referers.json). The WAF
+// lets them into the page without the challenge, so they hold no pass, and
+// /api/media is gated: asking for the data would put the check on the screen.
+import SEARCH_REFERERS from '@/config/search-referers.json'
+
 export const RENDERING_CRAWLER =
   /Googlebot|Claude-SearchBot|meta-webindexer|Applebot|OAI-SearchBot/
 
 export const PAYLOAD_SCRIPT_ID = 'reely-payload'
 
-export const inlinesPayload = (userAgent: string | null | undefined) =>
-  RENDERING_CRAWLER.test(userAgent ?? '')
+export const inlinesPayload = (
+  userAgent: string | null | undefined,
+  referer: string | null | undefined
+) =>
+  RENDERING_CRAWLER.test(userAgent ?? '') ||
+  SEARCH_REFERERS.some((site) => (referer ?? '').includes(site))
 
 /**
- * `json` is the /api/media response body, verbatim. `<` only occurs inside JSON
+ * `json` is the response body of the API at `path`, verbatim. `<` only occurs inside JSON
  * strings, where \u003c means the same thing, so `</script>` in an overview
  * cannot close the tag.
  */
