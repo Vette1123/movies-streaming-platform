@@ -1,9 +1,9 @@
 import type { MediaSummary } from '@/services/media-summary'
 import { RELATED_LIMIT, slimSummary } from '@/services/media-summary'
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { mediaFacts } from '@/lib/seo-facts'
+import { episodesAnswer, mediaFacts } from '@/lib/seo-facts'
 
 const movie: MediaSummary = {
   id: 1157186,
@@ -277,6 +277,21 @@ describe('cast on a tail page', () => {
     const worker = readFileSync('cloudflare/worker.js', 'utf8')
     expect(worker).toContain('castBlock(title, detail.cast)')
   })
+})
+
+// One toLocaleString loads the locale engine: timed in Node, the first page went
+// from 2ms to 24ms for the comma in "15,762" (2026-12-27).
+it('groups thousands without loading the locale engine', () => {
+  const locale = vi.spyOn(Number.prototype, 'toLocaleString')
+  const said = (episodes: number) =>
+    episodesAnswer({ title: 'X', firstAired: '1999-08-16', episodes })
+  expect(said(15762)).toContain('has 15,762 episodes')
+  expect(said(1234567)).toContain('has 1,234,567 episodes')
+  expect(said(999)).toContain('has 999 episodes')
+  expect(said(1)).toContain('has 1 episode so far')
+  mediaFacts('tv', { ...series, number_of_seasons: 21 })
+  expect(locale).not.toHaveBeenCalled()
+  locale.mockRestore()
 })
 
 describe('episode dates on a page the Worker writes', () => {

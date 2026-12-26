@@ -96,8 +96,12 @@ export const todayIso = () => new Date().toISOString().slice(0, 10)
 export const isUpcoming = (date?: string | null, today = todayIso()) =>
   Boolean(date && date > today)
 
+// Not toLocaleString: its first call loads the locale engine, 22ms when timed in
+// Node, and a cold isolate has a 10ms budget for the whole page.
+const grouped = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ',')
+
 const counted = (n: number | null | undefined, one: string) =>
-  n && n > 0 ? `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}` : ''
+  n && n > 0 ? `${grouped(n)} ${one}${n === 1 ? '' : 's'}` : ''
 
 export interface EpisodeCount {
   title: string
