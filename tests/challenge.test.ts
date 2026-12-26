@@ -1,6 +1,7 @@
 import {
   challengeExpr,
   isChallenged,
+  SEARCH_REFERERS,
   CHALLENGE_HOP_PATH as RULE_HOP_PATH,
 } from '@/scripts/lib/challenge.mjs'
 import { describe, expect, it } from 'vitest'
@@ -73,6 +74,63 @@ describe('Managed Challenge coverage', () => {
         ua: 'Reely-Kodi/1.4.0',
       })
     ).toBe(false)
+  })
+
+  it('lets a person who clicked a search result into the page', () => {
+    for (const referer of [
+      'https://www.google.com/',
+      'https://www.google.co.uk/',
+      'android-app://com.google.android.googlequicksearchbox/',
+      'https://www.bing.com/',
+      'https://cn.bing.com/search?q=x',
+      'https://duckduckgo.com/',
+      'https://search.yahoo.com/',
+      'https://hk.search.yahoo.com/',
+      'https://chatgpt.com/',
+    ]) {
+      for (const path of ['/movies/12345', '/tv-shows/999', '/collection/10']) {
+        expect(
+          isChallenged({ path, verifiedBot: false, ua: CHROME, referer })
+        ).toBe(false)
+      }
+      // The data APIs stay gated: a page calls them, a search result does not.
+      expect(
+        isChallenged({
+          path: '/api/search',
+          verifiedBot: false,
+          ua: CHROME,
+          referer,
+        })
+      ).toBe(true)
+    }
+  })
+
+  it('keeps the gate for no referrer, our own pages and other sites', () => {
+    for (const referer of [
+      '',
+      'https://www.reely.space/',
+      'https://www.reely.space/movies/550',
+      'https://evil.example/',
+      'https://notbing.example/',
+    ]) {
+      expect(
+        isChallenged({
+          path: '/movies/12345',
+          verifiedBot: false,
+          ua: CHROME,
+          referer,
+        })
+      ).toBe(true)
+    }
+  })
+
+  it('the WAF expression lets every search referrer in, on pages only', () => {
+    const expr = challengeExpr({ assetExpr: 'ASSET', hostExempt: 'HOST' })
+    const [pages, apis] = expr.split('"/api/media/"')
+    for (const referer of SEARCH_REFERERS) {
+      expect(pages).toContain(`http.referer contains "${referer}"`)
+      expect(apis).not.toContain(referer)
+    }
   })
 
   it('the WAF expression carries the same exemptions', () => {

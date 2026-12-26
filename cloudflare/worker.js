@@ -481,6 +481,13 @@ const mediaPayload = (request, ctx, origin, type, id) =>
     `${origin}/api/media/${type}/${id}`
   )
 
+/** A crawler that renders, or a visitor who came from a search result. */
+const wantsInline = (request) =>
+  inlinesPayload(
+    request.headers.get('User-Agent'),
+    request.headers.get('Referer')
+  )
+
 /** The payload as an inline script, or '' to let the shell fetch it. */
 async function inlineMediaPayload(request, ctx, origin, type, id) {
   try {
@@ -1530,7 +1537,7 @@ async function handleDetailFallback(match, request, env, ctx, url) {
   //
   // Assembling the page from the pre-split shell afterwards is a handful of
   // string concatenations, so it is cheaper to redo than to store.
-  const inline = inlinesPayload(request.headers.get('User-Agent'))
+  const inline = wantsInline(request)
   const [details, payload] = await Promise.all([
     cachedJson(
       request,
@@ -1540,8 +1547,8 @@ async function handleDetailFallback(match, request, env, ctx, url) {
       // recommendations,videos` whole (98KB for a movie) and read six fields out of
       // it. See services/media-summary.ts. The shell fetches the full payload
       // from /api/media/:id once it boots, which is where that cost belongs —
-      // except for a crawler that renders, which gets it inlined: one
-      // invocation instead of two (lib/inline-payload.ts).
+      // except for a crawler that renders or a search visitor, who get it
+      // inlined: one invocation instead of two (lib/inline-payload.ts).
       () => loadSummary(type, id),
       `${url.origin}/__summary/${type}/${id}`
     ),
@@ -1626,6 +1633,9 @@ async function handleCollectionFallback(match, request, env, ctx, url) {
     collection.overview
   )
   const share = getMediaShareImage(collection.backdrop_path, null)
+  const payload = wantsInline(request)
+    ? payloadScript(`/api/collection/${id}`, JSON.stringify(collection))
+    : ''
   const meta = {
     heading: collection.name,
     docHeading: collectionDocHeading(collection.name),
@@ -1635,8 +1645,10 @@ async function handleCollectionFallback(match, request, env, ctx, url) {
     imageWidth: share?.width ?? null,
     imageHeight: share?.height ?? null,
     canonical: `${siteUrl}/collection/${id}`,
-    // The path app/collection-fallback fetches, byte for byte.
-    preload: `/api/collection/${id}`,
+    // The path app/collection-fallback fetches, byte for byte. None when the
+    // payload is inlined: the shell will not ask.
+    preload: payload ? null : `/api/collection/${id}`,
+    payload,
     // The page's own two paragraphs: what the franchise holds, then the whole
     // overview. The meta description alone was cut mid-sentence.
     detail: {

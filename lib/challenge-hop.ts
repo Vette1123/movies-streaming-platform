@@ -172,9 +172,14 @@ let retryAsked = false
  * that load put this dialog over people who were only scrolling, and on /movies
  * 17 people pressed "Not now" against 10 who passed. It may solve out of sight,
  * and the list offers "Try again" when that is not enough.
+ *
+ * A TV page asks for its season list the same way. 2026-12-26: a visitor from a
+ * search result holds no pass yet, so the check would cover the page they opened.
+ * A season they pick waits out of sight too: the URL cannot tell the two apart.
  */
 export function loadsByItself(url: string, origin: string): boolean {
   const target = new URL(url, origin)
+  if (target.pathname === '/api/season-details') return true
   if (target.pathname !== '/api/filter' && target.pathname !== '/api/popular') {
     return false
   }

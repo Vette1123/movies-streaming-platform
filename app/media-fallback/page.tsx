@@ -99,9 +99,10 @@ export default function MediaFallbackPage() {
     queryKey: ['media-fallback', target?.type, target?.id],
     enabled: Boolean(target),
     staleTime: 60 * 60 * 1000,
-    // A rendering crawler gets the payload inlined by the Worker, so its render
-    // costs one invocation instead of two (lib/inline-payload.ts). Read in the
-    // query, after mount: the exported shell hydrates as the skeleton either way.
+    // A rendering crawler and a search visitor get the payload inlined by the
+    // Worker, so the page costs one invocation instead of two
+    // (lib/inline-payload.ts). Read in the query, after mount: the exported
+    // shell hydrates as the skeleton either way.
     queryFn: () => {
       const path = `/api/media/${target!.type}/${target!.id}`
       return readInlinePayload<Payload>(path) ?? getJson<Payload>(path)

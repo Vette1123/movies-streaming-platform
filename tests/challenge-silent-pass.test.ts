@@ -1,4 +1,5 @@
 import { isChallenged } from '@/scripts/lib/challenge.mjs'
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -255,6 +256,39 @@ describe('the challenge is passed without leaving the page', () => {
     void window.fetch('/api/filter?mediaType=movie&page=2')
     await vi.advanceTimersByTimeAsync(mod.RETRY_PASS_TIMEOUT_MS + 100)
     expect(browser.wraps[1].attrs.get('role')).toBe('dialog')
+  })
+
+  // 2026-12-26: a TV page asks for its first season as it opens, and a visitor
+  // from a search result has no pass yet: the check covered the page they chose.
+  it('never opens over a TV page for its season list, until "Try again"', async () => {
+    const browser = installFakeBrowser({})
+    const mod = await import('@/lib/challenge-hop')
+    mod.installChallengeHop()
+    const url = '/api/season-details?seasonId=1396&seasonNumber=1'
+    const pending = window.fetch(url)
+    await vi.advanceTimersByTimeAsync(SILENT_PASS_TIMEOUT_MS + 100)
+    expect((await pending).status).toBe(403)
+    expect(browser.wraps[0].attrs.get('role')).toBeUndefined()
+    expect(browser.assign).not.toHaveBeenCalled()
+
+    mod.retryWithCheck()
+    void window.fetch(url)
+    await vi.advanceTimersByTimeAsync(mod.RETRY_PASS_TIMEOUT_MS + 100)
+    expect(browser.wraps[1].attrs.get('role')).toBe('dialog')
+  })
+
+  it('the season list can ask, and never retries a refusal by itself', () => {
+    expect(readFileSync('components/series/episodes.tsx', 'utf8')).toMatch(
+      /seasonTabId\(selectedSeason\)\)\?\.focus\(\)\s+retryWithCheck\(\)\s+onRetry\(\)/
+    )
+    // The tab that takes focus must not land under the sticky header.
+    expect(readFileSync('components/series/selector.tsx', 'utf8')).toContain(
+      'scroll-mt-20'
+    )
+    // A `retry` here would replace QueryProvider's, which skips every 4xx.
+    expect(readFileSync('hooks/use-season-episodes.ts', 'utf8')).not.toMatch(
+      /^\s*retry:/m
+    )
   })
 
   it('still opens for page 1 of a filter, which the visitor chose', async () => {

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { CollectionDetails } from '@/types/collection'
 import { getJson } from '@/lib/api-client'
+import { readInlinePayload } from '@/lib/inline-payload'
 import { collectionDescription } from '@/lib/seo-description'
 import { collectionDocHeading } from '@/lib/seo-title'
 import { getImageURL } from '@/lib/utils'
@@ -33,7 +34,15 @@ export default function CollectionFallbackPage() {
     queryKey: ['collection-fallback', id],
     enabled: Boolean(id),
     staleTime: 60 * 60 * 1000,
-    queryFn: () => getJson<CollectionDetails>(`/api/collection/${id}`),
+    // Written into the page for a crawler that renders and a search visitor
+    // (lib/inline-payload.ts).
+    queryFn: () => {
+      const path = `/api/collection/${id}`
+      return (
+        readInlinePayload<CollectionDetails>(path) ??
+        getJson<CollectionDetails>(path)
+      )
+    },
   })
   const { data, isFetching, refetch } = query
   const failure = useShownError(query)

@@ -9,7 +9,7 @@ import {
   trackWatchHistoryAdded,
   trackWatchHistoryUpdated,
 } from '@/lib/analytics'
-import { allowCheckAgain } from '@/lib/challenge-hop'
+import { retryWithCheck } from '@/lib/challenge-hop'
 import { syncWatchStats } from '@/lib/person'
 import {
   playbackKey,
@@ -32,6 +32,7 @@ import { Button } from '@/components/ui/button'
 import { BlurredImage } from '@/components/blurred-image'
 import { NewBadgeWhenRecent } from '@/components/new-badge-when-recent'
 import { useSeriesPlayback } from '@/components/series/playback-context'
+import { seasonTabId } from '@/components/series/selector'
 
 // Weekly release cadence + a week's grace, mirroring the "New Episode" window
 // streaming apps use. Keeps the badge cross-season: whichever season holds a
@@ -337,7 +338,10 @@ export const Episodes = ({
               size="sm"
               variant="secondary"
               onClick={() => {
-                allowCheckAgain()
+                // The skeleton replaces this button, and a keyboard or a remote
+                // would be dropped at the top of the page.
+                document.getElementById(seasonTabId(selectedSeason))?.focus()
+                retryWithCheck()
                 onRetry()
               }}
             >
