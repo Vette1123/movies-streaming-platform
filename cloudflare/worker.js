@@ -67,9 +67,11 @@ import { loadPublicList } from '@/lib/lists/routes'
 import { getMediaCrawlerImageUrl, getMediaShareImage } from '@/lib/media'
 import {
   mosaicPosterUrl,
+  mosaicRenderUrl,
   mosaicSvg,
   mosaicUrl,
   mosaicWallpaperUrl,
+  OG_CARD_IMAGE_PATH,
   OG_CARD_PATH,
   OG_HEIGHT,
   OG_WIDTH,
@@ -1133,6 +1135,42 @@ async function handleOgCard(url) {
       'X-Content-Type-Options': 'nosniff',
     },
   })
+}
+
+/**
+ * The finished card, as the JPG og:image names (lib/og/mosaic.ts). One
+ * subrequest, streamed through, then this colo's cache; keyed by the parsed card
+ * so a made-up parameter cannot mint a new entry. With the renderer down the
+ * unfurl gets the first poster, and a redirect is never cached.
+ */
+async function handleOgCardImage(request, ctx, url) {
+  const card = parseMosaicCard(url.searchParams)
+  if (!card) return new Response('Bad card', { status: 400 })
+  const siteUrl = siteUrlOf(url)
+  return cached(
+    request,
+    ctx,
+    async () => {
+      const drawn = await fetch(mosaicRenderUrl(card, siteUrl)).catch(
+        () => null
+      )
+      const type = drawn?.headers.get('Content-Type') ?? ''
+      if (!drawn?.ok || !type.startsWith('image/')) {
+        return Response.redirect(
+          getMediaCrawlerImageUrl(null, card.posters[0]),
+          302
+        )
+      }
+      return new Response(drawn.body, {
+        headers: {
+          'Content-Type': type,
+          'Cache-Control': 'public, max-age=86400, s-maxage=604800',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      })
+    },
+    mosaicUrl(card, siteUrl)
+  )
 }
 
 /** The build's own 404 page, so a made-up id gets a cheap, honest answer. */
@@ -2327,6 +2365,10 @@ const worker = {
     try {
       if (pathname === OG_CARD_PATH) {
         return await handleOgCard(url)
+      }
+
+      if (pathname === OG_CARD_IMAGE_PATH) {
+        return await handleOgCardImage(request, ctx, url)
       }
 
       if (pathname.startsWith('/api/')) {

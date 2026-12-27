@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   escapeXml,
   fitLine,
+  mosaicRenderUrl,
   mosaicSvg,
   mosaicUrl,
   parseMosaicCard,
@@ -21,21 +22,11 @@ const build = (over: Partial<Parameters<typeof mosaicUrl>[0]> = {}) =>
     SITE
   )
 
-/** The card URL wsrv is told to fetch, back out of the mosaic URL. */
-const cardParams = (url: string | null) => {
-  const source = new URL(url ?? '').searchParams.get('url')
-  return new URL(source ?? '').searchParams
-}
+const cardParams = (url: string | null) => new URL(url ?? '').searchParams
 
 describe('mosaicUrl', () => {
-  it('asks wsrv to rasterise the Worker card at the unfurl size', () => {
-    const url = build() ?? ''
-    expect(url.startsWith('https://wsrv.nl/?url=')).toBe(true)
-    expect(url).toContain('&w=1200&h=630')
-    expect(url).toContain('output=jpg')
-    expect(new URL(url).searchParams.get('url')).toContain(
-      `${SITE}/api/og/card?`
-    )
+  it('names a picture on this site, because wsrv bars every crawler', () => {
+    expect(build()?.startsWith(`${SITE}/api/og/card.jpg?`)).toBe(true)
   })
 
   it('is null with nothing to draw, so the caller keeps its fallback', () => {
@@ -57,6 +48,20 @@ describe('mosaicUrl', () => {
 
   it('changes when the list is renamed, so wsrv cannot serve the old card', () => {
     expect(build({ title: 'New name' })).not.toEqual(build())
+  })
+})
+
+describe('mosaicRenderUrl', () => {
+  it('asks wsrv to rasterise the Worker card at the unfurl size', () => {
+    const card = parseMosaicCard(cardParams(build()))
+    if (!card) throw new Error('no card')
+    const url = mosaicRenderUrl(card, SITE)
+    expect(url.startsWith('https://wsrv.nl/?url=')).toBe(true)
+    expect(url).toContain('&w=1200&h=630')
+    expect(url).toContain('output=jpg')
+    const source = new URL(new URL(url).searchParams.get('url') ?? '')
+    expect(source.href.startsWith(`${SITE}/api/og/card?`)).toBe(true)
+    expect(parseMosaicCard(source.searchParams)).toEqual(card)
   })
 })
 

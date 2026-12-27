@@ -244,6 +244,7 @@ for (const path of [
   TAIL_ID,
   '/person/287',
   '/movies/genre/action',
+  '/lists',
 ]) {
   const { status, html } = await get(path)
   const barred = [
@@ -256,6 +257,26 @@ for (const path of [
     `crawlers may fetch every picture  ${path}`,
     status === 200 && barred.length === 0,
     `${status}, ${barred.length} on wsrv.nl${barred.length ? `: ${barred[0]}` : ''}`
+  )
+}
+
+// A list's or a profile's share card: composed on request, sent from our host.
+{
+  const card = new URLSearchParams({
+    t: 'Share card check',
+    s: 'seo:verify',
+    p: '/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg',
+  })
+  const res = await fetch(`${ORIGIN}/api/og/card.jpg?${card}`, {
+    headers: siteHeaders(),
+    redirect: 'manual',
+  })
+  const type = res.headers.get('content-type') ?? ''
+  const bytes = (await res.arrayBuffer()).byteLength
+  check(
+    'a share card is a picture on our own host',
+    res.status === 200 && type === 'image/jpeg' && bytes > 5000,
+    `${res.status} ${type} ${bytes} bytes`
   )
 }
 

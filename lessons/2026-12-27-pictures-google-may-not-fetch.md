@@ -57,8 +57,8 @@ empty). Two things were broken where no check looked.
 - **Judge a streaming server by what people do after it, over 28 days.** The fault
   rate alone counts the hard titles against whichever server is tried second.
 
-## Known limit
+## Known limit, closed the same day
 
-The share cards composed on request (`lib/og/mosaic.ts`: lists, profiles, match
-night) still draw from wsrv, so a bot that obeys its robots.txt gets no picture.
-Each page is one person's own, and a card is made for people, not for search.
+The share cards composed on request (lists, profiles, match night) were still on
+wsrv. They now come from `/api/og/card.jpg` on our own host: see
+[2026-12-27-things-that-arrive-late.md](2026-12-27-things-that-arrive-late.md).

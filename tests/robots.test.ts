@@ -155,4 +155,15 @@ describe('crawlers refused on /api/', () => {
   it('Googlebot keeps the shell data', () => {
     expect(allowedFor('Googlebot', '/api/media/movie/16619')).toBe(true)
   })
+
+  // The card's address carries a query and sits under /api/, both disallowed.
+  it.each(['Googlebot', 'TwitterBot', 'facebookexternalhit', 'Bingbot', '*'])(
+    '%s may fetch the picture of a shared list',
+    (ua) => {
+      expect(allowedFor(ua, '/api/og/card.jpg?t=Heist&s=4&p=%2Fa.jpg')).toBe(
+        true
+      )
+      expect(allowedFor(ua, '/api/og/card?t=Heist&s=4&p=%2Fa.jpg')).toBe(false)
+    }
+  )
 })

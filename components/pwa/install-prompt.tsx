@@ -5,18 +5,13 @@ import { usePathname } from 'next/navigation'
 import { ChevronDown, Download, Share, X } from 'lucide-react'
 
 import { trackFeatureUsed } from '@/lib/analytics'
+import { isInstallQuiet } from '@/lib/install-nudge'
 import { cn } from '@/lib/utils'
 import { useMounted } from '@/hooks/use-mounted'
 import { usePwaInstall } from '@/hooks/use-pwa-install'
 
 const DISMISS_KEY = 'reely-pwa-install-dismissed'
 const STEPS_ID = 'pwa-install-steps'
-
-/** Routes that own the whole viewport. A floating bar over a full-bleed reel
- * is not "unobtrusive" - it sits on the video, and in focus mode it is the
- * only thing on screen that is not the film. On /support it covered the prices
- * at phone width (2026-12-22). */
-const QUIET_ROUTES = ['/reels', '/support']
 
 // Reads through a guard: localStorage throws in private mode / when storage is
 // blocked, and a nudge is never worth taking the page down over.
@@ -72,7 +67,7 @@ export function InstallPrompt() {
   }, [stepsOpen])
 
   if (!isMounted) return null
-  if (QUIET_ROUTES.some((route) => pathname?.startsWith(route))) return null
+  if (isInstallQuiet(pathname)) return null
   if (dismissedNow || wasDismissed()) return null
   if (!canPrompt && !needsIosHint) return null
 

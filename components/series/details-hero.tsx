@@ -107,10 +107,8 @@ export const SeriesDetailsHero = ({
   // Same query key the season navigator uses, so naming the resume episode
   // rides along on the season fetch the navigator makes anyway (see
   // use-season-episodes). Idle until there is something to resume.
-  const { episodes: resumeSeasonEpisodes } = useSeasonEpisodes(
-    series?.id,
-    resume?.season
-  )
+  const { episodes: resumeSeasonEpisodes, isEpisodesLoading: nameLoading } =
+    useSeasonEpisodes(series?.id, resume?.season)
   const resumeEpisodeName = React.useMemo(
     () =>
       resumeSeasonEpisodes?.find(
@@ -136,8 +134,8 @@ export const SeriesDetailsHero = ({
   // The caption names the episode only when the button is aimed at it, and
   // not when that name is still ahead of the viewer with spoiler-free on — the
   // episode list masks the same title (see maskedName in episodes.tsx).
-  const captionName =
-    isResume && !(spoilerFree && resume?.isNext) ? resumeEpisodeName : undefined
+  const showsName = isResume && !(spoilerFree && resume?.isNext)
+  const captionName = showsName ? resumeEpisodeName : undefined
 
   // Stable identity, and a no-op when the values are unchanged, so the reader's
   // effect can't drive a setState → re-render loop.
@@ -355,7 +353,11 @@ export const SeriesDetailsHero = ({
               }
         }
         resumeSlot={
-          <ContinueWatching progress={progress} episodeName={captionName} />
+          <ContinueWatching
+            progress={progress}
+            episodeName={captionName}
+            namePending={showsName && nameLoading}
+          />
         }
       />
     </>

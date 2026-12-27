@@ -54,9 +54,11 @@ sitemap, JSON-LD, og:image, the RSS enclosure (`apiConfig.crawlerImage`) and the
 with a wsrv `src` must therefore have a wsrv `srcset` or `<source>` too, or the
 visitor downloads the unresized file.
 
-**Share cards** (`lib/og/mosaic.ts`): the Worker's `/api/og/card` returns an SVG
-and wsrv rasterises it, cached by the card's URL. wsrv draws text (Arabic
-included) and embedded data URIs, but not a remote `<image href>`.
+**Share cards** (`lib/og/mosaic.ts`): the Worker's `/api/og/card` returns an SVG,
+wsrv rasterises it, and `/api/og/card.jpg` serves that JPG from our own host, so a
+crawler that obeys robots.txt gets the picture. The Worker caches it by card; if
+wsrv fails it redirects to the first poster on `image.tmdb.org`, uncached. wsrv
+draws text (Arabic included) and embedded data URIs, not a remote `<image href>`.
 
 ## Before hydration
 

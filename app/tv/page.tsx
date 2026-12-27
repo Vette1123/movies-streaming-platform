@@ -45,7 +45,7 @@ const STEPS = [
   },
   {
     title: 'Get your code',
-    body: 'In Reely, open the account page and press Continue with Google. The app shows a short code instead of sending you to a browser.',
+    body: 'In Reely, open the account page and press Continue with Google. The app shows a short code instead of sending you to a browser. Linking is a supporter feature; browsing, search and play work without it.',
   },
 ] as const
 

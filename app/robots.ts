@@ -5,6 +5,7 @@ import blockedCrawlers from '@/config/blocked-crawlers.json'
 import crawlerApiAllow from '@/config/crawler-api-allow.json'
 import crawlerNoApi from '@/config/crawler-no-api.json'
 import { siteConfig } from '@/config/site'
+import { OG_CARD_IMAGE_PATH } from '@/lib/og/mosaic'
 
 const baseUrl = siteConfig.websiteURL
 
@@ -51,6 +52,8 @@ const CRAWL_ALLOW = [
   // scripts/cf-waf-setup.mjs reads the same file: a verified bot outside it
   // gets a 403 on /api/ instead of a Worker invocation.
   ...crawlerApiAllow,
+  // The picture a shared list or profile unfurls with (lib/og/mosaic.ts).
+  OG_CARD_IMAGE_PATH,
 ]
 
 // One list rather than the same nine lines copied into each rule block.
