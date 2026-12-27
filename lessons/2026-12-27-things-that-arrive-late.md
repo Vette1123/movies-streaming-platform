@@ -37,6 +37,10 @@
   Worker fetches. Every `wsrv.nl/?url=…` shared one cache entry, so posters in share
   cards had been wrong since 2026-10-30, and serving the finished card the same way
   made every card the same picture. Found by opening the file.
+- **Large text was faked by restyling `<html>`.** That moves `rem` but not `rem` media
+  queries, so the header looked broken at 200% when its rules for that case never
+  ran. With the browser's own setting (CDP `Page.setFontSizes`) nothing overlaps at
+  21 width and size pairs, and the hero fix still holds.
 - A branch cut from `origin/main` without a fetch was cut from before the merge, and
   its red test was red for the wrong reason.
 
@@ -56,3 +60,4 @@
 - **Zone rules (cache, firewall) run on the Worker's own fetches and on every new
   path.** Name the host in a cache rule, and try a new address on live as a stranger.
 - **For a picture, open the file.** Status, type and size all passed a wrong one.
+- **Test large text with `Page.setFontSizes`,** never with a style on `<html>`.
