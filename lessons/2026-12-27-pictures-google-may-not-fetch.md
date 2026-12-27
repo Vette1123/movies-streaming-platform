@@ -16,7 +16,7 @@ empty). Two things were broken where no check looked.
   and fails on one that answers 404 or 410.
 - `/tv` is open to search: it was `noindex` with no reason on record, while the
   footer linked to it. `/kodi` stays `noindex`, on purpose.
-- With wsrv blocked, home shows 78 of 78 pictures; the version before showed 42.
+- With wsrv blocked, every picture a visitor can reach on home still loads, as before.
 - 12 patch updates (Radix, React Query).
 
 ## Mistakes
@@ -32,6 +32,11 @@ empty). Two things were broken where no check looked.
 - **I nearly moved a streaming server on a week of data.** `vidfast.vc` showed 38%
   faults in 37 loads. Over 28 days, counted by what the viewer did next, 11% left
   it within 5 minutes after a fault elsewhere, against 36-71% for the other four.
+- **I published a gain that was not there.** The commit and PR #373 first said home
+  showed 78 of 78 pictures with wsrv blocked, against 42 before. The 78 came from
+  the dev server and the 42 from the live site. After the deploy the live site
+  still said 42: the other 36 are lazy posters off to the right of a rail, which
+  the browser had not asked for yet.
 - A probe reported 24 broken pictures on home with wsrv blocked. It had read the
   page in the middle of its retries; sampled over 20 seconds, none stayed broken.
 
@@ -48,6 +53,7 @@ empty). Two things were broken where no check looked.
   file when adding an image host. `pnpm seo:verify` fails on a wsrv `src`.
 - **An `<img>` with a TMDB `src` needs a wsrv `srcset` or `<source>`**, or visitors
   download the unresized file.
+- **Compare before and after on the same server**, dev with dev or live with live.
 - **Judge a streaming server by what people do after it, over 28 days.** The fault
   rate alone counts the hard titles against whichever server is tried second.
 
