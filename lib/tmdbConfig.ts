@@ -25,9 +25,9 @@ const withImagePath = (
   build: (path: string) => string
 ) => (imgPath ? build(imgPath) : EMPTY_PIXEL)
 
-/** A shared backdrop's size, stated in og:image:width/height. */
-export const SHARE_IMAGE_WIDTH = 1200
-export const SHARE_IMAGE_HEIGHT = 675
+/** A shared backdrop's size (TMDB's w1280), stated in og:image:width/height. */
+export const SHARE_IMAGE_WIDTH = 1280
+export const SHARE_IMAGE_HEIGHT = 720
 
 // Read lazily, NOT captured at module init. cloudflare/worker.js copies the
 // Worker's secrets onto `process.env` when a request arrives, which is after
@@ -50,33 +50,25 @@ const apiConfig = {
   // has hydrated, so a spent quota leaves the whole first screen on failed images
   // (ImageKit, 2026-10-30, LCP 6.7s on prod).
   //
-  // Two of these are read bare, without the loader: `originalImage` by the OG and
-  // Twitter tags and the Worker's metadata, `w500Image` by the RSS feed (the
-  // sitemap and JSON-LD use `crawlerImage`, below). Their consumers do not all decode WebP, so they keep the source
-  // format, and the 2560 is an unfurl width, not the page's ceiling. Everything
-  // on a page goes through lib/image-loader.ts, which sets the width, the
-  // quality (65 backdrops / 70 posters) and WebP per candidate.
+  // `originalImage` and `w500Image` carry no output format: everything on a page
+  // goes through lib/image-loader.ts, which sets the width, the quality (65
+  // backdrops / 70 posters) and WebP per candidate. Whatever a crawler reads
+  // uses `crawlerImage`, below.
   originalImage: (imgPath: string | null | undefined) =>
     withImagePath(imgPath, (path) =>
       buildWsrvURL(`/original${path}`, 2560, 82, null)
-    ),
-  // og:image / twitter:image for a backdrop. 1200 wide (16:9 -> 1200x675) from
-  // the w1280 source: unfurlers want ~1200, and the 2560 original was 0.2-1 MB,
-  // past what WhatsApp will preview. Source format kept for the same reason as
-  // originalImage.
-  shareImage: (imgPath: string | null | undefined) =>
-    withImagePath(imgPath, (path) =>
-      buildWsrvURL(`/w1280${path}`, SHARE_IMAGE_WIDTH, 80, null)
     ),
   w500Image: (imgPath: string | null | undefined) =>
     withImagePath(imgPath, (path) =>
       buildWsrvURL(`/w500${path}`, undefined, undefined, null)
     ),
-  // What a search crawler reads bare: the image sitemap and JSON-LD. Google
-  // obeys robots.txt on the image's own host, and wsrv.nl's ends with
-  // `User-agent: *` / `Disallow: /*?*`. Every wsrv URL is a query string, so
-  // Search Console warned on all 13,896 sitemap images (2026-11-22). TMDB's
-  // origin has no robots.txt and serves JPEG, which every consumer decodes.
+  // Every image a crawler reads: the image sitemap, JSON-LD, og:image, the RSS
+  // enclosure and (through crawlerSrc) the <img> src. A crawler obeys robots.txt
+  // on the image's own host, and wsrv.nl's ends with `User-agent: *` /
+  // `Disallow: /*?*`. Every wsrv URL is a query string, so Search Console warned
+  // on all 13,896 sitemap images (2026-11-22). TMDB's origin has no robots.txt
+  // and serves JPEG, which every consumer decodes. A w1280 backdrop is 166 KB at
+  // the median and 341 KB at most (60 titles), inside WhatsApp's preview limit.
   crawlerImage: (
     imgPath: string | null | undefined,
     size: 'w500' | 'w1280' = 'w500'
@@ -214,6 +206,17 @@ function getNextImageFallback(src: unknown): string | null {
   }
 }
 
+/**
+ * The `src` for an <img> whose srcset is on wsrv: the same picture on TMDB's
+ * origin, for Google Images, which reads `src` and may not fetch wsrv (see
+ * apiConfig.crawlerImage). Browsers pick from the srcset and never request it.
+ * undefined when `src` is not a wsrv URL, so next/image keeps its own.
+ */
+function crawlerSrc(src: unknown): string | undefined {
+  if (!isPrimaryImageURL(src)) return undefined
+  return getNextImageFallback(src)?.replace('/original/', '/w1280/')
+}
+
 /** Is this URL still on the primary (wsrv) host? */
 function isPrimaryImageURL(src: unknown): boolean {
   return typeof src === 'string' && imageStage(src) === 0
@@ -315,6 +318,7 @@ export {
   movieType,
   tvType,
   getNextImageFallback,
+  crawlerSrc,
   buildWsrvURL,
   buildWsrvPlaceholderURL,
   extractTMDBPath,

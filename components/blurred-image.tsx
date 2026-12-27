@@ -17,6 +17,7 @@ import {
 import { PORTRAIT_ART_MEDIA, PORTRAIT_ART_SIZES } from '@/lib/image-sizes'
 import {
   demoteFromPrimary,
+  crawlerSrc,
   getNextImageFallback,
   isPrimaryImageHostDown,
   markPrimaryImageHostDown,
@@ -220,6 +221,7 @@ export const BlurredImage = React.memo(function BlurredImage({
         ref={imgRef}
         alt={alt}
         src={effectiveSrc}
+        overrideSrc={crawlerSrc(effectiveSrc)}
         className={blurClassName}
         onLoad={handleLoad}
         onError={handleError}
@@ -289,6 +291,7 @@ export const BlurredImage = React.memo(function BlurredImage({
           ref={imgRef}
           alt={alt}
           src={effectiveSrc}
+          overrideSrc={crawlerSrc(effectiveSrc)}
           fill
           sizes={sizes}
           className={cn(
@@ -320,6 +323,7 @@ export const BlurredImage = React.memo(function BlurredImage({
       ref={imgRef}
       alt={alt}
       src={effectiveSrc}
+      overrideSrc={crawlerSrc(effectiveSrc)}
       className={blurClassName}
       onLoad={handleLoad}
       onError={handleError}

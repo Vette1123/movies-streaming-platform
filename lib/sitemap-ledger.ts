@@ -23,8 +23,9 @@ const PATHS = { movie: '/movies', tv: '/tv-shows' } as const
  * 2026-12-23: the country is spelled out and links to its hub.
  * Same day (UTC): a running series names its next and latest episode with the date.
  * 2026-12-26: country, release date, network and episode count, in words.
+ * 2026-12-27: the pictures moved to a host Google may fetch.
  */
-export const DETAIL_PAGES_CHANGED_AT = '2026-12-26'
+export const DETAIL_PAGES_CHANGED_AT = '2026-12-27'
 
 /**
  * The titles a past sitemap advertised that this build's lists no longer

@@ -4,7 +4,7 @@ import { getLatestTrendingSeries } from '@/services/series'
 import { Movie } from '@/types/movie-result'
 import { siteConfig } from '@/config/site'
 import { getMediaTitle, mediaDetailHref } from '@/lib/media'
-import { getPosterImageURL } from '@/lib/utils'
+import { apiConfig } from '@/lib/tmdbConfig'
 
 /**
  * A feed of what is new, for people who never open a search engine.
@@ -45,7 +45,7 @@ const itemXml = (media: Movie, type: 'movie' | 'tv'): string => {
     // date this feed honestly has; there is no "published to the site" moment.
     date ? `      <pubDate>${new Date(date).toUTCString()}</pubDate>` : '',
     media.poster_path
-      ? `      <enclosure url="${escapeXml(getPosterImageURL(media.poster_path))}" length="0" type="image/jpeg" />`
+      ? `      <enclosure url="${escapeXml(apiConfig.crawlerImage(media.poster_path))}" length="0" type="image/jpeg" />`
       : '',
     '    </item>',
   ]

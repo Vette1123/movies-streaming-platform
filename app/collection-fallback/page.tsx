@@ -6,9 +6,9 @@ import { useQuery } from '@tanstack/react-query'
 import { CollectionDetails } from '@/types/collection'
 import { getJson } from '@/lib/api-client'
 import { readInlinePayload } from '@/lib/inline-payload'
+import { getMediaCrawlerImageUrl } from '@/lib/media'
 import { collectionDescription } from '@/lib/seo-description'
 import { collectionDocHeading } from '@/lib/seo-title'
-import { getImageURL } from '@/lib/utils'
 import { useLocationPathname } from '@/hooks/use-location-pathname'
 import { useServedMetadata } from '@/hooks/use-served-metadata'
 import { useShownError } from '@/hooks/use-shown-error'
@@ -54,9 +54,7 @@ export default function CollectionFallbackPage() {
           title: data.name,
           docHeading: collectionDocHeading(data.name),
           description: collectionDescription(data.name, data.overview),
-          image: data.backdrop_path
-            ? getImageURL(data.backdrop_path)
-            : undefined,
+          image: getMediaCrawlerImageUrl(data.backdrop_path) ?? undefined,
         }
       : null
   )

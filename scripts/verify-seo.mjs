@@ -198,6 +198,7 @@ const SNIPPET_PAGES = [
   '/reels',
   '/match-night',
   '/watch-together',
+  '/tv',
   '/support',
   '/disclaimer',
   '/privacy',
@@ -230,6 +231,43 @@ for (const path of new Set(SNIPPET_PAGES)) {
     `named      ${path}`,
     emptyLabels === 0,
     `${emptyLabels} empty aria-label`
+  )
+}
+
+// ---- pictures a crawler may fetch ------------------------------------------
+// wsrv.nl's robots.txt bars every crawler, and Google reads og:image and the
+// <img> src, so a poster there never reached Google Images: 0 impressions from
+// 2026-11-01 to 12-27. Browsers still load wsrv, from the srcset.
+for (const path of [
+  '/',
+  '/movies/550',
+  TAIL_ID,
+  '/person/287',
+  '/movies/genre/action',
+]) {
+  const { status, html } = await get(path)
+  const barred = [
+    ...html.matchAll(/<img\b[^>]*?\ssrc="(https:\/\/wsrv\.nl\/[^"]*)"/g),
+    ...html.matchAll(
+      /<meta (?:property|name)="(?:og|twitter):image" content="(https:\/\/wsrv\.nl\/[^"]*)"/g
+    ),
+  ].map((m) => m[1])
+  check(
+    `crawlers may fetch every picture  ${path}`,
+    status === 200 && barred.length === 0,
+    `${status}, ${barred.length} on wsrv.nl${barred.length ? `: ${barred[0]}` : ''}`
+  )
+}
+
+// ---- moved titles ----------------------------------------------------------
+{
+  const res = await fetch(`${ORIGIN}/movies/1823449`, {
+    headers: siteHeaders(),
+  })
+  check(
+    'a title TMDB re-filed goes to its new page',
+    res.status === 200 && new URL(res.url).pathname === '/tv-shows/343955',
+    `${res.status} ${res.url}`
   )
 }
 

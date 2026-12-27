@@ -44,8 +44,15 @@ carries a ~300-byte blurred placeholder (`&w=24&encoding=base64`) fetched at bui
 `&we` ("without enlargement") is always sent: TMDB's `original` is not a width,
 and without it a w780 source asked for w=2560 came back 45.8 KB of blur against
 10.1 KB. The loader rewrites `w` and `q` per candidate, so every image has a real
-`srcset`. Bare URLs (`originalImage`, `w500Image`) carry no `output`, so unfurlers
-and sitemaps get the source format.
+`srcset`.
+
+**Crawlers never get a wsrv URL.** wsrv's robots.txt ends `User-agent: *` /
+`Disallow: /*?*`, and Google, Bing and X obey the image host's rules. So the
+sitemap, JSON-LD, og:image, the RSS enclosure (`apiConfig.crawlerImage`) and the
+`src` of every `<img>` (`crawlerSrc`, passed to next/image as `overrideSrc`) name
+`image.tmdb.org`. Browsers pick from the `srcset`, which stays on wsrv. An `<img>`
+with a wsrv `src` must therefore have a wsrv `srcset` or `<source>` too, or the
+visitor downloads the unresized file.
 
 **Share cards** (`lib/og/mosaic.ts`): the Worker's `/api/og/card` returns an SVG
 and wsrv rasterises it, cached by the card's URL. wsrv draws text (Arabic
@@ -182,6 +189,7 @@ the same srcset the `<img>` carries (`wsrvSrcSet`).
 - `lib/tmdbConfig.ts`
   - `apiConfig.{originalImage,w500Image,logoImage,w185Image,w300Image}` — build
     the primary URL.
+  - `crawlerSrc(src)` — the TMDB `src` for an `<img>` whose srcset is on wsrv.
   - `getNextImageFallback(src)` — given a failed URL, return the next stage.
   - `buildWsrvURL(path, width?, quality?, output?)` — the single wsrv URL builder.
   - `demoteFromPrimary` / `markPrimaryImageHostDown` / `subscribePrimaryImageHost`

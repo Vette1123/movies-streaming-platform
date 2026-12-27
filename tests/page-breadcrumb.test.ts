@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 
-// Google shows the breadcrumb in place of the URL; these nine had none.
+// Google shows the breadcrumb in place of the URL; these pages had none.
 it.each([
   ['advertise', 'page'],
   ['kodi', 'page'],
   ['press', 'page'],
   ['start', 'page'],
   ['support', 'page'],
+  ['tv', 'page'],
   ['match-night', 'layout'],
   ['mood', 'layout'],
   ['reels', 'layout'],

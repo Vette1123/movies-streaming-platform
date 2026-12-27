@@ -24,6 +24,11 @@
 /img/favicon.ico         /favicon.ico 301
 /images/favicon.ico      /favicon.ico 301
 
+# Titles TMDB deleted and filed again under another id. `pnpm seo:daily` names a
+# page that still gets clicks from Bing and answers 404: find it on TMDB by name
+# and add the line. This one was Bing's most clicked page on the site.
+/movies/1823449          /tv-shows/343955 301
+
 # A trailing slash would otherwise get Cloudflare's default 307 to the slashless
 # page: a TEMPORARY redirect, so a link posted with a slash never hands its
 # signal to the canonical URL. One rule per path depth (a placeholder matches

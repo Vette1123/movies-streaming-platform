@@ -2,7 +2,8 @@
 // ported from portfolio-v1's daily jobs:
 //   1. resubmit the sitemap index and every child to Search Console and Bing;
 //   2. Search Console: every child listed, read within SITEMAP_STALE_DAYS, no errors;
-//   3. Bing: submission quota, crawl issues, a crawl counter jumping, the index dropping.
+//   3. Bing: submission quota, crawl issues, a crawl counter jumping, the index dropping;
+//   4. every page people clicked from Bing this month still answers.
 // Exits 1 on any problem, so the failed run mails the repo owner.
 //
 // ponytail: no URL Inspection report (portfolio's D1-backed IndexReport). The
@@ -10,11 +11,15 @@
 // dropping out of the index while their sitemap reads stay clean.
 import {
   bingSummary,
+  clickedPages,
+  deadPages,
   gscSitemapProblems,
   readBing,
+  readBingPages,
   readGscSitemaps,
   sitemapFeeds,
 } from './lib/search-engines.mjs'
+import { siteHeaders } from './lib/site-headers.mjs'
 import {
   BING_SITE,
   GSC_SITE,
@@ -58,6 +63,14 @@ if (process.env.BING_API_KEY) {
     )
     for (const l of summary.lines) console.log(`bing: ${l}`)
     problems.push(...summary.problems.map((p) => `bing: ${p}`))
+    const pages = clickedPages(
+      await readBingPages(process.env.BING_API_KEY, BING_SITE)
+    )
+    const dead = await deadPages(pages, siteHeaders())
+    console.log(
+      `bing: ${pages.length} pages with clicks this month, ${dead.length} gone`
+    )
+    problems.push(...dead)
   } catch (e) {
     problems.push(`bing: ${e instanceof Error ? e.message : e}`)
   }
