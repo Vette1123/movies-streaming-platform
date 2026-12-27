@@ -30,7 +30,7 @@
 - **The first version of the hero fix cut the Watch button** at the fold on a small
   sideways phone; the review caught it. Check what moved down, not only what came back.
 - **The share card shipped behind our own firewall.** The rule that drops dead
-  `.jpg` paths answered `/api/og/card.jpg` 403 for everyone, for about 15 minutes.
+  `.jpg` paths answered `/api/og/card.jpg` 403 for everyone, for under 10 minutes.
   The unit tests call the Worker directly and cannot see it; only the live check did.
 - **A 200 and a byte count passed a wrong picture.** The homepage cache rule matched
   the path `/` on any host and ignored the query, and zone rules also run on what a
