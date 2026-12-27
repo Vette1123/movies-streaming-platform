@@ -1,5 +1,7 @@
 import {
   bingSummary,
+  clickedPages,
+  deadPages,
   googleJwt,
   gscSitemapProblems,
   sitemapFeeds,
@@ -241,5 +243,47 @@ describe('bingSummary', () => {
     const r = read(day(20))
     r.GetUrlSubmissionQuota.DailyQuota = 0
     expect(bingSummary(r).problems).toEqual(['URL submission quota is 0 today'])
+  })
+})
+
+describe('a page people click that is gone', () => {
+  const NOW = new Date('2026-12-27T00:00:00Z')
+  const row = (path: string, day: string, Clicks: number) => ({
+    Query: `https://www.reely.space${path}`,
+    Date: `/Date(${Date.parse(day)})/`,
+    Clicks,
+  })
+
+  it('adds up the clicks of the last 30 days, most clicked first', () => {
+    const rows = [
+      row('/movies/1', '2026-12-05', 3),
+      row('/movies/1', '2026-12-12', 4),
+      row('/movies/2', '2026-12-12', 28),
+      row('/movies/3', '2026-12-12', 4),
+      row('/movies/4', '2026-10-01', 90),
+    ]
+    expect(clickedPages(rows, NOW)).toEqual([
+      { url: 'https://www.reely.space/movies/2', clicks: 28 },
+      { url: 'https://www.reely.space/movies/1', clicks: 7 },
+    ])
+  })
+
+  it('names a page that answers 404, and only that', async () => {
+    const pages = [
+      { url: 'https://www.reely.space/movies/1823449', clicks: 28 },
+      { url: 'https://www.reely.space/movies/2', clicks: 9 },
+      { url: 'https://www.reely.space/movies/3', clicks: 6 },
+    ]
+    const status: Record<string, number> = {
+      '1823449': 404,
+      '2': 200,
+      '3': 503,
+    }
+    const impl = async (url: string) =>
+      new Response('', { status: status[url.split('/').pop() ?? ''] })
+    const problems = await deadPages(pages, {}, impl as typeof fetch)
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('/movies/1823449')
+    expect(problems[0]).toContain('28 clicks')
   })
 })

@@ -9,7 +9,7 @@ import { MultiSeriesDetailsRequestProps } from '@/types/series-details'
 import { getJson } from '@/lib/api-client'
 import { HERO_BACKING_ATTR } from '@/lib/hero-preload'
 import { readInlinePayload } from '@/lib/inline-payload'
-import { getMediaHeroImageUrl } from '@/lib/media'
+import { getMediaCrawlerImageUrl } from '@/lib/media'
 import { mediaDescription } from '@/lib/seo-description'
 import { mediaDocHeading, mediaHeading } from '@/lib/seo-title'
 import { useLocationPathname } from '@/hooks/use-location-pathname'
@@ -77,7 +77,7 @@ function servedMetadata(payload?: Payload) {
       overview: details.overview,
     }),
     image:
-      getMediaHeroImageUrl(details.backdrop_path, details.poster_path) ??
+      getMediaCrawlerImageUrl(details.backdrop_path, details.poster_path) ??
       undefined,
     ogType: kind === 'series' ? 'video.tv_show' : 'video.movie',
   }

@@ -75,6 +75,15 @@ describe('IMAGE_RESCUE_SCRIPT, refused', () => {
     expect(image.src).toBe('https://image.tmdb.org/t/p/w1280/abc.jpg')
   })
 
+  // `src` names TMDB for Google Images; only the srcset is on wsrv.
+  it('moves an image whose src is already TMDB but whose srcset failed', () => {
+    const origin = 'https://image.tmdb.org/t/p/w1280/abc.jpg'
+    const image = fakeImage('', { src: origin, srcset: `${WSRV} 1200w` })
+    installRescue().listener({ target: image })
+    expect(image.src).toBe(origin)
+    expect(image.removed).toEqual(['srcset', 'sizes'])
+  })
+
   it('keeps a poster at the size it already asked for', () => {
     const image = fakeImage(
       'https://wsrv.nl/?url=https://image.tmdb.org/t/p/w500/p.jpg&w=300&q=70'

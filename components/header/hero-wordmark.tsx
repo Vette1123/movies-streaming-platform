@@ -4,6 +4,7 @@ import React from 'react'
 
 import { heroTitleState } from '@/lib/hero-title'
 import { imageShown, rememberImage } from '@/lib/image-memory'
+import { crawlerSrc } from '@/lib/tmdbConfig'
 import {
   cn,
   getLogoImageSrcSet,
@@ -131,7 +132,8 @@ export function HeroWordmark({
       {/* eslint-disable-next-line @next/next/no-img-element -- static export, srcset written by hand below */}
       <img
         ref={logoRef}
-        src={logoUrl!}
+        // For crawlers; browsers read the srcset (crawlerSrc says why).
+        src={crawlerSrc(logoUrl)}
         // A plain <img> gets no srcset from next/image, so the widths are
         // written by hand: see getLogoImageSrcSet.
         srcSet={getLogoImageSrcSet(logoPath!)}

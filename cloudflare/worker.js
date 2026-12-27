@@ -112,7 +112,6 @@ import {
   mediaHeading,
 } from '@/lib/seo-title'
 import { isUpstreamUnavailable, nullIfNotFound } from '@/lib/upstream'
-import { getPosterImageURL } from '@/lib/utils'
 
 /** 6h, matching the deploy cadence that refreshes the static half of the site. */
 const CACHE_CONTROL = 'public, max-age=3600, s-maxage=21600'
@@ -1774,9 +1773,7 @@ async function handleListPage(match, env, url) {
     heading: list.name,
     title: list.name,
     description: listDescription(list.description, count, list.owner),
-    image:
-      mosaic ||
-      (items[0]?.poster_path ? getPosterImageURL(items[0].poster_path) : ''),
+    image: mosaic || getMediaCrawlerImageUrl(null, items[0]?.poster_path) || '',
     imageWidth: mosaic ? OG_WIDTH : null,
     imageHeight: mosaic ? OG_HEIGHT : null,
     canonical: `${siteUrl}/l/${slug}`,

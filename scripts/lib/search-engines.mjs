@@ -327,3 +327,52 @@ export function bingSummary({
     problems.push(`in index fell to ${last.InIndex} from ${best} this week`)
   return { lines, problems }
 }
+
+/** A page needs this many Bing clicks in CLICK_DAYS to be worth a mail when it dies. */
+export const MIN_CLICKS = 5
+export const CLICK_DAYS = 30
+
+/** Bing's clicks per page and week. */
+export async function readBingPages(key, site, fetchImpl = fetch) {
+  const res = await fetchImpl(
+    `${BING_API}/GetPageStats?siteUrl=${encodeURIComponent(site)}&apikey=${encodeURIComponent(key)}`
+  )
+  const text = await res.text()
+  if (!res.ok)
+    throw new Error(`bing GetPageStats ${res.status} ${bingReason(text)}`)
+  return JSON.parse(text).d ?? []
+}
+
+/** The pages with MIN_CLICKS or more in the last CLICK_DAYS, most clicked first. */
+export function clickedPages(rows, now = new Date()) {
+  const since = new Date(now.getTime() - CLICK_DAYS * DAY_MS)
+    .toISOString()
+    .slice(0, 10)
+  const clicks = new Map()
+  for (const row of rows)
+    if (bingDay(row.Date) >= since)
+      clicks.set(row.Query, (clicks.get(row.Query) ?? 0) + row.Clicks)
+  return [...clicks]
+    .filter(([, n]) => n >= MIN_CLICKS)
+    .map(([url, n]) => ({ url, clicks: n }))
+    .sort((a, b) => b.clicks - a.clicks)
+}
+
+/**
+ * The clicked pages that answer 404 or 410. TMDB deletes a title and files it
+ * again under another id; the ledger probe then drops the old URL from the
+ * sitemap and nothing said that Bing's most clicked page had died (2026-12-27).
+ * One at a time: there are a handful, and each may cost a Worker invocation.
+ */
+export async function deadPages(pages, headers, fetchImpl = fetch) {
+  const problems = []
+  for (const { url, clicks } of pages) {
+    const res = await fetchImpl(url, { headers })
+    await res.body?.cancel()
+    if (res.status !== 404 && res.status !== 410) continue
+    problems.push(
+      `${url} answers ${res.status} and had ${clicks} clicks in ${CLICK_DAYS} days: find the title's new id on TMDB and add a 301 to public/_redirects`
+    )
+  }
+  return problems
+}

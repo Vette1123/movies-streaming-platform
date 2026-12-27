@@ -291,6 +291,11 @@ export function staticRoutes(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly',
       priority: 0.6,
     },
+    {
+      url: `${baseUrl}/tv`,
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
     // Google's OAuth brand review fetches both of these directly, and a page a
     // reviewer has to be able to read is a page worth being in the sitemap.
     {

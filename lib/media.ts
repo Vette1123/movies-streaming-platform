@@ -4,7 +4,7 @@ import {
   SHARE_IMAGE_HEIGHT,
   SHARE_IMAGE_WIDTH,
 } from '@/lib/tmdbConfig'
-import { getPosterImageURL, getShareImageURL, itemRedirect } from '@/lib/utils'
+import { itemRedirect } from '@/lib/utils'
 
 // Movies expose `title` / `release_date`; series expose `name` / `first_air_date`.
 // These resolvers pick whichever field the shape carries so display and tracking
@@ -96,34 +96,21 @@ export function getMediaShareImage(
 ): ShareImage | null {
   if (backdropPath)
     return {
-      url: getShareImageURL(backdropPath),
+      url: apiConfig.crawlerImage(backdropPath, 'w1280'),
       width: SHARE_IMAGE_WIDTH,
       height: SHARE_IMAGE_HEIGHT,
     }
   if (posterPath)
-    return { url: getPosterImageURL(posterPath), width: 500, height: 750 }
+    return { url: apiConfig.crawlerImage(posterPath), width: 500, height: 750 }
   return null
 }
 
-// Detail-hero art for metadata: the share image's URL alone.
-export function getMediaHeroImageUrl(
-  backdropPath?: string | null,
-  posterPath?: string | null
-): string | null {
-  return getMediaShareImage(backdropPath, posterPath)?.url ?? null
-}
-
-/**
- * A title's JSON-LD image: the same art as getMediaShareImage, on TMDB's
- * origin, because Google may not crawl wsrv.nl (see apiConfig.crawlerImage).
- */
+/** The share image's URL alone: JSON-LD and the fallback shells' metadata. */
 export function getMediaCrawlerImageUrl(
   backdropPath?: string | null,
   posterPath?: string | null
 ): string | null {
-  if (backdropPath) return apiConfig.crawlerImage(backdropPath, 'w1280')
-  if (posterPath) return apiConfig.crawlerImage(posterPath)
-  return null
+  return getMediaShareImage(backdropPath, posterPath)?.url ?? null
 }
 
 /**

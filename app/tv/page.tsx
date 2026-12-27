@@ -5,6 +5,7 @@ import { Check, Minus } from 'lucide-react'
 import { siteConfig } from '@/config/site'
 import { DEFAULT_SHARE_IMAGE } from '@/lib/og/share-image'
 import { withSiteSocial } from '@/lib/page-metadata'
+import { PageBreadcrumb } from '@/lib/structured-data'
 import { TV_APK_PATH } from '@/lib/tv-mode'
 import { buttonVariants } from '@/components/ui/button'
 import { TvDownload } from '@/components/support/tv-download'
@@ -12,7 +13,7 @@ import { TvLinkPreview } from '@/components/support/tv-link-preview'
 
 const TITLE = `${siteConfig.name} on your TV`
 const DESCRIPTION =
-  'Install the Reely app on your Android TV, Google TV, Fire TV or IPTV box, and browse the whole catalogue with the remote.'
+  'Install the free Reely app on your Android TV, Google TV, Fire TV or IPTV box, then browse, search and play movies and TV shows with just your TV remote.'
 
 const APK_URL = `https://www.reely.space${TV_APK_PATH}`
 
@@ -20,7 +21,6 @@ export const metadata: Metadata = withSiteSocial({
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: '/tv' },
-  robots: { index: false, follow: false },
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
@@ -66,6 +66,7 @@ const NOT_YET = [
 export default function TvPage() {
   return (
     <div className="container max-w-(--breakpoint-lg) space-y-16 py-24 lg:pt-28">
+      <PageBreadcrumb name="TV app" url="/tv" />
       <section className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
         <div className="min-w-0 space-y-6">
           <h1 className="text-4xl font-bold tracking-tighter text-balance md:text-5xl">
