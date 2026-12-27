@@ -52,6 +52,15 @@ describe('mosaicUrl', () => {
 })
 
 describe('mosaicRenderUrl', () => {
+  it('names the drawing, so a card wsrv stored wrong is drawn again', () => {
+    const url = mosaicRenderUrl(
+      { title: 'a', subtitle: 'b', posters: ['/a.jpg'] },
+      SITE
+    )
+    const source = new URL(new URL(url).searchParams.get('url') ?? '')
+    expect(Number(source.searchParams.get('v'))).toBeGreaterThanOrEqual(2)
+  })
+
   it('asks wsrv to rasterise the Worker card at the unfurl size', () => {
     const card = parseMosaicCard(cardParams(build()))
     if (!card) throw new Error('no card')

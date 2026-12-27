@@ -29,6 +29,16 @@
 
 - **The first version of the hero fix cut the Watch button** at the fold on a small
   sideways phone; the review caught it. Check what moved down, not only what came back.
+- **The share card shipped behind our own firewall.** The rule that drops dead
+  `.jpg` paths answered `/api/og/card.jpg` 403 for everyone, for about 15 minutes.
+  The unit tests call the Worker directly and cannot see it; only the live check did.
+- **A 200 and a byte count passed a wrong picture.** The homepage cache rule matched
+  the path `/` on any host and ignored the query, and zone rules also run on what a
+  Worker fetches. Every `wsrv.nl/?url=…` shared one cache entry, so posters in share
+  cards had been wrong since 2026-10-30, and serving the finished card the same way
+  made every card the same picture. Found by opening the file.
+- A branch cut from `origin/main` without a fetch was cut from before the merge, and
+  its red test was red for the wrong reason.
 
 ## What worked
 
@@ -43,3 +53,6 @@
 - **Turn the phone sideways** when checking anything sized in `svh`.
 - **A placeholder copies the real element's box**, not one that looks about right.
 - **A late line gets its space only while it is really coming**, or it is a blank.
+- **Zone rules (cache, firewall) run on the Worker's own fetches and on every new
+  path.** Name the host in a cache rule, and try a new address on live as a stranger.
+- **For a picture, open the file.** Status, type and size all passed a wrong one.

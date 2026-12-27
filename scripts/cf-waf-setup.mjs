@@ -257,6 +257,14 @@ const PROBE_EXTENSIONS = [
 // each (~30/day against a 100k cap) and buys a clean, honest 404.
 const DEAD_IMAGE_EXTENSIONS = ['.jpg', '.jpeg']
 
+/**
+ * The share card (lib/og/mosaic.ts), exempt like CALENDAR_PREFIX: what fetches
+ * the SVG is wsrv's rasteriser, not a browser. It reads public poster art and
+ * nothing else. The picture itself is /api/og/card.jpg, the one .jpg path this
+ * site answers, so the dead-image rule below has to let it through too.
+ */
+const OG_CARD_PREFIX = '/api/og/'
+
 const endsWithAny = (extensions) =>
   extensions
     .map((ext) => `ends_with(http.request.uri.path, "${ext}")`)
@@ -264,7 +272,8 @@ const endsWithAny = (extensions) =>
 
 const DEAD_EXTENSION_EXPR =
   `(${endsWithAny(PROBE_EXTENSIONS)})` +
-  ` or ((${endsWithAny(DEAD_IMAGE_EXTENSIONS)}) and not cf.client.bot)`
+  ` or ((${endsWithAny(DEAD_IMAGE_EXTENSIONS)}) and not cf.client.bot` +
+  ` and not starts_with(http.request.uri.path, "${OG_CARD_PREFIX}"))`
 
 // Crawlers this site refuses, enforced rather than requested.
 //
@@ -377,13 +386,6 @@ const EXEMPT_PATHS = REVIEW_PATHS
  * indexed lookup and returns an empty calendar.
  */
 const CALENDAR_PREFIX = '/api/calendar/'
-
-/**
- * The share-card SVG (lib/og/mosaic.ts). Same exemptions, same reason: what
- * fetches it is wsrv's rasteriser, not a browser. It reads public poster art and
- * nothing else.
- */
-const OG_CARD_PREFIX = '/api/og/'
 
 /**
  * Own-library ingest (scripts/library-ingest.mjs). Same exemptions, same
@@ -738,7 +740,14 @@ const CACHEABLE_PATHS =
 // RSC still renders on the Worker (cheap, and it's a fraction of traffic).
 const NOT_RSC = '(not any(http.request.headers["rsc"][*] == "1"))'
 
-const CACHEABLE_EXPR = `${NOT_RSC} and (${CACHEABLE_PATHS})`
+// This zone's rules also run on what our Worker FETCHES, other people's hosts
+// included. Without a host here, every `https://wsrv.nl/?url=…` matched the
+// homepage's `/` with its query string ignored, so all of them shared one cache
+// entry: from 2026-10-30 to 2026-12-27 each poster in a share card came back as
+// whichever picture had been fetched first.
+const OUR_HOSTS = `ends_with(http.host, "${ZONE_NAME}")`
+
+const CACHEABLE_EXPR = `${OUR_HOSTS} and ${NOT_RSC} and (${CACHEABLE_PATHS})`
 
 // LIVE. It was documented here as a known no-op — that was measured 2026-08-01,
 // under OpenNext, and it was true then for a structural reason: Cache Rules

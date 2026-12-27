@@ -262,21 +262,48 @@ for (const path of [
 
 // A list's or a profile's share card: composed on request, sent from our host.
 {
-  const card = new URLSearchParams({
-    t: 'Share card check',
-    s: 'seo:verify',
-    p: '/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg',
-  })
-  const res = await fetch(`${ORIGIN}/api/og/card.jpg?${card}`, {
-    headers: siteHeaders(),
-    redirect: 'manual',
-  })
-  const type = res.headers.get('content-type') ?? ''
-  const bytes = (await res.arrayBuffer()).byteLength
+  const cardOf = (posters) =>
+    new URLSearchParams({ t: 'Share card check', s: 'seo:verify', p: posters })
+  const posters = [
+    '/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg',
+    '/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg',
+  ]
+  const [svg, ...cards] = await Promise.all([
+    fetch(`${ORIGIN}/api/og/card?${cardOf(posters.join(','))}`, {
+      headers: siteHeaders(),
+    }).then((res) => res.text()),
+    ...posters.map(async (poster) => {
+      const res = await fetch(`${ORIGIN}/api/og/card.jpg?${cardOf(poster)}`, {
+        headers: siteHeaders(),
+        redirect: 'manual',
+      })
+      const type = res.headers.get('content-type') ?? ''
+      const bytes = Buffer.from(await res.arrayBuffer())
+      return {
+        ok: res.status === 200 && type === 'image/jpeg',
+        type,
+        res,
+        bytes,
+      }
+    }),
+  ])
   check(
     'a share card is a picture on our own host',
-    res.status === 200 && type === 'image/jpeg' && bytes > 5000,
-    `${res.status} ${type} ${bytes} bytes`
+    cards.every(({ ok, bytes }) => ok && bytes.length > 5000),
+    cards
+      .map(
+        ({ res, type, bytes }) => `${res.status} ${type} ${bytes.length} bytes`
+      )
+      .join(', ')
+  )
+  // A 200 hid it for two months: the zone cache handed every fetch to wsrv the
+  // same picture, so a card's wallpaper and posters were one image.
+  const drawn = [...svg.matchAll(/xlink:href="data:[^,]+,([^"]+)"/g)]
+  const distinct = new Set(drawn.map((m) => m[1])).size
+  check(
+    'every picture in a share card is its own',
+    distinct === 3 && !cards[0].bytes.equals(cards[1].bytes),
+    `${distinct} different of 3 in one card`
   )
 }
 
