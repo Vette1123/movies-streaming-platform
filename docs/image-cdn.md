@@ -57,7 +57,10 @@ visitor downloads the unresized file.
 **Share cards** (`lib/og/mosaic.ts`): the Worker's `/api/og/card` returns an SVG,
 wsrv rasterises it, and `/api/og/card.jpg` serves that JPG from our own host, so a
 crawler that obeys robots.txt gets the picture. The Worker caches it by card; if
-wsrv fails it redirects to the first poster on `image.tmdb.org`, uncached. wsrv
+wsrv fails it redirects to the first poster on `image.tmdb.org`, uncached. Our
+zone's cache and firewall rules also run on what the Worker fetches and on this
+path: the cache rule names our hosts and the dead-image rule exempts `/api/og/`
+(`scripts/cf-waf-setup.mjs`). Wrong cards stay at wsrv until `DRAWING` goes up. wsrv
 draws text (Arabic included) and embedded data URIs, not a remote `<image href>`.
 
 ## Before hydration

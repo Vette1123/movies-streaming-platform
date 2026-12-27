@@ -113,10 +113,13 @@ export function mosaicUrl(
   return `${siteUrl}${OG_CARD_IMAGE_PATH}?${query}`
 }
 
+/** Raise it when a drawn card is wrong: wsrv keeps what it drew, by address. */
+const DRAWING = '2'
+
 /** Where wsrv turns the card's SVG into the JPG. Only the Worker asks for it. */
 export function mosaicRenderUrl(card: MosaicCard, siteUrl: string): string {
   const source = encodeURIComponent(
-    `${siteUrl}${OG_CARD_PATH}?${cardQuery(card)}`
+    `${siteUrl}${OG_CARD_PATH}?${cardQuery(card)}&v=${DRAWING}`
   )
   return `https://wsrv.nl/?url=${source}&w=${OG_WIDTH}&h=${OG_HEIGHT}&q=80&output=jpg`
 }
