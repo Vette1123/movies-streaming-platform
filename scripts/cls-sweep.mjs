@@ -50,6 +50,17 @@ const CASES = [
   { name: 'mood', path: '/mood?mood=cozy', w: 1280, h: 700 },
   { name: 'home, phone', path: '/', w: 390, h: 760, mobile: true },
   { name: 'tv, phone', path: '/tv-shows/1399', w: 390, h: 760, mobile: true },
+  // 2026-12-27: the copy over the artwork jumped on small phones, for people
+  // who had watched part of the series. A first visit never shows it.
+  {
+    name: 'returning viewer',
+    path: '/tv-shows/261305',
+    w: 360,
+    h: 640,
+    mobile: true,
+    watched: { id: 261305, season: 1, episode: 2 },
+  },
+  { name: 'home, android', path: '/', w: 412, h: 780, mobile: true },
 ].filter((c) => c.name.includes(only) || c.path === only)
 if (CASES.length === 0) {
   console.error(`No page matches "${only}", so nothing was measured.`)
@@ -67,7 +78,23 @@ new PerformanceObserver((l) => {
     window.__shifts.push({ value: e.value, at: Math.round(e.startTime), nodes: (e.sources || []).map((s) => label(s.node) + ' y' + Math.round(s.previousRect.y) + '>' + Math.round(s.currentRect.y) + ' h' + Math.round(s.previousRect.height) + '>' + Math.round(s.currentRect.height) + ' x' + Math.round(s.previousRect.x) + '>' + Math.round(s.currentRect.x)) })
 }).observe({ type: 'layout-shift', buffered: true })`
 
-async function run({ name, path, w, h, mobile = false }, port) {
+/** The two stores a watched episode lands in (hooks/use-series-progress.ts). */
+const watchedScript = ({ id, season, episode }) => {
+  const at = '2026-12-20T20:00:00.000Z'
+  const entry = { id, type: 'series', season, episode, name: 'A series' }
+  const stores = {
+    watchedItems: [{ ...entry, modified_at: at, added_at: at }],
+    completedItems: [{ ...entry, episode: episode - 1, completed_at: at }],
+  }
+  return Object.entries(stores)
+    .map(
+      ([k, v]) =>
+        `localStorage.setItem('${k}', ${JSON.stringify(JSON.stringify(v))})`
+    )
+    .join(';')
+}
+
+async function run({ name, path, w, h, mobile = false, watched }, port) {
   const lines = []
   // The field's worst Backs are document loads, which bfcache would hide.
   const browser = await openHeadlessChrome({
@@ -143,6 +170,10 @@ async function run({ name, path, w, h, mobile = false }, port) {
     await send('Fetch.enable', { patterns: [{ urlPattern: `${origin}/*` }] })
     await send('Page.enable')
     await send('Page.addScriptToEvaluateOnNewDocument', { source: OBSERVER })
+    if (watched)
+      await send('Page.addScriptToEvaluateOnNewDocument', {
+        source: `try{${watchedScript(watched)}}catch{}`,
+      })
     await send('Page.navigate', { url: origin + path })
     await settle(4000)
     const title = await evaluate('document.title')

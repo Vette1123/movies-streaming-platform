@@ -6,6 +6,7 @@ import { SeriesDetails } from '@/types/series-details'
 import { REELY_SOURCE_ID } from '@/config/sources'
 import { upcomingEpisode } from '@/lib/airing'
 import { STREAM_EMBED_ALLOW } from '@/lib/embed-policy'
+import { heroBox } from '@/lib/hero-box'
 import { getMediaTitle } from '@/lib/media'
 import { warmReelyTicket } from '@/lib/pro/ticket-cache'
 import { cn } from '@/lib/utils'
@@ -14,6 +15,7 @@ import { useHasHoverPointer } from '@/hooks/use-device-tier'
 import { useMagnetic } from '@/hooks/use-magnetic'
 import { useMounted } from '@/hooks/use-mounted'
 import { useIntentProps } from '@/hooks/use-prefetch-intent'
+import { useScrollToTop } from '@/hooks/use-scroll-to-top'
 import { type StreamSourceControl } from '@/hooks/use-stream-source'
 import { buttonVariants } from '@/components/ui/button'
 import {
@@ -265,6 +267,7 @@ export const DetailsHero = ({
   // starts, then unmount it. This was a framer AnimatePresence; doing it with
   // CSS + one timer removes the motion runtime from every details page.
   const [copyGone, setCopyGone] = React.useState(false)
+  const { scrollToTop } = useScrollToTop()
   React.useEffect(() => {
     // Closing the player resets it, so the next play animates out again.
     const timer = setTimeout(
@@ -421,20 +424,26 @@ export const DetailsHero = ({
     />
   ) : null
 
-  // Hero fills exactly one viewport and never exceeds it — the whole hero is
-  // visible on load with no scroll to see the buttons, and no oversized band
-  // pushing content down. Uses 100svh (small viewport height), NOT dvh: dvh is
+  // Hero fills one viewport — the whole hero is visible on load with no scroll to
+  // see the buttons, and no oversized band pushing content down. It grows only
+  // when its copy cannot fit (lib/hero-box.ts). Uses 100svh (small viewport height), NOT dvh: dvh is
   // dynamic and re-resolves as the mobile URL bar hides/shows on scroll, which
   // resizes the hero and reflows the page (visible jitter). svh is fixed to the
   // URL-bar-visible height, so the hero never recalculates while scrolling.
-  // Inline height (not a Tailwind class) so it can't be dropped from the CSS
-  // bundle; object-cover fills the box edge-to-edge (a little crop on the 16:9
+  // object-cover fills the box edge-to-edge (a little crop on the 16:9
   // backdrop is the trade for fitting the viewport).
+  const box = heroBox(isIframeShown)
+  // A hero taller than the screen is back to one screen once it plays, so a
+  // viewer who had scrolled to the button would find the player above them.
+  const playFromHero = () => {
+    playVideo()
+    scrollToTop()
+  }
   return (
     <>
       <section
         className="relative isolate w-full overflow-hidden"
-        style={{ height: '100svh' }}
+        style={box.section}
       >
         <HeroImage movie={media} priority blurDataURL={blurDataURL} />
         <div className="relative z-50 container h-full max-w-(--breakpoint-2xl)">
@@ -448,18 +457,13 @@ export const DetailsHero = ({
                 // On play it fades and slides left, then unmounts after 300ms
                 // (the timer above); motion-reduce hides it at once.
                 //
-                // absolute, NOT in flow — this is the layout shift on "Watch".
+                // absolute once playing — this is the layout shift on "Watch".
                 // The copy and the player are siblings in one flex box, so for
                 // the ~300ms the exit animation is still running BOTH would be
                 // laid out: the iframe gets sized next to a stack that is on
                 // its way out, then snaps to full width the frame it unmounts.
                 // Out of flow, the iframe gets the whole box from the moment it
                 // appears and the exit animates over the top.
-                //
-                // The padding is the container's own gutter (the container
-                // utility in styles/globals.css): absolute inset-0 spans its
-                // padding box, so without it the copy would not line up with
-                // the sections below.
                 //
                 // Bottom-anchored, left-aligned: the homepage hero's editorial
                 // column, so a title reads the same on both pages. pt-20 keeps
@@ -471,10 +475,12 @@ export const DetailsHero = ({
                 // player-open rule beside it). 112px clears the prompt on a
                 // phone; from lg it is 96px.
                 className={cn(
-                  'absolute inset-0 flex flex-col justify-end px-5 pt-20 pb-28 transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none sm:px-8 lg:pb-24',
+                  'flex flex-col justify-end pt-20 pb-28 transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none lg:pb-24 [@media(max-height:500px)]:pt-16',
+                  box.copyClass,
                   isIframeShown &&
                     'pointer-events-none translate-x-[-150px] opacity-0'
                 )}
+                style={box.copy}
                 // On the stack, not the button: a touch anywhere in it bubbles
                 // up here, and every control in it leads to the same player.
                 {...stackIntent}
@@ -544,7 +550,7 @@ export const DetailsHero = ({
                       </div>
                     ) : (
                       <PlayButton
-                        onClick={playVideo}
+                        onClick={playFromHero}
                         media={media}
                         target={playTarget}
                         isResume={isResume}

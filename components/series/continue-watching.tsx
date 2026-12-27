@@ -11,6 +11,9 @@ interface ContinueWatchingProps {
   // The caller leaves it out when the play button is aimed somewhere else (a
   // ?season/?episode link), so the name never captions the wrong episode.
   episodeName?: string
+  // The name is on its way. Its line is held open until it lands: this block sits
+  // in a bottom-anchored column, so a late line pushed the title up the screen.
+  namePending?: boolean
 }
 
 const progressLabel = (progress: SeriesProgress) => {
@@ -28,6 +31,7 @@ const progressLabel = (progress: SeriesProgress) => {
 export const ContinueWatching = ({
   progress,
   episodeName,
+  namePending = false,
 }: ContinueWatchingProps) => {
   const { resume, totalEpisodes, completedCount, percent, isReady } = progress
   if (!isReady) return null
@@ -38,13 +42,17 @@ export const ContinueWatching = ({
     // bottom-up scrim that already carries the title and synopsis, and takes
     // the same text shadow they do.
     <div className="flex w-full max-w-md flex-col gap-2 [text-shadow:0_1px_3px_rgba(0,0,0,0.8)]">
-      {resume && episodeName && (
-        <p className="line-clamp-1 text-sm font-medium text-white/90">
-          “{episodeName}”
+      {resume && (episodeName || namePending) && (
+        <p
+          // An Arabic or Hebrew name reads, and is cut short, from its own side.
+          dir="auto"
+          className="line-clamp-1 min-h-lh text-sm font-medium text-white/90"
+        >
+          {episodeName && `“${episodeName}”`}
         </p>
       )}
       {totalEpisodes > 0 && (
-        <div className="flex w-full items-center gap-3">
+        <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
           <div
             role="progressbar"
             aria-valuenow={percent}
@@ -58,7 +66,7 @@ export const ContinueWatching = ({
               style={{ width: `${percent}%` }}
             />
           </div>
-          <span className="shrink-0 text-xs text-white/80 tabular-nums">
+          <span className="text-xs text-white/80 tabular-nums">
             {progressLabel(progress)}
           </span>
         </div>

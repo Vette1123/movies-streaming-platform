@@ -50,5 +50,7 @@ export const heroActionIconOnly = 'sm:w-11 sm:gap-0 sm:px-0 sm:[&>span]:hidden'
 // focus ring, which is a box-shadow too.
 export const heroWatchButton = cn(
   buttonVariants({ variant: 'watchNow', size: '2xl' }),
+  // A floor, not a height: at 200% text "Resume S1 · E2" takes two lines.
+  'h-auto min-h-11 py-1',
   'rounded-full px-5 text-lg shadow-[0_0_28px_-4px_rgb(99_102_241/0.55)] sm:px-12 sm:text-xl'
 )

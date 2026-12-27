@@ -2,10 +2,11 @@
  * The picture a shared list or profile shows when somebody pastes the link.
  *
  * A poster mosaic, 1200x630: a blurred wallpaper, a row of posters and two lines
- * of text. The Worker answers `/api/og/card` with an SVG and wsrv rasterises it,
- * so the page only ever builds a URL, and wsrv's cache holds the result. A canvas
- * does not exist in workerd and a WASM rasteriser would not fit the 10ms CPU
- * budget; an SVG is only a string.
+ * of text. The Worker answers `/api/og/card` with an SVG, wsrv rasterises it, and
+ * the Worker hands the result out at `/api/og/card.jpg`: wsrv's robots.txt bars
+ * every crawler, so og:image has to name this site. A canvas does not exist in
+ * workerd and a WASM rasteriser would not fit the 10ms CPU budget; an SVG is only
+ * a string, and the JPG is streamed through untouched.
  *
  * The posters are embedded as data URIs because wsrv's renderer will not fetch a
  * remote `<image href>` (measured: it draws nothing). wsrv draws text, Arabic
@@ -21,6 +22,9 @@ export const OG_HEIGHT = 630
 
 /** Where the Worker serves the card. WAF-exempt: wsrv's fetcher is a machine. */
 export const OG_CARD_PATH = '/api/og/card'
+
+/** The finished picture, and the only address a page may name. */
+export const OG_CARD_IMAGE_PATH = `${OG_CARD_PATH}.jpg`
 
 const POSTER_WIDTH = 190
 const POSTER_HEIGHT = 285
@@ -84,6 +88,9 @@ const safePosters = (posters: MosaicInput['posters']) =>
     )
     .slice(0, MAX_POSTERS)
 
+const cardQuery = ({ title, subtitle, posters }: MosaicCard) =>
+  new URLSearchParams({ t: title, s: subtitle, p: posters.join(',') })
+
 /**
  * The mosaic URL, or null when there is nothing to draw.
  *
@@ -98,12 +105,19 @@ export function mosaicUrl(
   const paths = safePosters(posters)
   if (paths.length === 0) return null
 
-  const card = new URLSearchParams({
-    t: fitLine(title, TITLE_MAX),
-    s: fitLine(subtitle, SUBTITLE_MAX),
-    p: paths.join(','),
+  const query = cardQuery({
+    title: fitLine(title, TITLE_MAX),
+    subtitle: fitLine(subtitle, SUBTITLE_MAX),
+    posters: paths,
   })
-  const source = encodeURIComponent(`${siteUrl}${OG_CARD_PATH}?${card}`)
+  return `${siteUrl}${OG_CARD_IMAGE_PATH}?${query}`
+}
+
+/** Where wsrv turns the card's SVG into the JPG. Only the Worker asks for it. */
+export function mosaicRenderUrl(card: MosaicCard, siteUrl: string): string {
+  const source = encodeURIComponent(
+    `${siteUrl}${OG_CARD_PATH}?${cardQuery(card)}`
+  )
   return `https://wsrv.nl/?url=${source}&w=${OG_WIDTH}&h=${OG_HEIGHT}&q=80&output=jpg`
 }
 

@@ -9,6 +9,7 @@ import {
   SPONSOR_TIER_IDS,
   sponsorCheckoutUrl,
 } from '@/config/support'
+import { isInstallQuiet } from '@/lib/install-nudge'
 
 // The Buy Me a Coffee account was suspended on 2026-11-06. Every link to it now
 // sends money (or a supporter) to a dead page, so nothing live may name it.
@@ -102,8 +103,9 @@ describe('paying for a plan', () => {
   })
 
   it('no install bar floats over the prices', () => {
-    expect(readFileSync('components/pwa/install-prompt.tsx', 'utf8')).toMatch(
-      /QUIET_ROUTES = \[[^\]]*'\/support'/
+    expect(isInstallQuiet('/support')).toBe(true)
+    expect(readFileSync('components/pwa/install-prompt.tsx', 'utf8')).toContain(
+      'if (isInstallQuiet(pathname)) return null'
     )
   })
 
