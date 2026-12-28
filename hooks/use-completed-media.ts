@@ -39,8 +39,28 @@ interface CompletedMediaHookResult {
   ) => boolean
   toggleMovieCompleted: (movie: MovieDetails) => void
   toggleEpisodeCompleted: (meta: EpisodeCompletionMeta) => void
-  markEpisodesCompleted: (metas: EpisodeCompletionMeta[]) => void
+  /** Returns the ones it added, so the caller can offer to take them back. */
+  markEpisodesCompleted: (
+    metas: EpisodeCompletionMeta[]
+  ) => EpisodeCompletionMeta[]
+  unmarkEpisodes: (metas: EpisodeCompletionMeta[]) => void
 }
+
+/** The list without these episodes, and with everything else untouched. */
+export const withoutEpisodes = (
+  items: WatchedItem[],
+  metas: EpisodeCompletionMeta[]
+): WatchedItem[] =>
+  items.filter(
+    (item) =>
+      item.type !== 'series' ||
+      !metas.some(
+        (meta) =>
+          item.id === meta.showId &&
+          item.season === meta.season &&
+          item.episode === meta.episode
+      )
+  )
 
 const episodeToItem = (meta: EpisodeCompletionMeta): WatchedItem => {
   const now = new Date().toISOString()
@@ -97,17 +117,7 @@ export function useCompletedMedia(): CompletedMediaHookResult {
   const toggleEpisodeCompleted = useCallback(
     (meta: EpisodeCompletionMeta) => {
       if (isEpisodeCompleted(meta.showId, meta.season, meta.episode)) {
-        setCompletedItems(
-          completedItems.filter(
-            (item) =>
-              !(
-                item.type === 'series' &&
-                item.id === meta.showId &&
-                item.season === meta.season &&
-                item.episode === meta.episode
-              )
-          )
-        )
+        setCompletedItems(withoutEpisodes(completedItems, [meta]))
         return
       }
       setCompletedItems([...completedItems, episodeToItem(meta)])
@@ -123,10 +133,19 @@ export function useCompletedMedia(): CompletedMediaHookResult {
       const additions = metas.filter(
         (meta) => !isEpisodeCompleted(meta.showId, meta.season, meta.episode)
       )
-      if (!additions.length) return
-      setCompletedItems([...completedItems, ...additions.map(episodeToItem)])
+      if (additions.length)
+        setCompletedItems([...completedItems, ...additions.map(episodeToItem)])
+      return additions
     },
     [completedItems, isEpisodeCompleted, setCompletedItems]
+  )
+
+  // Reads the list as it is now: an Undo is pressed seconds after the render
+  // that offered it, and a tick made in between must survive.
+  const unmarkEpisodes = useCallback(
+    (metas: EpisodeCompletionMeta[]) =>
+      setCompletedItems((current) => withoutEpisodes(current, metas)),
+    [setCompletedItems]
   )
 
   return {
@@ -136,5 +155,6 @@ export function useCompletedMedia(): CompletedMediaHookResult {
     toggleMovieCompleted,
     toggleEpisodeCompleted,
     markEpisodesCompleted,
+    unmarkEpisodes,
   }
 }

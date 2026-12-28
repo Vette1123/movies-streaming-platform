@@ -1,6 +1,8 @@
 import React from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Eye, Play, Tv } from 'lucide-react'
+import { flushSync } from 'react-dom'
+import { toast } from 'sonner'
 
 import { EpisodeDetails } from '@/types/episode'
 import { unairedEpisode, type AiringLabel } from '@/lib/airing'
@@ -141,8 +143,12 @@ export const Episodes = ({
   const { episodeQueryINT, seasonQueryINT } = useSearchQueryParams()
   const { playing, requestPlay } = useSeriesPlayback()
   const { scrollToTop } = useScrollToTop()
-  const { isEpisodeCompleted, toggleEpisodeCompleted, markEpisodesCompleted } =
-    useCompletedMedia()
+  const {
+    isEpisodeCompleted,
+    toggleEpisodeCompleted,
+    markEpisodesCompleted,
+    unmarkEpisodes,
+  } = useCompletedMedia()
   const { prefs } = useAccount()
   const spoilerFree = prefs.spoilerFree === true
   // Per-episode, and deliberately not persisted: revealing one title is a
@@ -287,8 +293,14 @@ export const Episodes = ({
       const earlier = (episodes ?? []).filter(
         (candidate) => candidate.episode_number < episode.episode_number
       )
-      if (earlier.length) {
-        markEpisodesCompleted(earlier.map(buildCompletionMeta))
+      const ticked = markEpisodesCompleted(earlier.map(buildCompletionMeta))
+      // One is somebody watching in order. More is a jump, or a stray tap on
+      // episode 10, and nine ticks nobody asked for need a way back.
+      if (ticked.length > 1) {
+        toast(`Marked ${ticked.length} earlier episodes as watched`, {
+          duration: 8000,
+          action: { label: 'Undo', onClick: () => unmarkEpisodes(ticked) },
+        })
       }
     }
 
@@ -301,23 +313,43 @@ export const Episodes = ({
     }
   }
 
+  const listRef = React.useRef<HTMLOListElement>(null)
   const expanded = expandedSeason === selectedSeason
-  const shownCount =
-    episodes && !expanded
-      ? initialCount(episodes, focusEpisode)
-      : (episodes?.length ?? 0)
-  const shown = episodes?.slice(0, shownCount) ?? []
-  const hiddenCount = (episodes?.length ?? 0) - shown.length
+  const total = episodes?.length ?? 0
+  const openingCount = episodes ? initialCount(episodes, focusEpisode) : 0
+  const shown = episodes?.slice(0, expanded ? total : openingCount) ?? []
+  const foldable = total > openingCount
+
+  // The button sits under the list, so growing or folding it moves the button by
+  // thousands of pixels. A keyboard or a remote goes to where reading goes on.
+  const showAll = (event: React.MouseEvent) => {
+    flushSync(() => setExpandedSeason(selectedSeason))
+    // A click made with a pointer has a click count; Enter and OK have none.
+    if (event.detail) return
+    const added = [...(listRef.current?.children ?? [])].slice(openingCount)
+    added
+      .map((item) => item.querySelector('button'))
+      .find(Boolean)
+      ?.focus()
+  }
+  const showFewer = () => {
+    flushSync(() => setExpandedSeason(null))
+    const tab = document.getElementById(seasonTabId(selectedSeason))
+    tab?.focus({ preventScroll: true })
+    tab?.scrollIntoView({ block: 'center' })
+  }
 
   return (
     <div
       className={cn(
         'relative transition-opacity duration-200 motion-reduce:transition-none',
         // These cards belong to the season the visitor just left. Keeping them
-        // on screen avoids an empty flash; dimming them and taking their clicks
-        // away is what stops them reading as the season now named above.
-        isSeasonStale && 'pointer-events-none opacity-40'
+        // on screen avoids an empty flash; dimming them and making them inert
+        // is what stops them reading as the season now named above. Inert and
+        // not only click-proof: Enter on one played it under the new season.
+        isSeasonStale && 'opacity-40'
       )}
+      inert={isSeasonStale}
       aria-busy={isSeasonStale || undefined}
     >
       {!episodes?.length && isEpisodesLoading && (
@@ -360,7 +392,7 @@ export const Episodes = ({
         </div>
       )}
       {shown.length ? (
-        <ol className={EPISODE_GRID}>
+        <ol ref={listRef} className={EPISODE_GRID}>
           {shown.map((episode) => {
             const number = episode.episode_number
             const isActive = playingEpisode === number
@@ -401,7 +433,11 @@ export const Episodes = ({
               !revealed.has(number)
 
             return (
-              <li key={episode.id}>
+              <li
+                key={episode.id}
+                tabIndex={-1}
+                className="rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+              >
                 <EpisodeCard
                   episode={episode}
                   fallbackArt={backdrop_path}
@@ -430,14 +466,14 @@ export const Episodes = ({
           })}
         </ol>
       ) : null}
-      {hiddenCount > 0 ? (
+      {foldable ? (
         <div className="mt-6 flex justify-center">
           <Button
             variant="secondary"
             className="rounded-full px-6"
-            onClick={() => setExpandedSeason(selectedSeason)}
+            onClick={expanded ? showFewer : showAll}
           >
-            Show all {episodes?.length} episodes
+            {expanded ? 'Show fewer' : `Show all ${total} episodes`}
           </Button>
         </div>
       ) : null}
@@ -511,6 +547,7 @@ const EpisodeCard = React.memo(function EpisodeCard({
   const number = episode.episode_number
   const art = episode.still_path ?? fallbackArt
   const meta = [
+    `E${number}`,
     episode.air_date && !unaired ? dateFormatter(episode.air_date, true) : null,
     episode.runtime ? `${episode.runtime} min` : null,
   ].filter(Boolean)
@@ -556,8 +593,19 @@ const EpisodeCard = React.memo(function EpisodeCard({
               !episode.still_path && 'opacity-45 saturate-50'
             )}
           />
-        ) : (
-          <span className="absolute inset-0 grid place-items-center text-3xl font-bold text-muted-foreground/40 tabular-nums">
+        ) : null}
+        {/* Without a still of its own a card has the show's picture, the same
+            one on every card, so the number is what tells them apart. It makes
+            room for the play button. */}
+        {episode.still_path || isActive ? null : (
+          <span
+            aria-hidden
+            className={cn(
+              'absolute inset-0 grid place-items-center text-3xl font-bold text-foreground/60 tabular-nums transition-opacity duration-200 motion-reduce:transition-none',
+              !unaired &&
+                'group-focus-within/ep:opacity-0 group-hover/ep:opacity-0'
+            )}
+          >
             {number}
           </span>
         )}
@@ -635,6 +683,9 @@ const EpisodeCard = React.memo(function EpisodeCard({
                 : `Mark episode ${number} as watched`
             }
             className={cn(
+              // The circle is 28px on a phone and 32px above; the hit area is
+              // 44px on both. A miss lands on the card and starts the episode.
+              'after:absolute after:-top-1 after:-right-1 after:-bottom-3 after:-left-3 sm:after:-inset-1.5',
               'pointer-events-auto absolute top-1 right-1 grid size-7 cursor-pointer place-items-center rounded-full transition-opacity duration-150 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden sm:top-1.5 sm:right-1.5 sm:size-8',
               completed
                 ? 'bg-emerald-500 text-white'
@@ -651,7 +702,18 @@ const EpisodeCard = React.memo(function EpisodeCard({
         {masked ? (
           <button
             type="button"
-            onClick={onReveal}
+            onClick={(event) => {
+              // This button goes with the mask. An episode that has not aired
+              // has no other one, so there the card itself takes the focus.
+              if (!event.detail) {
+                const card = event.currentTarget.closest('li')
+                const other = [
+                  ...(card?.querySelectorAll('button') ?? []),
+                ].find((button) => button !== event.currentTarget)
+                ;(other ?? card)?.focus()
+              }
+              onReveal()
+            }}
             aria-label={`Show episode ${number}`}
             className="pointer-events-auto absolute bottom-1 left-1 inline-flex cursor-pointer items-center gap-1 rounded-full bg-black/65 px-2 py-1 text-[11px] font-medium text-white ring-1 ring-white/20 hover:bg-black/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden sm:bottom-1.5 sm:left-1.5"
           >
@@ -673,19 +735,27 @@ const EpisodeCard = React.memo(function EpisodeCard({
       </div>
 
       <div className={cn(TEXT_COLUMN, 'pointer-events-none')}>
-        <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground tabular-nums">
-          <span className="font-semibold text-foreground/70">E{number}</span>
-          {meta.map((item) => (
-            <React.Fragment key={item}>
-              <span aria-hidden>·</span>
-              <span>{item}</span>
-            </React.Fragment>
-          ))}
+        {/* Each part hangs its dot in its own left gutter and the row is pulled
+            left by one gutter, so a dot that would start or end a line is cut. */}
+        <p className="overflow-hidden text-xs text-muted-foreground tabular-nums">
+          <span className="-ml-4 flex flex-wrap">
+            {meta.map((part) => (
+              <span
+                key={part}
+                className="relative pl-4 first:font-semibold first:text-foreground/70"
+              >
+                <span aria-hidden className="absolute left-0 w-4 text-center">
+                  ·
+                </span>
+                {part}
+              </span>
+            ))}
+          </span>
         </p>
         <h3
           className={cn(
             TITLE_TEXT,
-            'line-clamp-2 font-semibold wrap-anywhere sm:line-clamp-1',
+            'line-clamp-2 font-semibold wrap-anywhere',
             isActive && 'text-primary',
             unaired && 'font-medium text-muted-foreground',
             masked && 'font-medium text-muted-foreground italic'

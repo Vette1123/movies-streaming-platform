@@ -11,21 +11,31 @@ export function sitemapFacts(files) {
   const entries = files.flatMap(
     (part) => part.match(/<url>[\s\S]*?<\/url>/g) ?? []
   )
-  const dates = entries
+  const dated = entries
     .filter((entry) => DATED_PAGE.test(entry))
-    .map((entry) => /<lastmod>([^<]+)</.exec(entry)?.[1])
+    .map((entry) => ({
+      series: /<loc>[^<]+\/tv-shows\//.test(entry),
+      day: /<lastmod>([^<]+)</.exec(entry)?.[1],
+    }))
+  const daysOf = (series) => [
+    ...new Set(
+      dated.filter((page) => page.series === series).map((page) => page.day)
+    ),
+  ]
   const locs = files.flatMap((part) =>
     [...part.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])
   )
   return {
     locs,
-    titles: dates.length,
-    undated: dates.filter((date) => !date).length,
-    days: [...new Set(dates)],
+    titles: dated.length,
+    undated: dated.filter((page) => !page.day).length,
+    // Series pages have a day of their own (SERIES_PAGES_CHANGED_AT).
+    seriesDays: daysOf(true),
+    otherDays: daysOf(false),
     dupes: locs.length - new Set(locs).size,
   }
 }
 
 /** True when the files disagree with each other, as two builds do. */
-export const mixedBuilds = ({ undated, days, dupes }) =>
-  undated > 0 || days.length > 1 || dupes > 0
+export const mixedBuilds = ({ undated, seriesDays, otherDays, dupes }) =>
+  undated > 0 || seriesDays.length > 1 || otherDays.length > 1 || dupes > 0

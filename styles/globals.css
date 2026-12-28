@@ -782,7 +782,9 @@ html[data-pro] .sponsor-slot {
     --destructive-foreground: 210 40% 98%;
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    /* The accent blue. The darker one here was 2.99:1 on the background, and a
+       focus ring needs 3:1 to be seen. */
+    --ring: 217.2 91.2% 59.8%;
     --radius: 0.75rem;
   }
 

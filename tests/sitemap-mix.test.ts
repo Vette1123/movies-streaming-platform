@@ -20,10 +20,24 @@ describe('sitemapFacts', () => {
     expect(mixedBuilds(facts)).toBe(true)
   })
 
+  // Series got their episodes on another day than the rest changed, and the
+  // check called the live sitemap broken (2026-12-28).
+  it('lets series pages have a day of their own', () => {
+    const facts = sitemapFacts([movies, url('/tv-shows/3', '2026-12-28')])
+    expect(facts).toMatchObject({
+      seriesDays: ['2026-12-28'],
+      otherDays: ['2026-12-22'],
+    })
+    expect(mixedBuilds(facts)).toBe(false)
+  })
+
   it('sees an older file with another day, or a page two files both list', () => {
-    expect(
-      mixedBuilds(sitemapFacts([movies, url('/tv-shows/3', '2026-12-01')]))
-    ).toBe(true)
+    const series = url('/tv-shows/3', '2026-12-28')
+    for (const old of ['/tv-shows/4', '/movies/4'])
+      expect(
+        mixedBuilds(sitemapFacts([movies, series, url(old, '2026-12-01')])),
+        old
+      ).toBe(true)
     const moved = sitemapFacts([movies, url('/movies/1', '2026-12-22')])
     expect(moved.dupes).toBe(1)
     expect(mixedBuilds(moved)).toBe(true)

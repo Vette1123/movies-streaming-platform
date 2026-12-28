@@ -50,3 +50,24 @@ describe('error text', () => {
     )
   })
 })
+
+// The dark one was 2.99:1, so a keyboard user could lose their place.
+describe('the focus ring', () => {
+  it('stands out from the page at 3:1, in every accent', () => {
+    const [dark, light] = valuesOf('background')
+    const [ring, lightRing, ...accents] = valuesOf('ring')
+    expect(accents).toHaveLength(5)
+    expect(contrast(lightRing, light)).toBeGreaterThanOrEqual(3)
+    for (const one of [ring, ...accents])
+      expect(contrast(one, dark), one).toBeGreaterThanOrEqual(3)
+  })
+})
+
+// Sonner paints them white unless told: a white card on a page that is only dark.
+describe('a toast', () => {
+  it('takes the colours of the site', () => {
+    const provider = readFileSync('providers/toast-provider.tsx', 'utf8')
+    expect(provider).toContain('theme="dark"')
+    expect(provider).toContain("'--normal-bg': 'hsl(var(--popover))'")
+  })
+})
