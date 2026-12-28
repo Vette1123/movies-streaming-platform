@@ -63,8 +63,10 @@ const h1sOf = (html) =>
 // /sitemap.xml is a <sitemapindex>; the pages are in its children. Every file
 // is checked for well-formedness, the index included.
 const { html: indexXml } = await get('/sitemap.xml')
+// The index names the live domain whatever serves it. Read the files of the site
+// under test: a localhost run used to check the live ones, and passed.
 const childUrls = [...indexXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
-  (m) => m[1]
+  (m) => new URL(m[1]).pathname
 )
 const readChildren = (query = '') =>
   /<sitemapindex[\s>]/.test(indexXml)
@@ -126,12 +128,16 @@ check(
   `${count('/collection/')} urls`
 )
 // Without a date Google had no sign the title pages had changed, and kept
-// ranking copies two weeks old (2026-12-22). DETAIL_PAGES_CHANGED_AT is typed
-// by hand, so one date for all of them; a build time here is the bug.
+// ranking copies two weeks old (2026-12-22). Both days are typed by hand
+// (lib/sitemap-ledger.ts), so series share one and the rest share one; a build
+// time here is the bug.
 check(
-  'sitemap dates every title, person and franchise page, all the same day',
-  facts.titles > 0 && facts.undated === 0 && facts.days.length === 1,
-  `${facts.titles} pages, ${facts.undated} undated, dates: ${facts.days.slice(0, 3).join(', ')}`
+  'sitemap dates every title, person and franchise page, one day per kind',
+  facts.titles > 0 &&
+    facts.undated === 0 &&
+    facts.seriesDays.length === 1 &&
+    facts.otherDays.length === 1,
+  `${facts.titles} pages, ${facts.undated} undated, series: ${facts.seriesDays.slice(0, 3).join(', ')}, others: ${facts.otherDays.slice(0, 3).join(', ')}`
 )
 check('no duplicate sitemap entries', facts.dupes === 0, `${facts.dupes} dupes`)
 

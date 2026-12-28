@@ -13,7 +13,7 @@ import {
   SeasonsSelector,
   seasonTabId,
   TAB_PILL,
-  TAB_ROW,
+  tabRow,
 } from '@/components/series/selector'
 
 const META_LINE = 'mt-3 text-sm text-muted-foreground tabular-nums'
@@ -35,7 +35,7 @@ export const SeasonNavigatorFallback = ({
     <div aria-hidden>
       {/* The real labels, unseen: a long show wraps to several rows on a wide
           screen, and only its own words are as wide as its own words. */}
-      <div className={cn(TAB_ROW, 'animate-pulse')}>
+      <div className={cn(tabRow(tabs.length), 'animate-pulse')}>
         {tabs.map((tab) => (
           <span
             key={tab.season}

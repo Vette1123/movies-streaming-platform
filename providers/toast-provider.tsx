@@ -1,8 +1,15 @@
 'use client'
 
-import React from 'react'
-import { Toaster as RadToaster } from 'sonner'
+import type { CSSProperties } from 'react'
+import { Toaster } from 'sonner'
 
-export const ToastProvider = () => {
-  return <RadToaster position="bottom-right" />
-}
+// Sonner is white unless told otherwise, and this site is only ever dark.
+const SITE_COLOURS = {
+  '--normal-bg': 'hsl(var(--popover))',
+  '--normal-text': 'hsl(var(--popover-foreground))',
+  '--normal-border': 'hsl(var(--border))',
+} as CSSProperties
+
+export const ToastProvider = () => (
+  <Toaster position="bottom-right" theme="dark" style={SITE_COLOURS} />
+)
