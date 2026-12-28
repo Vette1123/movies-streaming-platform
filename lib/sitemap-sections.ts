@@ -24,6 +24,7 @@ import {
 } from '@/lib/media-page'
 import {
   DETAIL_PAGES_CHANGED_AT,
+  titleChangedAt,
   ledgerShards,
   ledgerSitemapEntries,
   type SitemapLedger,
@@ -57,7 +58,7 @@ const sitemapImage = (path: string) => apiConfig.crawlerImage(path)
 // close to free at build time: the detail routes already issue these exact
 // requests, so Next's build fetch cache serves the second read.
 //
-// `lastModified` is DETAIL_PAGES_CHANGED_AT, a fixed date, never the build time.
+// `lastModified` is titleChangedAt(), a fixed date, never the build time.
 //
 // They used to carry the build timestamp, which told Google that all ~2,100
 // detail pages changed every six hours — every deploy, forever. That is not
@@ -76,7 +77,7 @@ const mediaSitemapUrls = async (
   try {
     return (await params()).map(({ id, posterPath }) => ({
       url: `${baseUrl}${pathPrefix}/${id}`,
-      lastModified: DETAIL_PAGES_CHANGED_AT,
+      lastModified: titleChangedAt(pathPrefix === '/tv-shows' ? 'tv' : 'movie'),
       changeFrequency: 'monthly' as const,
       priority: 0.7,
       ...(posterPath ? { images: [sitemapImage(posterPath)] } : {}),

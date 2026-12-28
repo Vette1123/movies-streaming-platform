@@ -1,6 +1,7 @@
 import { Param } from '@/types/movie-result'
 import { SeasonDetails } from '@/types/season-details'
 import { fetchClient } from '@/lib/fetch-client'
+import { carriesOpeningSeason, OPENING_SEASON } from '@/lib/inline-payload'
 
 // Episodes for one season, moved out of actions/season-details.ts (a Server
 // Action, which a static export cannot contain) so cloudflare/worker.js can
@@ -21,6 +22,19 @@ const trimEpisodes = (season: SeasonDetails): SeasonDetails => ({
     ({ crew: _crew, guest_stars: _guestStars, ...episode }) => episode
   ),
 })
+
+/**
+ * The season a series page opens on, for the page to carry (see
+ * lib/inline-payload.ts). Null when it is too long to carry or TMDB does not
+ * answer: the page then asks the API, so a hiccup never fails a build.
+ */
+export const getOpeningSeason = async (
+  seriesId: number,
+  seasons: Parameters<typeof carriesOpeningSeason>[0]
+) =>
+  carriesOpeningSeason(seasons)
+    ? getSeasonEpisodes(seriesId, OPENING_SEASON).catch(() => null)
+    : null
 
 export const getSeasonEpisodes = async (
   seasonId: number,

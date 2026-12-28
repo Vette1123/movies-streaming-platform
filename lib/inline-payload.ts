@@ -11,12 +11,15 @@
 // Except a visitor from a search engine (config/search-referers.json). The WAF
 // lets them into the page without the challenge, so they hold no pass, and
 // /api/media is gated: asking for the data would put the check on the screen.
+//
+// A series page also carries its opening season, prerendered pages included.
+// The list is a second gated request, and robots.txt keeps crawlers off it:
+// until 2026-12-28 Google rendered every series page with no episodes, and 1 in
+// 9 people on a series page got "Try again" where the episodes belong.
 import SEARCH_REFERERS from '@/config/search-referers.json'
 
 export const RENDERING_CRAWLER =
   /Googlebot|Claude-SearchBot|meta-webindexer|Applebot|OAI-SearchBot/
-
-export const PAYLOAD_SCRIPT_ID = 'reely-payload'
 
 export const inlinesPayload = (
   userAgent: string | null | undefined,
@@ -25,13 +28,39 @@ export const inlinesPayload = (
   RENDERING_CRAWLER.test(userAgent ?? '') ||
   SEARCH_REFERERS.some((site) => (referer ?? '').includes(site))
 
+/** The season a series page opens on (hooks/use-episode-handler.ts). */
+export const OPENING_SEASON = '1'
+
+/**
+ * TMDB files a daily soap's whole run as season 1: 2,749 episodes made one page
+ * 3.7MB, and its answer is megabytes the Worker would parse on a 10ms budget.
+ * Past this the page asks the API, as every page used to.
+ */
+export const OPENING_SEASON_MAX = 100
+
+/** Decided from the title's own details, before the season is asked for. */
+export const carriesOpeningSeason = (
+  seasons: { season_number: number; episode_count: number }[] | undefined
+) => {
+  const count =
+    seasons?.find((season) => String(season.season_number) === OPENING_SEASON)
+      ?.episode_count ?? 0
+  return count > 0 && count <= OPENING_SEASON_MAX
+}
+
+/** Names one season's list in the page. A key, not a URL: nothing fetches it. */
+export const seasonPayloadPath = (
+  seriesId: number | string,
+  season: number | string
+) => `/api/season-details/${seriesId}/${season}`
+
 /**
  * `json` is the response body of the API at `path`, verbatim. `<` only occurs inside JSON
  * strings, where \u003c means the same thing, so `</script>` in an overview
- * cannot close the tag.
+ * cannot close the tag. A prerendered page uses <InlinePayload> instead.
  */
 export const payloadScript = (path: string, json: string) =>
-  `<script type="application/json" id="${PAYLOAD_SCRIPT_ID}" data-path="${path}">${json.replace(/</g, '\\u003c')}</script>`
+  `<script type="application/json" data-path="${path}">${json.replace(/</g, '\\u003c')}</script>`
 
 interface PayloadElement {
   getAttribute(name: string): string | null
@@ -51,5 +80,22 @@ export function parseInlinePayload<T>(
   }
 }
 
+const kept = new Map<string, unknown>()
+
+/**
+ * What <InlinePayload> hands over. A <script> rendered by React would put the
+ * data in the page twice: once as HTML, once in React's own stream.
+ */
+export const keepPayload = (path: string, data: unknown) => {
+  // The build renders every page in one process: nothing may pile up there.
+  if (typeof window !== 'undefined') kept.set(path, data)
+}
+
 export const readInlinePayload = <T>(path: string) =>
-  parseInlinePayload<T>(document.getElementById(PAYLOAD_SCRIPT_ID), path)
+  (kept.get(path) as T | undefined) ??
+  parseInlinePayload<T>(
+    [...document.querySelectorAll('script[data-path]')].find(
+      (script) => script.getAttribute('data-path') === path
+    ) ?? null,
+    path
+  )

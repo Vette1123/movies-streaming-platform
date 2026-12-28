@@ -56,7 +56,13 @@ import { loadDirectory } from '@/lib/community/routes'
 import { smartQuery } from '@/lib/filter-query'
 import { heroBackingCss, heroPreloads } from '@/lib/hero-preload'
 import { isImdbId } from '@/lib/imdb-id'
-import { inlinesPayload, payloadScript } from '@/lib/inline-payload'
+import {
+  carriesOpeningSeason,
+  inlinesPayload,
+  OPENING_SEASON,
+  payloadScript,
+  seasonPayloadPath,
+} from '@/lib/inline-payload'
 import { jsonLdText, tailTitleJsonLd } from '@/lib/json-ld'
 import {
   handleLibraryHls,
@@ -489,12 +495,33 @@ const wantsInline = (request) =>
     request.headers.get('Referer')
   )
 
-/** The payload as an inline script, or '' to let the shell fetch it. */
-async function inlineMediaPayload(request, ctx, origin, type, id) {
+/**
+ * /api/season-details: one season's episodes. One cache entry, shared by the
+ * route and by the tail page that inlines the opening season.
+ */
+const seasonPayload = (request, ctx, origin, seasonId, seasonNumber) =>
+  cached(
+    request,
+    ctx,
+    async () => json(await getSeasonEpisodes(seasonId, String(seasonNumber))),
+    apiKey(new URL('/api/season-details', origin), { seasonId, seasonNumber })
+  )
+
+/** The season a tail page opens on, inline, or '' when it is too long. */
+const openingSeason = (request, ctx, origin, id, title) =>
+  carriesOpeningSeason(title?.seasons)
+    ? inlineScript(
+        seasonPayloadPath(id, OPENING_SEASON),
+        seasonPayload(request, ctx, origin, Number(id), Number(OPENING_SEASON))
+      )
+    : ''
+
+/** An answer as an inline script, or '' to let the shell fetch it. */
+async function inlineScript(path, answer) {
   try {
-    const response = await mediaPayload(request, ctx, origin, type, id)
+    const response = await answer
     if (!response.ok) return ''
-    return payloadScript(`/api/media/${type}/${id}`, await response.text())
+    return payloadScript(path, await response.text())
   } catch {
     // An upstream failure costs the inline, never the page: the summary has
     // already answered, and the shell can still fetch.
@@ -933,11 +960,12 @@ async function handleApi(pathname, url, request, ctx, env) {
         { status: 400 }
       )
     }
-    return cached(
+    return seasonPayload(
       request,
       ctx,
-      async () => json(await getSeasonEpisodes(seasonId, seasonNumber)),
-      apiKey(url, { seasonId, seasonNumber: Number(seasonNumber) })
+      url.origin,
+      seasonId,
+      Number(seasonNumber)
     )
   }
 
@@ -1576,21 +1604,34 @@ async function handleDetailFallback(match, request, env, ctx, url) {
   // Assembling the page from the pre-split shell afterwards is a handful of
   // string concatenations, so it is cheaper to redo than to store.
   const inline = wantsInline(request)
-  const [details, payload] = await Promise.all([
-    cachedJson(
-      request,
-      ctx,
-      // The SUMMARY, not the full detail payload. This path only writes meta
-      // tags; it used to pull `append_to_response=credits,similar,
-      // recommendations,videos` whole (98KB for a movie) and read six fields out of
-      // it. See services/media-summary.ts. The shell fetches the full payload
-      // from /api/media/:id once it boots, which is where that cost belongs —
-      // except for a crawler that renders or a search visitor, who get it
-      // inlined: one invocation instead of two (lib/inline-payload.ts).
-      () => loadSummary(type, id),
-      `${url.origin}/__summary/${type}/${id}`
-    ),
-    inline ? inlineMediaPayload(request, ctx, url.origin, type, id) : '',
+  const summary = cachedJson(
+    request,
+    ctx,
+    // The SUMMARY, not the full detail payload. This path only writes meta
+    // tags; it used to pull `append_to_response=credits,similar,
+    // recommendations,videos` whole (98KB for a movie) and read six fields out of
+    // it. See services/media-summary.ts. The shell fetches the full payload
+    // from /api/media/:id once it boots, which is where that cost belongs —
+    // except for a crawler that renders or a search visitor, who get it
+    // inlined: one invocation instead of two (lib/inline-payload.ts).
+    () => loadSummary(type, id),
+    `${url.origin}/__summary/${type}/${id}`
+  )
+  const [details, payload, season] = await Promise.all([
+    summary,
+    inline
+      ? inlineScript(
+          `/api/media/${type}/${id}`,
+          mediaPayload(request, ctx, url.origin, type, id)
+        )
+      : '',
+    // After the summary, which knows how long the season is. It still overlaps
+    // the payload above, the slower of the two.
+    inline && type === 'tv'
+      ? summary.then((title) =>
+          openingSeason(request, ctx, url.origin, id, title)
+        )
+      : '',
   ])
 
   if (!details) return notFoundAsset(env, url)
@@ -1600,7 +1641,7 @@ async function handleDetailFallback(match, request, env, ctx, url) {
     // The path app/media-fallback fetches, byte for byte. None when the
     // payload is inlined: the shell will not ask.
     preload: payload ? null : `/api/media/${type}/${id}`,
-    payload,
+    payload: payload + season,
     heroArt: details,
   }
   const { detail } = meta

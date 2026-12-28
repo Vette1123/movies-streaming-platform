@@ -28,6 +28,16 @@ const PATHS = { movie: '/movies', tv: '/tv-shows' } as const
 export const DETAIL_PAGES_CHANGED_AT = '2026-12-27'
 
 /**
+ * The same, for series alone: a change films did not get must not re-date them.
+ * 2026-12-28: the page carries its episode list, which Google could not fetch.
+ */
+export const SERIES_PAGES_CHANGED_AT = '2026-12-28'
+
+/** The date a title page of this type last really changed. */
+export const titleChangedAt = (type: 'movie' | 'tv') =>
+  type === 'tv' ? SERIES_PAGES_CHANGED_AT : DETAIL_PAGES_CHANGED_AT
+
+/**
  * The titles a past sitemap advertised that this build's lists no longer
  * reach. They stay listed (scripts/lib/sitemap-ledger.mjs says why), at the
  * tail ring's priority, minus anything taken down since or deleted by TMDB.
@@ -45,7 +55,7 @@ export function ledgerSitemapEntries(
       .filter((url) => !listed.has(url))
       .map((url) => ({
         url,
-        lastModified: DETAIL_PAGES_CHANGED_AT,
+        lastModified: titleChangedAt(type),
         changeFrequency: 'monthly' as const,
         priority: 0.5,
       }))
