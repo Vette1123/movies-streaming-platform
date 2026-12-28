@@ -64,6 +64,8 @@ export interface MediaSummary {
   in_production?: boolean
   number_of_seasons?: number
   number_of_episodes?: number
+  /** Says whether the page can carry its first season (lib/inline-payload.ts). */
+  seasons?: { season_number: number; episode_count: number }[]
   episode_run_time?: number[]
   networks?: { id: number; name: string }[]
   created_by?: { id: number; name: string }[]

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   DETAIL_PAGES_CHANGED_AT,
+  SERIES_PAGES_CHANGED_AT,
   ledgerShards,
   ledgerSitemapEntries,
 } from '@/lib/sitemap-ledger'
@@ -89,6 +90,22 @@ describe('sitemap ledger', () => {
     expect(source).toContain(
       `DETAIL_PAGES_CHANGED_AT = '${DETAIL_PAGES_CHANGED_AT}'`
     )
+  })
+
+  // 2026-12-28: only series pages gained their episode list. One shared date
+  // would have told Google that ~60,000 film pages changed too.
+  it('re-dates series without re-dating films', () => {
+    const entries = ledgerSitemapEntries(
+      { movie: [550], tv: [1396] },
+      new Set(),
+      BASE
+    )
+    expect(entries.map((entry) => entry.lastModified)).toEqual([
+      DETAIL_PAGES_CHANGED_AT,
+      SERIES_PAGES_CHANGED_AT,
+    ])
+    expect(SERIES_PAGES_CHANGED_AT).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(Date.parse(SERIES_PAGES_CHANGED_AT)).toBeLessThanOrEqual(Date.now())
   })
 
   it('reads ids as numbers', () => {

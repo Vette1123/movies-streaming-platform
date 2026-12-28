@@ -2,6 +2,7 @@ import React from 'react'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getHeroPlaceholder } from '@/services/hero-placeholder'
+import { getOpeningSeason } from '@/services/season-details'
 import {
   getAllTimeTopRatedSeries,
   getLatestTrendingSeries,
@@ -12,6 +13,7 @@ import {
 
 import { PageDetailsProps } from '@/types/page-details'
 import { castNames } from '@/lib/credits'
+import { OPENING_SEASON, seasonPayloadPath } from '@/lib/inline-payload'
 import { getMediaCrawlerImageUrl } from '@/lib/media'
 import { buildDetailsMetadata, buildMediaStaticParams } from '@/lib/media-page'
 import { notFoundOrThrow } from '@/lib/not-found'
@@ -23,6 +25,7 @@ import {
   seriesTrailerJsonLd,
   tvSeriesJsonLd,
 } from '@/lib/structured-data'
+import { InlinePayload } from '@/components/inline-payload'
 import { DetailsPageTransition } from '@/components/media/details-page-transition'
 import { SeriesDetailsContent } from '@/components/series/details-content'
 import { SeriesDetailsHero } from '@/components/series/details-hero'
@@ -103,7 +106,10 @@ const TVSeries = async (props: PageDetailsProps) => {
   } = result!
   if (!seriesDetails?.id) notFound()
 
-  const blurDataURL = await getHeroPlaceholder(seriesDetails.backdrop_path)
+  const [blurDataURL, openingSeason] = await Promise.all([
+    getHeroPlaceholder(seriesDetails.backdrop_path),
+    getOpeningSeason(seriesDetails.id, seriesDetails.seasons),
+  ])
 
   // Which of the names this page prints have a page on this site. Resolved on
   // the server so the client only ever receives the handful that do.
@@ -160,6 +166,12 @@ const TVSeries = async (props: PageDetailsProps) => {
             { name: seriesDetails.name, url: `/tv-shows/${seriesDetails.id}` },
           ])}
         />
+        {openingSeason && (
+          <InlinePayload
+            path={seasonPayloadPath(seriesDetails.id, OPENING_SEASON)}
+            data={openingSeason}
+          />
+        )}
         {/* Client provider around both halves: the episode list asks for
             playback, the hero owns the embed. Server children pass straight
             through, so the page stays server-rendered. */}

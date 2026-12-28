@@ -141,6 +141,7 @@ check('no duplicate sitemap entries', facts.dupes === 0, `${facts.dupes} dupes`)
 const MIN_FALLBACK_BODY = 500
 
 const TAIL_ID = '/movies/9340' // The Goonies — outside the prerendered set
+const TAIL_SERIES = '/tv-shows/951' // The Archie Show (1968): outside it too
 const INDEXABLE = [
   '/',
   '/movies',
@@ -360,6 +361,30 @@ for (const path of [
     'fallback names the cast, in the body and the JSON-LD',
     /<h2>Cast of [^<]+<\/h2><ul><li>/i.test(body) && html.includes('"actor":['),
     'no "Cast of" list or no actor node'
+  )
+}
+
+// ---- a series page carries its episodes ------------------------------------
+//
+// robots.txt keeps crawlers off /api/season-details and the WAF gates it, so
+// until 2026-12-28 Google rendered no episodes and search visitors got "Try
+// again". The opening season now travels in the page (lib/inline-payload.ts).
+for (const [kind, path] of [
+  ['prerendered', '/tv-shows/1399'],
+  ['tail', TAIL_SERIES],
+]) {
+  const res = await fetch(`${ORIGIN}${path}`, {
+    headers: { ...siteHeaders(), referer: 'https://www.bing.com/' },
+  })
+  const html = await res.text()
+  // A script of its own on a tail page, React's stream on a prerendered one:
+  // count the episodes after the key, whichever quoting surrounds them.
+  const key = html.indexOf(`/api/season-details/${path.split('/').pop()}/1`)
+  const episodes = key < 0 ? 0 : html.slice(key).split('still_path').length - 1
+  check(
+    `a ${kind} series page carries its episodes`,
+    episodes >= 10 && html.includes('data-fallback-seo') === (kind === 'tail'),
+    `${path}: ${res.status}, ${episodes} episodes in the page`
   )
 }
 
