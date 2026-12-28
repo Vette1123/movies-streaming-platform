@@ -24,9 +24,9 @@ const trimEpisodes = (season: SeasonDetails): SeasonDetails => ({
 })
 
 /**
- * The season a series page opens on, for the page to carry (see
+ * The season a tail page opens on, for the page to carry (see
  * lib/inline-payload.ts). Null when it is too long to carry or TMDB does not
- * answer: the page then asks the API, so a hiccup never fails a build.
+ * answer: the page then asks the API.
  */
 export const getOpeningSeason = async (
   seriesId: number,

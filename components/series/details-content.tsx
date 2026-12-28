@@ -30,6 +30,8 @@ interface SeriesDetailsContentProps {
   linkedPersonIds?: number[]
   /** The four ratings, resolved by the page. Empty on the fallback shell. */
   ratings?: RatingTile[]
+  /** The opening season as text. Empty on the fallback shell. */
+  openingEpisodes?: string[]
 }
 
 // NOT async, and that is load-bearing: this module is imported by
@@ -43,6 +45,7 @@ export const SeriesDetailsContent = ({
   recommendedSeries,
   linkedPersonIds,
   ratings,
+  openingEpisodes,
 }: SeriesDetailsContentProps) => {
   const director = seriesCredits?.crew?.find(
     (crew) => crew.job === 'Director'
@@ -73,7 +76,14 @@ export const SeriesDetailsContent = ({
           section="series_seasons"
           title="Episodes didn't load"
         >
-          <Suspense fallback={<SeasonNavigatorFallback series={series} />}>
+          <Suspense
+            fallback={
+              <SeasonNavigatorFallback
+                series={series}
+                episodes={openingEpisodes}
+              />
+            }
+          >
             <SeasonNavigator series={series} />
           </Suspense>
         </SectionErrorBoundary>

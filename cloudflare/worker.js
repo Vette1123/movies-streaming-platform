@@ -39,7 +39,7 @@ import {
 } from '@/services/movies'
 import { getReels } from '@/services/reels'
 import { searchMedia } from '@/services/search'
-import { getSeasonEpisodes } from '@/services/season-details'
+import { getOpeningSeason, getSeasonEpisodes } from '@/services/season-details'
 import {
   getPopularSeries,
   populateSeriesDetailsPageData,
@@ -57,10 +57,10 @@ import { smartQuery } from '@/lib/filter-query'
 import { heroBackingCss, heroPreloads } from '@/lib/hero-preload'
 import { isImdbId } from '@/lib/imdb-id'
 import {
-  carriesOpeningSeason,
   inlinesPayload,
   OPENING_SEASON,
   payloadScript,
+  readsHtmlOnly,
   seasonPayloadPath,
 } from '@/lib/inline-payload'
 import { jsonLdText, tailTitleJsonLd } from '@/lib/json-ld'
@@ -111,7 +111,7 @@ import {
   mediaDescription,
   profileDescription,
 } from '@/lib/seo-description'
-import { mediaFacts } from '@/lib/seo-facts'
+import { episodeLines, mediaFacts } from '@/lib/seo-facts'
 import {
   collectionDocHeading,
   docTitle,
@@ -494,27 +494,6 @@ const wantsInline = (request) =>
     request.headers.get('User-Agent'),
     request.headers.get('Referer')
   )
-
-/**
- * /api/season-details: one season's episodes. One cache entry, shared by the
- * route and by the tail page that inlines the opening season.
- */
-const seasonPayload = (request, ctx, origin, seasonId, seasonNumber) =>
-  cached(
-    request,
-    ctx,
-    async () => json(await getSeasonEpisodes(seasonId, String(seasonNumber))),
-    apiKey(new URL('/api/season-details', origin), { seasonId, seasonNumber })
-  )
-
-/** The season a tail page opens on, inline, or '' when it is too long. */
-const openingSeason = (request, ctx, origin, id, title) =>
-  carriesOpeningSeason(title?.seasons)
-    ? inlineScript(
-        seasonPayloadPath(id, OPENING_SEASON),
-        seasonPayload(request, ctx, origin, Number(id), Number(OPENING_SEASON))
-      )
-    : ''
 
 /** An answer as an inline script, or '' to let the shell fetch it. */
 async function inlineScript(path, answer) {
@@ -960,12 +939,12 @@ async function handleApi(pathname, url, request, ctx, env) {
         { status: 400 }
       )
     }
-    return seasonPayload(
+    const season = Number(seasonNumber)
+    return cached(
       request,
       ctx,
-      url.origin,
-      seasonId,
-      Number(seasonNumber)
+      async () => json(await getSeasonEpisodes(seasonId, String(season))),
+      apiKey(url, { seasonId, seasonNumber: season })
     )
   }
 
@@ -1341,12 +1320,20 @@ const SEO_BLOCK_STYLE =
 // gets an <h2> here: two <h1>s with the same text is a duplicate-heading report.
 const seoHeadingTag = (meta) => (meta.shellHasH1 ? 'h2' : 'h1')
 const seoBlock = (meta) =>
-  `<article aria-hidden="true" style="${SEO_BLOCK_STYLE}" data-fallback-seo><${seoHeadingTag(meta)}>${escapeHtml(meta.heading)}</${seoHeadingTag(meta)}>${leadParagraph(meta)}${detailBlock(meta.detail, meta.title)}${linkBlock(meta.links)}${relatedBlock(meta.detail)}</article>`
+  `<article aria-hidden="true" style="${SEO_BLOCK_STYLE}" data-fallback-seo><${seoHeadingTag(meta)}>${escapeHtml(meta.heading)}</${seoHeadingTag(meta)}>${leadParagraph(meta)}${detailBlock(meta.detail, meta.title)}${episodeBlock(meta.episodes)}${linkBlock(meta.links)}${relatedBlock(meta.detail)}</article>`
 
 /** Other titles, so no tail page is an island — see slimSummary. */
 const relatedBlock = (detail) =>
   detail?.related?.length
     ? `<h2>More like this</h2>${linkBlock(detail.related)}`
+    : ''
+
+/** The opening season by name: the page's own list needs scripts to exist. */
+const episodeBlock = (lines) =>
+  lines?.length
+    ? `<h2>Season ${OPENING_SEASON} episodes</h2><ul>${lines
+        .map((line) => `<li>${escapeHtml(line)}</li>`)
+        .join('')}</ul>`
     : ''
 
 /** Who is in it: the page's title promises a cast, so the HTML has to hold one. */
@@ -1626,22 +1613,31 @@ async function handleDetailFallback(match, request, env, ctx, url) {
         )
       : '',
     // After the summary, which knows how long the season is. It still overlaps
-    // the payload above, the slower of the two.
-    inline && type === 'tv'
-      ? summary.then((title) =>
-          openingSeason(request, ctx, url.origin, id, title)
-        )
-      : '',
+    // the payload above, the slower of the two. Straight from TMDB, not through
+    // `cached`: almost every id here is asked for once, so storing the answer
+    // and reading it back as text was CPU spent for nobody.
+    type === 'tv' &&
+    (inline || readsHtmlOnly(request.headers.get('User-Agent')))
+      ? summary.then((title) => getOpeningSeason(Number(id), title?.seasons))
+      : null,
   ])
 
   if (!details) return notFoundAsset(env, url)
 
+  const seasonScript =
+    inline && season
+      ? payloadScript(
+          seasonPayloadPath(id, OPENING_SEASON),
+          JSON.stringify(season)
+        )
+      : ''
   const meta = {
     ...buildMeta(type, id, details, siteUrlOf(url)),
+    episodes: episodeLines(season?.episodes),
     // The path app/media-fallback fetches, byte for byte. None when the
     // payload is inlined: the shell will not ask.
     preload: payload ? null : `/api/media/${type}/${id}`,
-    payload: payload + season,
+    payload: payload + seasonScript,
     heroArt: details,
   }
   const { detail } = meta

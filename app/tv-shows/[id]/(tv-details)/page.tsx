@@ -2,7 +2,7 @@ import React from 'react'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getHeroPlaceholder } from '@/services/hero-placeholder'
-import { getOpeningSeason } from '@/services/season-details'
+import { getSeasonEpisodes } from '@/services/season-details'
 import {
   getAllTimeTopRatedSeries,
   getLatestTrendingSeries,
@@ -13,12 +13,18 @@ import {
 
 import { PageDetailsProps } from '@/types/page-details'
 import { castNames } from '@/lib/credits'
-import { OPENING_SEASON, seasonPayloadPath } from '@/lib/inline-payload'
+import {
+  carriesOpeningSeason,
+  OPENING_SEASON,
+  OPENING_SEASON_MAX,
+  seasonPayloadPath,
+} from '@/lib/inline-payload'
 import { getMediaCrawlerImageUrl } from '@/lib/media'
 import { buildDetailsMetadata, buildMediaStaticParams } from '@/lib/media-page'
 import { notFoundOrThrow } from '@/lib/not-found'
 import { linkablePersonIds } from '@/lib/person-links'
 import { getMediaRatings } from '@/lib/ratings'
+import { episodeLines } from '@/lib/seo-facts'
 import {
   breadcrumbJsonLd,
   JsonLd,
@@ -108,8 +114,14 @@ const TVSeries = async (props: PageDetailsProps) => {
 
   const [blurDataURL, openingSeason] = await Promise.all([
     getHeroPlaceholder(seriesDetails.backdrop_path),
-    getOpeningSeason(seriesDetails.id, seriesDetails.seasons),
+    // A TMDB hiccup costs the page its list, never the build.
+    getSeasonEpisodes(seriesDetails.id, OPENING_SEASON).catch(() => null),
   ])
+  // A long season stays with the API, but its first episodes are still named in
+  // the text: 131 of 799 series pages are that long (2026-12-29).
+  const openingEpisodes = episodeLines(
+    openingSeason?.episodes.slice(0, OPENING_SEASON_MAX)
+  )
 
   // Which of the names this page prints have a page on this site. Resolved on
   // the server so the client only ever receives the handful that do.
@@ -166,7 +178,7 @@ const TVSeries = async (props: PageDetailsProps) => {
             { name: seriesDetails.name, url: `/tv-shows/${seriesDetails.id}` },
           ])}
         />
-        {openingSeason && (
+        {openingSeason && carriesOpeningSeason(seriesDetails.seasons) && (
           <InlinePayload
             path={seasonPayloadPath(seriesDetails.id, OPENING_SEASON)}
             data={openingSeason}
@@ -190,6 +202,7 @@ const TVSeries = async (props: PageDetailsProps) => {
             recommendedSeries={recommendedSeries}
             linkedPersonIds={linkedPersonIds}
             ratings={ratings}
+            openingEpisodes={openingEpisodes}
           />
         </SeriesPlaybackProvider>
       </header>

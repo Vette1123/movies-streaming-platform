@@ -3,6 +3,7 @@
 import React from 'react'
 
 import { SeriesDetails } from '@/types/series-details'
+import { OPENING_SEASON } from '@/lib/inline-payload'
 import { seasonMeta, seasonPlaceholder, seasonTabsOf } from '@/lib/season-tabs'
 import { cn } from '@/lib/utils'
 import { useEpisodeHandler } from '@/hooks/use-episode-handler'
@@ -24,34 +25,53 @@ const EPISODES_PANEL = 'mt-5 sm:mt-6'
 // prerender bails this boundary to CSR. Same shapes as the real thing — a row
 // of season pills over the episode skeletons — so it reads as loading, not as
 // a different layout that then swaps out.
+//
+// The episodes themselves are in here as text (lib/seo-facts.ts episodeLines):
+// a screen reader has something to read before the list hydrates, and a crawler
+// that runs no script still learns what the episodes are called.
 export const SeasonNavigatorFallback = ({
   series,
+  episodes = [],
 }: {
   series: SeriesDetails
+  /** The opening season, one line each. Prerendered pages only. */
+  episodes?: string[]
 }) => {
   const tabs = seasonTabsOf(series?.seasons)
   const first = tabs[0]
   return (
-    <div aria-hidden>
-      {/* The real labels, unseen: a long show wraps to several rows on a wide
-          screen, and only its own words are as wide as its own words. */}
-      <div className={cn(tabRow(tabs.length), 'animate-pulse')}>
-        {tabs.map((tab) => (
-          <span
-            key={tab.season}
-            className={cn(TAB_PILL, 'bg-muted/50 text-transparent')}
-          >
-            {tab.label}
-          </span>
-        ))}
-      </div>
-      {seasonMeta(first) ? (
-        <p className={META_LINE}>{seasonMeta(first)}</p>
+    <>
+      {episodes.length > 0 ? (
+        <div className="sr-only">
+          <h3>Season {OPENING_SEASON} episodes</h3>
+          <ul>
+            {episodes.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
       ) : null}
-      <div className={EPISODES_PANEL}>
-        <EpisodeSkeletons {...seasonPlaceholder(first?.episodeCount)} />
+      <div aria-hidden>
+        {/* The real labels, unseen: a long show wraps to several rows on a wide
+          screen, and only its own words are as wide as its own words. */}
+        <div className={cn(tabRow(tabs.length), 'animate-pulse')}>
+          {tabs.map((tab) => (
+            <span
+              key={tab.season}
+              className={cn(TAB_PILL, 'bg-muted/50 text-transparent')}
+            >
+              {tab.label}
+            </span>
+          ))}
+        </div>
+        {seasonMeta(first) ? (
+          <p className={META_LINE}>{seasonMeta(first)}</p>
+        ) : null}
+        <div className={EPISODES_PANEL}>
+          <EpisodeSkeletons {...seasonPlaceholder(first?.episodeCount)} />
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 

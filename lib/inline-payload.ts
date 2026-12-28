@@ -16,6 +16,10 @@
 // The list is a second gated request, and robots.txt keeps crawlers off it:
 // until 2026-12-28 Google rendered every series page with no episodes, and 1 in
 // 9 people on a series page got "Try again" where the episodes belong.
+//
+// That copy is JSON in a <script>, which only helps a reader that runs scripts.
+// Bing runs ours on about 1% of the pages it fetches (2026-12-29), so the season
+// is in the page as text too: episodeLines in lib/seo-facts.ts.
 import SEARCH_REFERERS from '@/config/search-referers.json'
 
 export const RENDERING_CRAWLER =
@@ -27,6 +31,15 @@ export const inlinesPayload = (
 ) =>
   RENDERING_CRAWLER.test(userAgent ?? '') ||
   SEARCH_REFERERS.some((site) => (referer ?? '').includes(site))
+
+/**
+ * Search crawlers that index the HTML they are sent. They get the season as
+ * text, and never a payload they would not run.
+ */
+const HTML_CRAWLER = /bingbot|DuckDuckBot|PerplexityBot/i
+
+export const readsHtmlOnly = (userAgent: string | null | undefined) =>
+  HTML_CRAWLER.test(userAgent ?? '')
 
 /** The season a series page opens on (hooks/use-episode-handler.ts). */
 export const OPENING_SEASON = '1'
