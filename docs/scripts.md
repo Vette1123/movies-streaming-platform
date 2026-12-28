@@ -50,6 +50,7 @@ imports) — `process.env` reads only; nothing was guessed.
 | `dns:harden`           | DNS hardening: CAA records + the three no-email records                                      | Cloudflare           |
 | `cf:health`            | Read-only production health check for the Cloudflare deployment                              | Cloudflare           |
 | `cf:cpu`               | Per-route Worker CPU read-out                                                                | Cloudflare           |
+| `cf:cpu:clients`       | CPU of a tail page for a browser, Bing and Google                                            | Cloudflare           |
 | `cf:mix`               | Worker invocation breakdown by route × user-agent                                            | Cloudflare           |
 | `hop:probe`            | Proves a playing stream is never taken from the viewer                                       | none                 |
 | `pause:probe`          | Click, Space and K pause the film, also while it buffers                                     | none                 |

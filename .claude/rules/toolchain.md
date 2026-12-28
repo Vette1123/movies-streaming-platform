@@ -31,5 +31,6 @@ pnpm cls:sweep [origin] # nothing jumps on load, scroll, open, Back or refresh (
 pnpm restyle:sweep      # no tap on any page restyles the whole page, no page animates on the main thread at rest
 pnpm relay:canary       # can the Reely Player play? ticket, shell, relay walk to a segment
 pnpm cf:cpu [hours]     # production Worker CPU BY ROUTE (Workers Logs)
+pnpm cf:cpu:clients     # what a tail page costs for a browser, Bing and Google (controlled, 180 requests)
 pnpm cf:alerts          # ensure the 7 Cloudflare email alerts exist (abuse, blocks, SSL, DDoS)
 ```

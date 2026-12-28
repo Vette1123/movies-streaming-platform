@@ -28,6 +28,7 @@ paths:
   - 'scripts/build-og-image.mjs'
   - 'scripts/build-worker.mjs'
   - 'scripts/cf-cpu.mjs'
+  - 'scripts/cf-cpu-clients.mjs'
   - 'scripts/cf-deploy.mjs'
   - 'scripts/cf-dns-hardening.mjs'
   - 'scripts/cf-health.mjs'

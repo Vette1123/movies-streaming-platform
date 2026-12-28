@@ -16,8 +16,13 @@ said that Google and Bing could now read it. Google could. Bing could not.
   reader can read it until the real list replaces it.
 - **The season no longer goes through the cache on its way into a tail page.** It was
   stored, then read back as text, for ids that are almost always asked for once.
-  In the same hours of the day, a series request with a season cost 7.8 ms of CPU
-  on 28 December against 5.4 and 5.0 on the two days before.
+  Whether that saves CPU is not proven: 7.32 ms on 222 requests before the deploy,
+  6.67 on 36 after it.
+- **What the text costs is measured** (`pnpm cf:cpu:clients`): 180 rare series, dealt
+  at random to three clients and asked for once each. Two runs, 20 minutes apart:
+  a browser 2.10 and 1.16 ms, Bing with the episode text 3.14 and 1.42, Google with
+  the title and episode data as well 5.48 and 2.52. The order holds; the milliseconds
+  halved on the same code.
 - **A season over 100 episodes is named too, on prerendered pages**: the first 100
   lines, at most 8 KB. The size limit was set for the data copy, and it had left 131
   of 799 series pages with no episode in their HTML at all.
@@ -30,18 +35,24 @@ said that Google and Bing could now read it. Google could. Bing could not.
   and Bing". Nobody had fetched the page as bingbot and removed the scripts.
 - **The CPU rise was not in the first report.** `cf:health` showed the slowest 1%
   going from 12.6 ms to 15.3 ms, and I listed it as something to watch. Splitting
-  the numbers by page type and by hour of day took one script and named the change
-  that caused it.
+  the numbers by page type and by hour of day took one script and pointed at the
+  season the pages had started to carry.
+- **I blamed the cache before measuring it.** The pull request says that skipping it
+  removes the extra 2-3 ms. The first half hour of traffic did not show that, and a
+  comparison across deploys could not: different titles, different hours. The
+  controlled run took two minutes and should have come before the change.
 
 ## What worked
 
 - Asking Cloudflare which files each crawler requests. A crawler that never asks for
   `/_next/static` does not run the page, whatever its documentation says.
-- Comparing the same clock hours on three days, with films as the control group.
+- Dealing the titles to the clients at random and reading the CPU of exactly those
+  requests, marked in the user agent.
 
 ## Rules
 
 - A claim about a crawler is checked with that crawler's user agent, with the scripts
   taken out unless the logs show that it runs them.
 - Data for search goes into the page as text first. A script copy is for the app.
-- Something answered once does not go through the cache.
+- A CPU cause is measured with a controlled run before it is fixed. Milliseconds are
+  compared inside one run, never between two hours or two deploys.
