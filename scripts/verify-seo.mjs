@@ -392,6 +392,24 @@ for (const [kind, path] of [
     episodes >= 10 && html.includes('data-fallback-seo') === (kind === 'tail'),
     `${path}: ${res.status}, ${episodes} episodes in the page`
   )
+
+  // Bing runs our scripts on about 1% of the pages it fetches (2026-12-29), and
+  // the check above counts episodes inside one. Read the page as Bing does.
+  const bing = await fetch(`${ORIGIN}${path}`, {
+    headers: {
+      ...siteHeaders(),
+      'User-Agent': 'Mozilla/5.0 (compatible; bingbot/2.0)',
+    },
+  })
+  const text = (await bing.text())
+    .replace(/<script\b[\s\S]*?<\/script>/g, '')
+    .replace(/<!--.*?-->/g, '')
+  const named = text.match(/<li>Episode \d+[:,]/g)?.length ?? 0
+  check(
+    `a ${kind} series page names its episodes without scripts`,
+    named >= 10,
+    `${path}: ${bing.status}, ${named} episodes in the text`
+  )
 }
 
 // ---- the sitemap covers what the site LINKS to -----------------------------

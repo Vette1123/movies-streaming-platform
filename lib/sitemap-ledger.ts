@@ -30,6 +30,7 @@ export const DETAIL_PAGES_CHANGED_AT = '2026-12-27'
 /**
  * The same, for series alone: a change films did not get must not re-date them.
  * 2026-12-28: the page carries its episode list, which Google could not fetch.
+ * Same day (UTC): and names the episodes in text, for Bing, which runs no scripts.
  */
 export const SERIES_PAGES_CHANGED_AT = '2026-12-28'
 

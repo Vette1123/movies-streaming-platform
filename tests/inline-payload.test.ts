@@ -147,15 +147,15 @@ describe('inline tail payload', () => {
     expect(readFileSync('services/season-details.ts', 'utf8')).toMatch(
       /carriesOpeningSeason\(seasons\)\s+\? getSeasonEpisodes/
     )
-    expect(readFileSync('cloudflare/worker.js', 'utf8')).toMatch(
-      /carriesOpeningSeason\(title\?\.seasons\)\s+\? inlineScript/
+    expect(readFileSync('cloudflare/worker.js', 'utf8')).toContain(
+      'getOpeningSeason(Number(id), title?.seasons)'
     )
   })
 
   it('every series page carries the season it opens on, and the list reads it', () => {
     const worker = readFileSync('cloudflare/worker.js', 'utf8')
     expect(worker).toContain('seasonPayloadPath(id, OPENING_SEASON)')
-    expect(worker).toContain('payload: payload + season,')
+    expect(worker).toContain('payload: payload + seasonScript,')
     const page = readFileSync('app/tv-shows/[id]/(tv-details)/page.tsx', 'utf8')
     expect(page).toContain(
       'path={seasonPayloadPath(seriesDetails.id, OPENING_SEASON)}'

@@ -153,6 +153,17 @@ describe('cf-health eyeball 4xx buckets', () => {
     expect(bucketFor(row(path))).toBeUndefined()
   })
 
+  // Most of the unclassified column on 2026-12-29: one scanner, five paths.
+  it.each([
+    '/adb_hide_css',
+    '/officialsite',
+    '/manyvoices',
+    '/manyvoices/zh',
+    '/Alvin9999/https/fanfan1.net/daohang',
+  ])('files %s as a wordlist probe', (path) => {
+    expect(bucketFor(row(path))).toMatch(/wordlist/)
+  })
+
   it('does not swallow real pages that share a word with the wordlist', () => {
     expect(bucketFor(row('/movies/actuator'))).toBeUndefined()
     expect(bucketFor(row('/tv/550/parameters'))).toBeUndefined()

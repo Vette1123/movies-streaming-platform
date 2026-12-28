@@ -79,6 +79,13 @@ export const BUCKETS = [
     'bot: foreign-stack source wordlist (404, nothing to find)',
     /(\.(rb|py|pl|plist|prisma|config|ya?ml|properties|cookies)$|^\/cgi-bin\/|^\/(host\.json|env\.\w+\.js|api\/requestlogs)$)/i,
   ],
+  // Sampled 2026-12-29 (49 of the 61 left over in 24h): one scanner looking for
+  // proxy front ends and link pages, five fixed paths ten times each. Whole
+  // paths only.
+  [
+    'bot: proxy/link-page wordlist (404, nothing to find)',
+    /^\/(adb_hide_css|officialsite|manyvoices(\/zh)?|Alvin9999\/.+)$/,
+  ],
   // `pnpm seo:verify` asks for a page that cannot exist, to prove it is a 404.
   ['our own 404 check (seo:verify)', /^\/definitely-not-a-real-page$/],
   // IoT botnet probes, sampled 2026-12-15 (24 of the 30 unclassified 4xx in

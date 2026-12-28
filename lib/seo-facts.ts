@@ -88,6 +88,27 @@ export const longDate = (date?: string | null): string => {
   return `${Number(match[3])} ${month} ${match[1]}`
 }
 
+/**
+ * A season as plain text, "Episode 1: Winter Is Coming, 17 April 2011", for a
+ * reader that runs no script. Shared by the Worker's crawler block and the
+ * prerendered page. TMDB calls an unnamed episode "Episode 5" itself.
+ */
+export const episodeLines = (
+  episodes:
+    | {
+        episode_number: number
+        name?: string | null
+        air_date?: string | null
+      }[]
+    | undefined
+): string[] =>
+  (episodes ?? []).map(({ episode_number, name, air_date }) => {
+    const number = `Episode ${episode_number}`
+    const given = squash(name)
+    const title = given && given !== number ? `${number}: ${given}` : number
+    return [title, longDate(air_date)].filter(Boolean).join(', ')
+  })
+
 const yearOf = (date?: string | null) => String(date ?? '').slice(0, 4)
 
 export const todayIso = () => new Date().toISOString().slice(0, 10)
