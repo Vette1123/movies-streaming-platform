@@ -392,6 +392,13 @@ for (const [kind, path] of [
     episodes >= 10 && html.includes('data-fallback-seo') === (kind === 'tail'),
     `${path}: ${res.status}, ${episodes} episodes in the page`
   )
+  // TMDB's Freebase ids look like paths, and Google crawled them as pages of
+  // ours until 2026-12-29 (services/series.ts).
+  check(
+    `a ${kind} series page carries no Freebase id`,
+    res.ok && !html.includes('freebase'),
+    `${path}: ${res.status}`
+  )
 
   // Bing runs our scripts on about 1% of the pages it fetches (2026-12-29), and
   // the check above counts episodes inside one. Read the page as Bing does.

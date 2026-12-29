@@ -164,6 +164,26 @@ describe('cf-health eyeball 4xx buckets', () => {
     expect(bucketFor(row(path))).toMatch(/wordlist/)
   })
 
+  it.each(['/m/02yylz', '/g/1237k7yt', '/en/star_trek_the_original_series'])(
+    'files %s as a Freebase id read out of old page data',
+    (path) => {
+      expect(bucketFor(row(path))).toMatch(/Freebase/)
+    }
+  )
+
+  it.each(['/private', '/Login', '/Pipfile.lock', '/.git.bak/reconx-f0f40d6f'])(
+    'files the scanner path %s',
+    (path) => {
+      expect(bucketFor(row(path))).toMatch(/^bot: /)
+    }
+  )
+
+  it('leaves a lower-case login and short routes alone', () => {
+    expect(bucketFor(row('/login'))).toBeUndefined()
+    expect(bucketFor(row('/en'))).toBeUndefined()
+    expect(bucketFor(row('/m/match'))).toBeUndefined()
+  })
+
   it('does not swallow real pages that share a word with the wordlist', () => {
     expect(bucketFor(row('/movies/actuator'))).toBeUndefined()
     expect(bucketFor(row('/tv/550/parameters'))).toBeUndefined()
@@ -227,6 +247,6 @@ describe('cf-health eyeball 4xx buckets', () => {
 
   it('leaves a real route unclassified', () => {
     expect(bucketFor(row('/movies/550'))).toBeUndefined()
-    expect(bucketFor(row('/en/star_trek_the_original_series'))).toBeUndefined()
+    expect(bucketFor(row('/tv-shows/253'))).toBeUndefined()
   })
 })

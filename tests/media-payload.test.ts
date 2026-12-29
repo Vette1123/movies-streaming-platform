@@ -11,7 +11,8 @@ vi.mock('@/lib/fetch-client', () => ({
 }))
 
 const { populateMovieDetailsPage } = await import('@/services/movies')
-const { populateSeriesDetailsPageData } = await import('@/services/series')
+const { getSeriesDetailsById, populateSeriesDetailsPageData } =
+  await import('@/services/series')
 
 const person = (id: number, extra: object) => ({
   id,
@@ -70,6 +71,29 @@ describe('the detail payload', () => {
     expect(data.seriesDetails).not.toHaveProperty('alternative_titles')
     const size = JSON.stringify(data).length
     expect(size, `${size} bytes`).toBeLessThan(5_000)
+  })
+
+  // Googlebot took "/m/02yylz" in the page data for a link: 58 of its 102 404s
+  // in a day (2026-12-29).
+  it('keeps the IMDb id of a series and no id shaped like a path', async () => {
+    get.mockResolvedValue({
+      id: 441,
+      name: 'Father of the Pride',
+      external_ids: {
+        imdb_id: 'tt0361179',
+        freebase_mid: '/m/02yylz',
+        freebase_id: '/en/father_of_the_pride',
+        tvdb_id: 73020,
+      },
+    })
+    const { seriesDetails } = await populateSeriesDetailsPageData('441')
+    expect(seriesDetails.external_ids).toEqual({ imdb_id: 'tt0361179' })
+    expect(await getSeriesDetailsById('441')).toMatchObject({
+      external_ids: { imdb_id: 'tt0361179' },
+    })
+    expect(JSON.stringify(await getSeriesDetailsById('441'))).not.toMatch(
+      /"\/(m|en)\//
+    )
   })
 })
 
