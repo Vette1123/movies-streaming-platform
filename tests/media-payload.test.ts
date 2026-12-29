@@ -13,6 +13,7 @@ vi.mock('@/lib/fetch-client', () => ({
 const { populateMovieDetailsPage } = await import('@/services/movies')
 const { getSeriesDetailsById, populateSeriesDetailsPageData } =
   await import('@/services/series')
+const { getMediaSummary } = await import('@/services/media-summary')
 
 const person = (id: number, extra: object) => ({
   id,
@@ -94,6 +95,35 @@ describe('the detail payload', () => {
     expect(JSON.stringify(await getSeriesDetailsById('441'))).not.toMatch(
       /"\/(m|en)\//
     )
+  })
+})
+
+// A page built on request described a series without its IMDb entry until
+// 2026-12-29: the summary never asked for the id (services/media-summary.ts).
+describe('the summary a tail page is described from', () => {
+  it('names the IMDb id of a series, and none of the ids beside it', async () => {
+    get.mockResolvedValue({
+      id: 441,
+      name: 'Father of the Pride',
+      external_ids: { imdb_id: 'tt0361179', freebase_mid: '/m/02yylz' },
+    })
+    const summary = await getMediaSummary('tv', '441')
+    expect(get.mock.lastCall?.[0]).toMatch(
+      /^tv\/441\?.*append_to_response=[\w,]*\bexternal_ids\b/
+    )
+    expect(summary.imdb_id).toBe('tt0361179')
+    expect(summary).not.toHaveProperty('external_ids')
+  })
+
+  it('reads the id of a film where TMDB already puts it', async () => {
+    get.mockResolvedValue({
+      id: 550,
+      title: 'Fight Club',
+      imdb_id: 'tt0137523',
+    })
+    const summary = await getMediaSummary('movie', '550')
+    expect(get.mock.lastCall?.[0]).not.toContain('external_ids')
+    expect(summary.imdb_id).toBe('tt0137523')
   })
 })
 
