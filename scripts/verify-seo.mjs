@@ -399,6 +399,12 @@ for (const [kind, path] of [
     res.ok && !html.includes('freebase'),
     `${path}: ${res.status}`
   )
+  // The tail pages named TMDB alone until 2026-12-29 (services/media-summary.ts).
+  check(
+    `a ${kind} series page names its IMDb entry in JSON-LD`,
+    /"sameAs":\[[^\]]*imdb\.com\/title\/tt\d+/.test(html),
+    `${path}: ${res.status}`
+  )
 
   // Bing runs our scripts on about 1% of the pages it fetches (2026-12-29), and
   // the check above counts episodes inside one. Read the page as Bing does.

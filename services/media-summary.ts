@@ -53,8 +53,8 @@ export interface MediaSummary {
   origin_country?: string[]
   vote_average?: number
   vote_count?: number
-  // Movies carry it on the plain detail response; series need external_ids,
-  // which this request does not ask for, so a series is TMDB-only here.
+  // Movies carry it on the plain detail response. For a series slimSummary
+  // lifts it out of `external_ids`.
   imdb_id?: string | null
   belongs_to_collection?: { id: number; name?: string } | null
   // Movies only.
@@ -108,6 +108,7 @@ type RawSummary = MediaSummary & {
   recommendations?: { results?: RawRelated[] }
   credits?: Credit
   alternative_titles?: RawAlternativeTitles
+  external_ids?: { imdb_id?: string | null }
 }
 
 /** Enough "More like this" links to join a tail page to its neighbours. */
@@ -129,12 +130,17 @@ export const RELATED_LIMIT = 8
  * asked for a cast ("cast of madam satan"), and a tail page titled "Cast,
  * Trailer & Where to Watch" named nobody in its HTML. Same request; The
  * Godfather's answer goes 14KB -> 64KB and its parse 0.04ms -> 0.19ms.
+ *
+ * `external_ids` (2026-12-29, series only, ~200 bytes): without it the tail
+ * series named TMDB and no IMDb entry in `sameAs`. Only the IMDb id is kept,
+ * because the Freebase ids beside it get crawled as pages (services/series.ts).
  */
 export function slimSummary(raw: RawSummary): MediaSummary {
   const {
     recommendations,
     credits,
     alternative_titles: alternatives,
+    external_ids: externalIds,
     ...summary
   } = raw
   const seen = new Set([raw.id])
@@ -157,6 +163,7 @@ export function slimSummary(raw: RawSummary): MediaSummary {
     }))
   return {
     ...summary,
+    imdb_id: raw.imdb_id ?? externalIds?.imdb_id,
     related,
     cast,
     directors: crewNamesByJob(trimmed, 'Director'),
@@ -168,13 +175,17 @@ export function slimSummary(raw: RawSummary): MediaSummary {
   }
 }
 
+const APPENDED = 'recommendations,credits,alternative_titles'
+
 export const getMediaSummary = cache(
-  async (type: 'movie' | 'tv', id: string): Promise<MediaSummary> =>
-    slimSummary(
+  async (type: 'movie' | 'tv', id: string): Promise<MediaSummary> => {
+    const append = type === 'tv' ? `${APPENDED},external_ids` : APPENDED
+    return slimSummary(
       await fetchClient.get<RawSummary>(
-        `${type}/${id}?language=en-US&append_to_response=recommendations,credits,alternative_titles`,
+        `${type}/${id}?language=en-US&append_to_response=${append}`,
         {},
         true
       )
     )
+  }
 )

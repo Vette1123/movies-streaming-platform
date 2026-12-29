@@ -16,6 +16,10 @@ They were Freebase ids, and they came from us.
   that does not fall means the ids are back.
 - Another 35 of the 102 were bare poster paths (`/dKkVk….jpg`), read out of the same
   data. The page needs those to draw its pictures, so they stay.
+- **The same block hid a second gap.** Series pages built on request named TMDB and no
+  IMDb entry in their JSON-LD, because the summary behind them never asked for the id.
+  It now comes in the same TMDB request (`services/media-summary.ts`), and `seo:verify`
+  checks both kinds of page.
 
 ## Mistakes
 
@@ -25,14 +29,21 @@ They were Freebase ids, and they came from us.
   page for the id itself. Two later lessons repeated the conclusion.
 - **A test then kept the path as "a real route"**, so from 7 December it sat in the
   unclassified column with no cause written beside it.
+- **A test pinned the missing IMDb id as present.** `tests/seo-finish.test.ts` looks for
+  the text `imdbId: details.imdb_id` in the Worker. The line was there; for a series the
+  value was always undefined, and a comment in the summary even said so.
 
 ## What worked
 
 - Asking TMDB whose ids they were. 58 of the 59 paths belonged to series, none to a film
   or a person, and the pages of all 24 series sampled held the exact id.
+- Checking after the deploy that the one id worth keeping was still on the page. That is
+  how the IMDb gap turned up.
 
 ## Rules
 
 - A crawler finds URLs in any string of the page, scripts included. "Not ours" is proven
   by searching the whole HTML for the exact path.
 - Page data carries the fields the page reads, never a block TMDB happened to send.
+- A test that searches source text proves a line exists, not that it has a value. Pair it
+  with one that reads the output.
