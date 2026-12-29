@@ -44,7 +44,7 @@ export const BUCKETS = [
   // are numeric ids, so none of these can collide with a real page.
   [
     'bot: backup/log/package-file wordlist (404, nothing to find)',
-    /(\.(zip|rar|7z|tar|tar\.gz|tgz|bak|backup|save|old|orig|sql|log)$|\/backups?[./]|\.npmrc$|\/node_modules\/|\.hg\/|\/CVS\/|\.gitmodules$|^\/vendor\/?$|(yarn|package-lock|pnpm-lock)\.(lock|json|yaml)$|docker-compose|amplify\.ya?ml$|config(\.[\w-]+)?\.(py|json)$|auth\.json$)/i,
+    /(\.(zip|rar|7z|tar|tar\.gz|tgz|bak|backup|save|old|orig|sql|log)$|\/backups?[./]|\.npmrc$|\/node_modules\/|\.hg\/|\/CVS\/|\.gitmodules$|^\/vendor\/?$|(yarn|package-lock|pnpm-lock|Pipfile)\.(lock|json|yaml)$|^\/\.git\.bak\/|docker-compose|amplify\.ya?ml$|config(\.[\w-]+)?\.(py|json)$|auth\.json$)/i,
   ],
   // Fourth wordlist, sampled 2026-12-13, when it was the entire unclassified
   // column (236 in 24h): shell histories, CI/VCS dotfiles, database dumps and
@@ -141,7 +141,8 @@ export const BUCKETS = [
   // .php probes above, just without an extension to give them away.
   [
     'bot: guessed conventional path',
-    /^\/(static|wp|new|blog|assets|include|files|wordpress|cms|feed|site|main)\//,
+    // `/Login` with a capital is a scanner; `/login` stays news, someone may link it.
+    /^\/(static|wp|new|blog|assets|include|files|wordpress|cms|feed|site|main)\/|^\/(private|Login)$/,
   ],
   // Guesses at where another site keeps its icon. Ours are all at the root
   // (/favicon.ico, /apple-touch-icon.png), and a 404 on one of those is real, so
@@ -154,6 +155,14 @@ export const BUCKETS = [
   // Not a bot and not an error — 404 means "no opinion", which is the answer we
   // want. It recurs daily, so it is classified rather than left as noise.
   ['chrome private prefetch proxy probe', /^\/\.well-known\/traffic-advice$/],
+  // Freebase ids TMDB sends with a series ("/m/02yylz", "/en/lost"). Every series
+  // page carried them until 2026-12-29 (services/series.ts), and Googlebot asked
+  // for them as pages. It retries old 404s for weeks; a count that does not fall
+  // means they are back in the data.
+  [
+    'crawler: Freebase id read out of old page data (404, no longer sent)',
+    /^\/(m\/0|g\/1)\w+$|^\/en\/\w+$/,
+  ],
   // A crawler lifting the bare token `null` out of inline JS and resolving it
   // as a relative URL: /person/31 → /person/null, / → /null. 175 in 24h on
   // 2026-11-20, ~95% meta-webindexer; no href, src or JSON-LD url renders it.

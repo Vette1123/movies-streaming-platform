@@ -66,7 +66,18 @@ const getSeriesWithExtras = cache(async (id: string, params: Param = {}) => {
   // `videos` rides along on the same append_to_response — still ONE TMDB
   // request / one KV write — and powers the "Watch Trailer" CTA.
   const url = `tv/${id}?language=en-US&${detailQuery(['external_ids'])}`
-  return fetchClient.get<SeriesDetailsWithExtras>(url, params, true)
+  const series = await fetchClient.get<SeriesDetailsWithExtras>(
+    url,
+    params,
+    true
+  )
+  // Only the IMDb id is read. TMDB sends Freebase ids beside it, shaped like
+  // paths ("/m/02yylz"), and every page carried them in its data: Googlebot
+  // took them for links, 58 of its 102 404s in a day (2026-12-29).
+  return {
+    ...series,
+    external_ids: { imdb_id: series?.external_ids?.imdb_id },
+  }
 })
 
 // Kept for generateMetadata, which only needs the core fields. Delegates to the

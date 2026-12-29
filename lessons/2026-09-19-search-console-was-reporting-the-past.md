@@ -93,6 +93,8 @@ something in our JSON-LD emits them. Scanning production for every URL-bearing
 value — `href`, `src`, canonical, `og:url`, and each `url`/`item`/`@id`/`sameAs`
 in every JSON-LD block, across six page shapes — returned **zero** non-absolute
 and zero Freebase URLs. They are not ours, and 404 is the right answer.
+(Wrong, found 2026-12-29: they were in the page data of every series. See
+[ids that look like links](2026-12-29-ids-that-look-like-links.md).)
 
 **Two probe runs were wasted on `getaddrinfo ENOTFOUND www.reely.spacec`.** Git
 Bash rewrites a leading-slash argument into a Windows path, so `/movies/550`
