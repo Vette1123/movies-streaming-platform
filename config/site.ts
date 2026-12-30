@@ -18,7 +18,6 @@ export const siteConfig = {
   // Theme and visual configuration
   theme: {
     colors: {
-      light: '#ffffff',
       dark: '#000000',
       primary: '#000000',
       tile: '#000000',
@@ -34,7 +33,6 @@ export const siteConfig = {
     applicationName: 'Reely',
     publisher: 'Reely',
     referrer: 'origin-when-cross-origin',
-    colorScheme: 'dark light',
   },
 
   // Open Graph enhanced configuration

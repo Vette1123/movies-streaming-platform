@@ -340,7 +340,6 @@ async function browse(tv) {
   // The full menu appears at 1280px, where there is the least room for it.
   // Run once with TV_PROBE_SIZE=1280x720, which some boxes report.
   const headerFits = async (mode) => {
-    // The search box is its own chunk, so it arrives after the page is ready.
     const header = await waitFor('the search box', () =>
       evaluate(`(() => {
       const right = (el) => el.getBoundingClientRect().right

@@ -54,3 +54,14 @@ describe('first paint shell', () => {
     expect(source).not.toMatch(/['" ]blur-(lg|md|sm|xl|0)\b/)
   })
 })
+
+// 2026-12-30: the site is only ever dark, and offered the browser light too. A
+// device in light mode got a white address bar and white fields over dark pages.
+describe('a device in light mode', () => {
+  it('is told the site is dark, once, whatever it prefers', () => {
+    const layout = readFileSync('app/layout.tsx', 'utf8')
+    expect(layout).toMatch(/\n  colorScheme: 'dark',/)
+    expect(layout).toContain('themeColor: siteConfig.theme.colors.dark,')
+    expect(layout).not.toContain('prefers-color-scheme')
+  })
+})

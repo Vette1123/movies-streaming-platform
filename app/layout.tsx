@@ -8,6 +8,7 @@ import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { siteConfig } from '@/config/site'
 import { APPEARANCE_BOOT_SCRIPT } from '@/lib/appearance'
 import { RETURNING_SCRIPT } from '@/lib/back-restore'
+import { EARLY_SEARCH_SCRIPT } from '@/lib/early-search'
 import { fontSans } from '@/lib/fonts'
 import { IMAGE_RESCUE_SCRIPT } from '@/lib/image-rescue'
 import { SITE_CARD } from '@/lib/og/share-image'
@@ -37,17 +38,10 @@ import { APPLE_SPLASH } from '@/app/_icons/apple-splash'
 import { versionedIcon } from '@/app/_icons/version'
 
 export const viewport: Viewport = {
-  themeColor: [
-    {
-      media: '(prefers-color-scheme: light)',
-      color: siteConfig.theme.colors.light,
-    },
-    {
-      media: '(prefers-color-scheme: dark)',
-      color: siteConfig.theme.colors.dark,
-    },
-  ],
-  colorScheme: 'dark light',
+  // The site is only ever dark. Offering light as well gave a device in light
+  // mode a white address bar, white scrollbars and white form fields over it.
+  themeColor: siteConfig.theme.colors.dark,
+  colorScheme: 'dark',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -287,6 +281,8 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <script dangerouslySetInnerHTML={{ __html: RETURNING_SCRIPT }} />
         {/* Ahead of every <img>: see lib/image-rescue.ts. */}
         <script dangerouslySetInnerHTML={{ __html: IMAGE_RESCUE_SCRIPT }} />
+        {/* Ahead of the search button: see lib/early-search.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_SEARCH_SCRIPT }} />
         <JsonLd data={websiteJsonLd} />
         <JsonLd data={organizationJsonLd} />
         {/* Cross-document view transition: poster → hero image crossfades when
