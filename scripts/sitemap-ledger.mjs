@@ -12,12 +12,7 @@ import { gunzipSync } from 'node:zlib'
 
 import { liveSitemapUrls } from './lib/indexnow.mjs'
 import { newReleaseUrls } from './lib/new-releases.mjs'
-import {
-  compareWithExport,
-  exportedIds,
-  mergeLedger,
-  settleGone,
-} from './lib/sitemap-ledger.mjs'
+import { dropDeleted, exportedIds, mergeLedger } from './lib/sitemap-ledger.mjs'
 import { loadLocalEnv } from './load-env.mjs'
 
 loadLocalEnv()
@@ -101,15 +96,10 @@ if (process.argv.includes('--new-releases')) {
 }
 
 // --drop-deleted: hold the whole ledger against TMDB's daily id export, so a
-// title TMDB deleted leaves the sitemap the next day and one it restored comes
-// back. The export only names suspects: each is then asked for by id, and only a
-// 404 drops it and only a 200 returns it, so a TMDB outage can never empty the
-// sitemap. Until 2026-12-30 this asked about 1,500 ids of each type a day, which
-// the ledger outgrew: a full pass took 47 days.
+// title TMDB deleted leaves the sitemap within a day or two and one it restored
+// comes back. Until 2026-12-30 this asked about 1,500 ids of each type a day,
+// which the ledger outgrew: a full pass took 47 days.
 const EXPORTS = { movie: 'movie_ids', tv: 'tv_series_ids' }
-// More of the ledger missing than this means a broken export, not deleted
-// titles: 47 days of deletions were 0.05% of it.
-const MAX_MISSING_SHARE = 0.01
 
 /** The newest export of `type`. Each day's is out by about 08:00 UTC. */
 async function newestExport(type) {
@@ -129,41 +119,37 @@ async function newestExport(type) {
   throw new Error(`no ${EXPORTS[type]} export in the last three days`)
 }
 
-/** Those of `ids` that TMDB answers with `status`. */
-async function answering(type, ids, status) {
-  const hits = []
-  for (let i = 0; i < ids.length; i += 8) {
-    const batch = ids.slice(i, i + 8)
-    const found = await Promise.all(
-      batch.map((id) => tmdb(`${type}/${id}`).catch(() => null))
-    )
-    hits.push(...batch.filter((_, j) => found[j]?.status === status))
-  }
-  return hits
-}
-
 if (process.argv.includes('--drop-deleted')) {
   requireTmdb('--drop-deleted')
-  const types = /** @type {const} */ (['movie', 'tv'])
-  const exports = await Promise.all(types.map(newestExport))
-  for (const [i, type] of types.entries()) {
-    const { name, ids } = exports[i]
-    const listed = after[type].length
-    const { missing, returned } = compareWithExport(after, type, ids)
-    if (missing.length > listed * MAX_MISSING_SHARE) {
-      console.error(
-        `[sitemap-ledger] ${missing.length} of ${listed} ${type} ids are not in ${name}, past ${MAX_MISSING_SHARE * 100}%, so the export is suspect; nothing written`
+  const check = async (type) => {
+    const { name, ids } = await newestExport(type)
+    const statusOf = (id) =>
+      tmdb(`${type}/${id}`).then(
+        (res) => res.status,
+        () => null
       )
-      process.exit(1)
-    }
-    const settled = {
-      deleted: await answering(type, missing, 404),
-      returned: await answering(type, returned, 200),
-    }
-    after = settleGone(after, type, settled)
-    console.log(
-      `[sitemap-ledger] checked all ${listed} ${type} ids against ${name} (${ids.size} titles); deleted: ${settled.deleted.join(', ') || 'none'}; back: ${settled.returned.join(', ') || 'none'}`
+    const listed = after[type].length
+    const { ledger, deleted, returned } = await dropDeleted(
+      after,
+      type,
+      ids,
+      statusOf
     )
+    after = ledger
+    console.log(
+      `[sitemap-ledger] checked all ${listed} ${type} ids against ${name} (${ids.size} titles); deleted: ${deleted.join(', ') || 'none'}; back: ${returned.join(', ') || 'none'}`
+    )
+  }
+  for (const type of ['movie', 'tv']) {
+    try {
+      await check(type)
+    } catch (error) {
+      // The day's new titles are still worth saving; the run ends red.
+      console.error(
+        `[sitemap-ledger] ${type} not checked for deleted titles: ${error.message}`
+      )
+      process.exitCode = 1
+    }
   }
 }
 const count = (l) => (l.movie?.length ?? 0) + (l.tv?.length ?? 0)

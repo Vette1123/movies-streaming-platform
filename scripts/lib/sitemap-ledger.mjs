@@ -64,29 +64,49 @@ export const exportedIds = (text) =>
       .map((line) => JSON.parse(line).id)
   )
 
-/**
- * Where the ledger and an export disagree: `missing` are listed ids the export
- * does not hold, `returned` are gone ids it does. The export is hours old and
- * leaves some live titles out, so both are questions for the API, not answers.
- */
-export const compareWithExport = (ledger, key, known) => ({
-  missing: ledger[key].filter((id) => !known.has(id)),
-  returned: [...goneSet(ledger, key)].filter((id) => known.has(id)),
-})
+// More of the ledger absent than this means a broken export, not deleted
+// titles: 47 days of deletions were 0.05% of it.
+const MAX_MISSING_SHARE = 0.01
 
 const sorted = (ids) => [...ids].sort((a, b) => a - b)
 
 /**
- * `deleted` ids of `key` moved from the list into `gone`, `returned` ids back.
- * @returns {Ledger}
+ * The ledger after holding every id of `key` against `known`, the ids in
+ * TMDB's daily export. The export is hours old and leaves some live titles out,
+ * so where the two disagree it only names suspects. `statusOf(id)` decides:
+ * a 404 drops a listed id, a 200 returns a gone one, and anything else (a
+ * timeout, a 401, a 5xx) changes nothing, so an outage cannot empty the sitemap.
+ * @returns {Promise<{ ledger: Ledger, deleted: number[], returned: number[] }>}
  */
-export function settleGone(ledger, key, { deleted, returned }) {
+export async function dropDeleted(ledger, key, known, statusOf) {
+  const missing = ledger[key].filter((id) => !known.has(id))
+  if (missing.length > ledger[key].length * MAX_MISSING_SHARE)
+    throw new Error(
+      `${missing.length} of ${ledger[key].length} ${key} ids are not in the export, past ${MAX_MISSING_SHARE * 100}%, so the export is suspect`
+    )
+  const suspects = [...goneSet(ledger, key)].filter((id) => known.has(id))
+  const answering = async (ids, status) => {
+    const hits = []
+    for (let i = 0; i < ids.length; i += 8) {
+      const batch = ids.slice(i, i + 8)
+      const found = await Promise.all(batch.map(statusOf))
+      hits.push(...batch.filter((_, j) => found[j] === status))
+    }
+    return hits
+  }
+  const deleted = await answering(missing, 404)
+  const returned = await answering(suspects, 200)
+
   const gone = new Set([...goneSet(ledger, key), ...deleted])
   for (const id of returned) gone.delete(id)
-  const listed = new Set([...ledger[key], ...returned])
+  const listed = [...ledger[key], ...returned].filter((id) => !gone.has(id))
   return {
-    ...ledger,
-    [key]: sorted(listed).filter((id) => !gone.has(id)),
-    gone: { ...ledger.gone, [key]: sorted(gone) },
+    ledger: {
+      ...ledger,
+      [key]: sorted(listed),
+      gone: { ...ledger.gone, [key]: sorted(gone) },
+    },
+    deleted,
+    returned,
   }
 }

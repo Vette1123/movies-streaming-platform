@@ -18,8 +18,10 @@
   restored came back (1423191, 1797381); `gone` had no way out before.
 - The rotating cursor, the "newest 1,500" slice and the `probe` field are gone from the code and
   the ledger file.
-- The job's commit step now runs when only the ledger step failed, so a missing export cannot
-  throw away the day's OMDb quota.
+- A missing or broken export skips only this check: the day's new titles and ratings are still
+  saved and the run ends red.
+- A deletion leaves within a day or two, not always the next day: the export is out at about 08:00
+  UTC, and the commit reaches the site with the next deploy.
 - People (1,559) and franchise pages (191) were checked too: all alive.
 
 ## Mistakes
@@ -27,6 +29,8 @@
 - The slice was sized for the list of that day, and the number lived in a comment. On 2026-11-30 a
   deleted film slipped past the cursor, and the answer was a second slice for the newest ids. The
   pass length itself was not recomputed.
+- The first version kept the rule "only a 404 drops a title" in the script, where no test could
+  reach it, and threw away the day's new titles when the export failed. The review caught both.
 - My first idea was the same patch again: scale the slice to the ledger, so 6,750 lookups a day.
   Looking for a list of valid ids first made the whole cursor unnecessary.
 

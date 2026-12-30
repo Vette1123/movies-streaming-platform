@@ -15,11 +15,10 @@ import {
 } from '@/lib/sitemap-sections'
 
 import {
-  compareWithExport,
   detailIds,
+  dropDeleted,
   exportedIds,
   mergeLedger,
-  settleGone,
 } from '../scripts/lib/sitemap-ledger.mjs'
 
 const BASE = 'https://www.reely.space'
@@ -136,36 +135,68 @@ describe('titles TMDB has deleted', () => {
 
   // 2026-12-30: 48 deleted titles were still advertised. The ledger had grown
   // to 69,789 films and a cursor of 1,500 a day needed 47 days to reach them.
-  it('checks every listed title at once, however long the ledger is', () => {
+  it('finds a deleted title wherever it sits, asking only about the suspects', async () => {
     const movie = Array.from({ length: 70_000 }, (_, i) => i + 1)
-    const known = new Set(movie.filter((id) => id !== 3 && id !== 69_999))
-    const ledger = { movie, tv: [], gone: { movie: [], tv: [] } }
-    expect(compareWithExport(ledger, 'movie', known).missing).toEqual([
-      3, 69_999,
-    ])
+    const known = new Set(movie.filter((id) => ![3, 40, 69_999].includes(id)))
+    const asked: number[] = []
+    const { ledger, deleted } = await dropDeleted(
+      { movie, tv: [7], gone: { movie: [80_000], tv: [8] } },
+      'movie',
+      known,
+      async (id: number) => {
+        asked.push(id)
+        return id === 40 ? 200 : 404 // the export leaves some live titles out
+      }
+    )
+    expect(asked).toEqual([3, 40, 69_999])
+    expect(deleted).toEqual([3, 69_999])
+    expect(ledger.movie).toHaveLength(69_998)
+    expect(ledger.movie).toContain(40)
+    expect(ledger.gone).toEqual({ movie: [3, 69_999, 80_000], tv: [8] })
+    expect(ledger.tv).toEqual([7])
   })
+
+  const many = Array.from({ length: 200 }, (_, i) => i + 1)
 
   // /movies/1423191 and /movies/1797381, 2026-12-30: TMDB restored both, and
   // `gone` had no way out, so two live pages stayed unlisted.
-  it('notices a gone title TMDB holds again', () => {
-    const ledger = { movie: [1], tv: [], gone: { movie: [2, 3], tv: [] } }
-    expect(compareWithExport(ledger, 'movie', new Set([1, 3]))).toEqual({
-      missing: [],
-      returned: [3],
-    })
+  it('lists a title again once TMDB holds it again', async () => {
+    const { ledger, returned } = await dropDeleted(
+      { movie: [1, 9], tv: [], gone: { movie: [4, 5], tv: [] } },
+      'movie',
+      new Set([1, 5, 9]),
+      async () => 200
+    )
+    expect(returned).toEqual([5])
+    expect(ledger.movie).toEqual([1, 5, 9])
+    expect(ledger.gone.movie).toEqual([4])
   })
 
-  it('moves deleted ids out of the list and returned ones back in, sorted', () => {
-    const next = settleGone(
-      { movie: [1, 2, 9], tv: [7], gone: { movie: [4, 5], tv: [8] } },
-      'movie',
-      { deleted: [2], returned: [5] }
-    )
-    expect(next).toEqual({
-      movie: [1, 5, 9],
-      tv: [7],
-      gone: { movie: [2, 4], tv: [8] },
-    })
+  it.each([401, 429, 500, null])(
+    'changes nothing when TMDB answers %s',
+    async (status) => {
+      const before = {
+        movie: many,
+        tv: [],
+        gone: { movie: [900, 901], tv: [] },
+      }
+      const known = new Set([...many.slice(1), 900])
+      const { ledger } = await dropDeleted(
+        before,
+        'movie',
+        known,
+        async () => status
+      )
+      expect(ledger).toEqual(before)
+    }
+  )
+
+  it('refuses an export that lacks more than 1% of the ledger', async () => {
+    const before = { movie: many, tv: [], gone: { movie: [], tv: [] } }
+    const without = (n: number) =>
+      dropDeleted(before, 'movie', new Set(many.slice(n)), async () => 404)
+    await expect(without(3)).rejects.toThrow('3 of 200 movie ids')
+    expect((await without(2)).deleted).toEqual([1, 2])
   })
 
   it('reads the ids of an export, one JSON object a line', () => {
