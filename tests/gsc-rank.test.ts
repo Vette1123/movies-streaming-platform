@@ -91,4 +91,23 @@ describe('gsc-rank', () => {
       'ladies special',
     ])
   })
+
+  // 2026-12-29, social-media-downloader: one real click on a phone put 3,024
+  // desktop bot impressions back on the list.
+  it('judges clicks on desktop only, where the tracker is', () => {
+    const desktop = Array.from({ length: 20 }, (_, i) => ({
+      keys: ['ladies special', `c${i}`, 'DESKTOP'],
+      clicks: 0,
+      impressions: 20,
+    }))
+    const click = (device: string) => ({
+      keys: ['ladies special', 'c1', device],
+      clicks: 1,
+      impressions: 2,
+    })
+    expect([...rankTrackerQueries([...desktop, click('MOBILE')])]).toEqual([
+      'ladies special',
+    ])
+    expect([...rankTrackerQueries([...desktop, click('DESKTOP')])]).toEqual([])
+  })
 })
