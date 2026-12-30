@@ -62,16 +62,21 @@ function requestedRecently(ledger, url, today) {
   return !!date && daysBetween(date, today) < REQUEST_COOLDOWN_DAYS
 }
 
-/** The next `limit` URLs to inspect, in sitemap order (the priority order). */
+/**
+ * The next `limit` URLs to inspect: the ones requested within the cooldown first, then sitemap
+ * order (the priority order). Requested URLs used to be skipped here, which kept pages Google had
+ * indexed since on the not-indexed list for two weeks; in sitemap order alone a low-ranked one
+ * waits behind hundreds of re-checks and is never reached.
+ * ponytail: no share cap. At DAILY_PICKS requests a day the cooldown holds 140 URLs, about 47
+ * inspections a day; raise --inspect if requests ever run that high.
+ */
 export function toInspect(urls, ledger, today, limit) {
-  const out = []
-  for (const url of urls) {
-    if (out.length >= limit) break
-    if (requestedRecently(ledger, url, today)) continue
-    if (inspectedRecently(ledger.inspected[url], today)) continue
-    out.push(url)
-  }
-  return out
+  const due = urls.filter(
+    (url) => !inspectedRecently(ledger.inspected[url], today)
+  )
+  const requested = due.filter((url) => requestedRecently(ledger, url, today))
+  const rest = due.filter((url) => !requestedRecently(ledger, url, today))
+  return [...requested, ...rest].slice(0, limit)
 }
 
 /** One URL Inspection API answer, reduced to what the ledger keeps. */

@@ -42,10 +42,36 @@ describe('toInspect', () => {
     ).toEqual([U(2), U(4), U(5)])
   })
 
-  it('skips URLs requested within the cooldown and honours the limit', () => {
+  it('re-inspects a requested URL, so one Google has indexed since leaves the list', () => {
     const ledger = emptyLedger()
     ledger.requested[U(1)] = '2026-11-20'
-    expect(toInspect([U(1), U(2), U(3)], ledger, today, 1)).toEqual([U(2)])
+    ledger.inspected[U(1)] = {
+      date: '2026-11-20',
+      indexed: false,
+      state: 'URL is unknown to Google',
+    }
+    expect(toInspect([U(1)], ledger, today, 10)).toEqual([U(1)])
+  })
+
+  it('inspects requested URLs first, so a low-ranked one is reached inside the limit', () => {
+    const ledger = emptyLedger()
+    ledger.requested[U(4)] = '2026-11-15'
+    ledger.requested[U(5)] = '2026-11-22'
+    ledger.inspected[U(5)] = {
+      date: '2026-11-22',
+      indexed: false,
+      state: 'URL is unknown to Google',
+    }
+    expect(toInspect([U(1), U(2), U(3), U(4), U(5)], ledger, today, 2)).toEqual(
+      [U(4), U(1)]
+    )
+  })
+
+  it('honours the limit', () => {
+    expect(toInspect([U(1), U(2), U(3)], emptyLedger(), today, 2)).toEqual([
+      U(1),
+      U(2),
+    ])
   })
 })
 
