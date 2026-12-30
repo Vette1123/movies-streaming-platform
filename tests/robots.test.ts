@@ -142,6 +142,19 @@ describe('refused crawlers', () => {
       expect(blocked).toContain(userAgent)
     }
   )
+
+  // 2026-12-31: the Worker went from 29,500 crawled pages a day to 64,000 in
+  // three days. These three took ~19,600 of them and send no visitor.
+  it.each(['SERankingBacklinksBot', 'KeenableBot', 'RiverBot'])(
+    'refuses %s in robots.txt and on the WAF block list',
+    (userAgent) => {
+      expect(allowedFor(userAgent, '/movies/16619')).toBe(false)
+      expect([
+        ...blockedCrawlers.seoTools,
+        ...blockedCrawlers.aiTraining,
+      ]).toContain(userAgent)
+    }
+  )
 })
 
 // 2026-12-04: Claude-SearchBot called ~4,000 distinct /api/media/ ids a day and

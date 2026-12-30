@@ -4,13 +4,17 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  ws@>=8.0.0 <8.23.2: ^8.23.2
+  js-yaml@>=4.0.0 <4.3.3: ^4.3.3
+
 importers:
 
   .:
     dependencies:
       '@remotion/cli':
         specifier: 4.0.551
-        version: 4.0.551(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
+        version: 4.0.551(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.1.2)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -1078,8 +1082,8 @@ packages:
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
-  js-yaml@4.3.2:
-    resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
+  js-yaml@4.3.3:
+    resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
     hasBin: true
 
   jsesc@3.1.0:
@@ -1438,8 +1442,8 @@ packages:
     engines: {node: '>= 8'}
     hasBin: true
 
-  ws@8.23.0:
-    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -1466,20 +1470,20 @@ snapshots:
 
   '@babel/compat-data@7.29.17': {}
 
-  '@babel/core@7.29.17':
+  '@babel/core@7.29.17(supports-color@8.1.1)':
     dependencies:
       '@babel/code-frame': 7.29.17
       '@babel/generator': 7.29.17
       '@babel/helper-compilation-targets': 7.29.17
-      '@babel/helper-module-transforms': 7.29.17(@babel/core@7.29.17)
+      '@babel/helper-module-transforms': 7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1)
       '@babel/helpers': 7.29.17
       '@babel/parser': 7.29.17
       '@babel/template': 7.29.17
-      '@babel/traverse': 7.29.17
+      '@babel/traverse': 7.29.17(supports-color@8.1.1)
       '@babel/types': 7.29.17
       '@jridgewell/remapping': 2.3.5
       convert-source-map: 2.0.0
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@8.1.1)
       gensync: 1.0.0-beta.2
       json5: 2.2.3
       semver: 6.3.2
@@ -1504,19 +1508,19 @@ snapshots:
 
   '@babel/helper-globals@7.29.17': {}
 
-  '@babel/helper-module-imports@7.29.17':
+  '@babel/helper-module-imports@7.29.17(supports-color@8.1.1)':
     dependencies:
-      '@babel/traverse': 7.29.17
+      '@babel/traverse': 7.29.17(supports-color@8.1.1)
       '@babel/types': 7.29.17
     transitivePeerDependencies:
       - supports-color
 
-  '@babel/helper-module-transforms@7.29.17(@babel/core@7.29.17)':
+  '@babel/helper-module-transforms@7.29.17(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1)':
     dependencies:
-      '@babel/core': 7.29.17
-      '@babel/helper-module-imports': 7.29.17
+      '@babel/core': 7.29.17(supports-color@8.1.1)
+      '@babel/helper-module-imports': 7.29.17(supports-color@8.1.1)
       '@babel/helper-validator-identifier': 7.29.17
-      '@babel/traverse': 7.29.17
+      '@babel/traverse': 7.29.17(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
 
@@ -1545,7 +1549,7 @@ snapshots:
       '@babel/parser': 7.29.17
       '@babel/types': 7.29.17
 
-  '@babel/traverse@7.29.17':
+  '@babel/traverse@7.29.17(supports-color@8.1.1)':
     dependencies:
       '@babel/code-frame': 7.29.17
       '@babel/generator': 7.29.17
@@ -1553,7 +1557,7 @@ snapshots:
       '@babel/parser': 7.29.17
       '@babel/template': 7.29.17
       '@babel/types': 7.29.17
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
 
@@ -1742,7 +1746,7 @@ snapshots:
 
   '@remotion/captions@4.0.551': {}
 
-  '@remotion/cli@4.0.551(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)':
+  '@remotion/cli@4.0.551(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.1.2)':
     dependencies:
       '@babel/parser': 7.24.1
       '@remotion/bundler': 4.0.551(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1753,7 +1757,7 @@ snapshots:
       '@remotion/renderer': 4.0.551(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/studio': 4.0.551(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/studio-protocol': 4.0.551
-      '@remotion/studio-server': 4.0.551(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
+      '@remotion/studio-server': 4.0.551(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.1.2)
       '@remotion/studio-shared': 4.0.551(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       dotenv: 17.3.1
       mediabunny: 1.66.8
@@ -1873,7 +1877,7 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       remotion: 4.0.551(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       source-map: 0.8.0
-      ws: 8.23.0
+      ws: 8.23.4
     optionalDependencies:
       '@remotion/compositor-darwin-arm64': 4.0.551
       '@remotion/compositor-darwin-x64': 4.0.551
@@ -1900,7 +1904,7 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@remotion/studio-server@4.0.551(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)':
+  '@remotion/studio-server@4.0.551(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.1.2)':
     dependencies:
       '@babel/parser': 7.24.1
       '@babel/types': 7.24.0
@@ -1909,8 +1913,8 @@ snapshots:
       '@remotion/renderer': 4.0.551(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/studio-protocol': 4.0.551
       '@remotion/studio-shared': 4.0.551(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@svgr/core': 8.1.0(typescript@7.1.2)
-      '@svgr/plugin-jsx': 8.1.0(@svgr/core@8.1.0(typescript@7.1.2))
+      '@svgr/core': 8.1.0(supports-color@8.1.1)(typescript@7.1.2)
+      '@svgr/plugin-jsx': 8.1.0(@svgr/core@8.1.0(supports-color@8.1.1)(typescript@7.1.2))(supports-color@8.1.1)
       kiwi-schema: 0.5.0
       memfs: 3.4.3
       open: 8.4.2
@@ -2082,54 +2086,54 @@ snapshots:
     optionalDependencies:
       '@rspack/core': 2.3.0
 
-  '@svgr/babel-plugin-add-jsx-attribute@8.0.0(@babel/core@7.29.17)':
+  '@svgr/babel-plugin-add-jsx-attribute@8.0.0(@babel/core@7.29.17(supports-color@8.1.1))':
     dependencies:
-      '@babel/core': 7.29.17
+      '@babel/core': 7.29.17(supports-color@8.1.1)
 
-  '@svgr/babel-plugin-remove-jsx-attribute@8.0.0(@babel/core@7.29.17)':
+  '@svgr/babel-plugin-remove-jsx-attribute@8.0.0(@babel/core@7.29.17(supports-color@8.1.1))':
     dependencies:
-      '@babel/core': 7.29.17
+      '@babel/core': 7.29.17(supports-color@8.1.1)
 
-  '@svgr/babel-plugin-remove-jsx-empty-expression@8.0.0(@babel/core@7.29.17)':
+  '@svgr/babel-plugin-remove-jsx-empty-expression@8.0.0(@babel/core@7.29.17(supports-color@8.1.1))':
     dependencies:
-      '@babel/core': 7.29.17
+      '@babel/core': 7.29.17(supports-color@8.1.1)
 
-  '@svgr/babel-plugin-replace-jsx-attribute-value@8.0.0(@babel/core@7.29.17)':
+  '@svgr/babel-plugin-replace-jsx-attribute-value@8.0.0(@babel/core@7.29.17(supports-color@8.1.1))':
     dependencies:
-      '@babel/core': 7.29.17
+      '@babel/core': 7.29.17(supports-color@8.1.1)
 
-  '@svgr/babel-plugin-svg-dynamic-title@8.0.0(@babel/core@7.29.17)':
+  '@svgr/babel-plugin-svg-dynamic-title@8.0.0(@babel/core@7.29.17(supports-color@8.1.1))':
     dependencies:
-      '@babel/core': 7.29.17
+      '@babel/core': 7.29.17(supports-color@8.1.1)
 
-  '@svgr/babel-plugin-svg-em-dimensions@8.0.0(@babel/core@7.29.17)':
+  '@svgr/babel-plugin-svg-em-dimensions@8.0.0(@babel/core@7.29.17(supports-color@8.1.1))':
     dependencies:
-      '@babel/core': 7.29.17
+      '@babel/core': 7.29.17(supports-color@8.1.1)
 
-  '@svgr/babel-plugin-transform-react-native-svg@8.1.0(@babel/core@7.29.17)':
+  '@svgr/babel-plugin-transform-react-native-svg@8.1.0(@babel/core@7.29.17(supports-color@8.1.1))':
     dependencies:
-      '@babel/core': 7.29.17
+      '@babel/core': 7.29.17(supports-color@8.1.1)
 
-  '@svgr/babel-plugin-transform-svg-component@8.0.0(@babel/core@7.29.17)':
+  '@svgr/babel-plugin-transform-svg-component@8.0.0(@babel/core@7.29.17(supports-color@8.1.1))':
     dependencies:
-      '@babel/core': 7.29.17
+      '@babel/core': 7.29.17(supports-color@8.1.1)
 
-  '@svgr/babel-preset@8.1.0(@babel/core@7.29.17)':
+  '@svgr/babel-preset@8.1.0(@babel/core@7.29.17(supports-color@8.1.1))':
     dependencies:
-      '@babel/core': 7.29.17
-      '@svgr/babel-plugin-add-jsx-attribute': 8.0.0(@babel/core@7.29.17)
-      '@svgr/babel-plugin-remove-jsx-attribute': 8.0.0(@babel/core@7.29.17)
-      '@svgr/babel-plugin-remove-jsx-empty-expression': 8.0.0(@babel/core@7.29.17)
-      '@svgr/babel-plugin-replace-jsx-attribute-value': 8.0.0(@babel/core@7.29.17)
-      '@svgr/babel-plugin-svg-dynamic-title': 8.0.0(@babel/core@7.29.17)
-      '@svgr/babel-plugin-svg-em-dimensions': 8.0.0(@babel/core@7.29.17)
-      '@svgr/babel-plugin-transform-react-native-svg': 8.1.0(@babel/core@7.29.17)
-      '@svgr/babel-plugin-transform-svg-component': 8.0.0(@babel/core@7.29.17)
+      '@babel/core': 7.29.17(supports-color@8.1.1)
+      '@svgr/babel-plugin-add-jsx-attribute': 8.0.0(@babel/core@7.29.17(supports-color@8.1.1))
+      '@svgr/babel-plugin-remove-jsx-attribute': 8.0.0(@babel/core@7.29.17(supports-color@8.1.1))
+      '@svgr/babel-plugin-remove-jsx-empty-expression': 8.0.0(@babel/core@7.29.17(supports-color@8.1.1))
+      '@svgr/babel-plugin-replace-jsx-attribute-value': 8.0.0(@babel/core@7.29.17(supports-color@8.1.1))
+      '@svgr/babel-plugin-svg-dynamic-title': 8.0.0(@babel/core@7.29.17(supports-color@8.1.1))
+      '@svgr/babel-plugin-svg-em-dimensions': 8.0.0(@babel/core@7.29.17(supports-color@8.1.1))
+      '@svgr/babel-plugin-transform-react-native-svg': 8.1.0(@babel/core@7.29.17(supports-color@8.1.1))
+      '@svgr/babel-plugin-transform-svg-component': 8.0.0(@babel/core@7.29.17(supports-color@8.1.1))
 
-  '@svgr/core@8.1.0(typescript@7.1.2)':
+  '@svgr/core@8.1.0(supports-color@8.1.1)(typescript@7.1.2)':
     dependencies:
-      '@babel/core': 7.29.17
-      '@svgr/babel-preset': 8.1.0(@babel/core@7.29.17)
+      '@babel/core': 7.29.17(supports-color@8.1.1)
+      '@svgr/babel-preset': 8.1.0(@babel/core@7.29.17(supports-color@8.1.1))
       camelcase: 6.3.0
       cosmiconfig: 8.3.6(typescript@7.1.2)
       snake-case: 3.0.4
@@ -2142,11 +2146,11 @@ snapshots:
       '@babel/types': 7.29.17
       entities: 4.5.0
 
-  '@svgr/plugin-jsx@8.1.0(@svgr/core@8.1.0(typescript@7.1.2))':
+  '@svgr/plugin-jsx@8.1.0(@svgr/core@8.1.0(supports-color@8.1.1)(typescript@7.1.2))(supports-color@8.1.1)':
     dependencies:
-      '@babel/core': 7.29.17
-      '@svgr/babel-preset': 8.1.0(@babel/core@7.29.17)
-      '@svgr/core': 8.1.0(typescript@7.1.2)
+      '@babel/core': 7.29.17(supports-color@8.1.1)
+      '@svgr/babel-preset': 8.1.0(@babel/core@7.29.17(supports-color@8.1.1))
+      '@svgr/core': 8.1.0(supports-color@8.1.1)(typescript@7.1.2)
       '@svgr/hast-util-to-babel-ast': 8.0.0
       svg-parser: 2.1.0
     transitivePeerDependencies:
@@ -2342,8 +2346,8 @@ snapshots:
 
   acorn@8.19.0: {}
 
-  ajv-formats@3.0.1(ajv@8.20.0):
-    optionalDependencies:
+  ajv-formats@3.0.1:
+    dependencies:
       ajv: 8.20.0
 
   ajv-keywords@5.1.0(ajv@8.20.0):
@@ -2393,7 +2397,7 @@ snapshots:
   cosmiconfig@8.3.6(typescript@7.1.2):
     dependencies:
       import-fresh: 3.3.1
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       parse-json: 5.2.0
       path-type: 4.0.0
     optionalDependencies:
@@ -2421,9 +2425,11 @@ snapshots:
 
   csstype@3.2.4: {}
 
-  debug@4.4.3:
+  debug@4.4.3(supports-color@8.1.1):
     dependencies:
       ms: 2.1.3
+    optionalDependencies:
+      supports-color: 8.1.1
 
   define-lazy-prop@2.0.0: {}
 
@@ -2556,7 +2562,7 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  js-yaml@4.3.2:
+  js-yaml@4.3.3:
     dependencies:
       argparse: 2.0.1
 
@@ -2719,7 +2725,7 @@ snapshots:
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.20.0
-      ajv-formats: 3.0.1(ajv@8.20.0)
+      ajv-formats: 3.0.1
       ajv-keywords: 5.1.0(ajv@8.20.0)
     optionalDependencies:
       webpack: 5.105.0(esbuild@0.28.1)(postcss@8.5.34)
@@ -2877,7 +2883,7 @@ snapshots:
     dependencies:
       isexe: 2.0.0
 
-  ws@8.23.0: {}
+  ws@8.23.4: {}
 
   yallist@3.1.1: {}
 
