@@ -65,7 +65,7 @@ const BOT_MIN_DESKTOP_SHARE = 0.99
 
 /**
  * Queries a rank tracker makes, not people: seen often, from many countries,
- * (almost) only on desktop, never clicked. Rewriting a title for one is wasted work.
+ * (almost) only on desktop, never clicked there. Rewriting a title for one is wasted work.
  * @param {{ keys: string[], clicks: number, impressions: number }[]} rows
  *   Search Analytics rows by [query, country, device].
  * @returns {Set<string>}
@@ -84,10 +84,12 @@ export function rankTrackerQueries(rows) {
       desktop: 0,
       countries: new Set(),
     }
-    seen.clicks += clicks
     seen.impressions += impressions
     seen.countries.add(country)
-    if (device === 'DESKTOP') seen.desktop += impressions
+    if (device === 'DESKTOP') {
+      seen.desktop += impressions
+      seen.clicks += clicks
+    }
     byQuery.set(query, seen)
   }
   return new Set(
