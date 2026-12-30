@@ -8,15 +8,11 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 
 import { liveSitemapUrls } from './lib/indexnow.mjs'
 import { newReleaseUrls } from './lib/new-releases.mjs'
-import {
-  markGone,
-  mergeLedger,
-  newestProbe,
-  nextProbe,
-} from './lib/sitemap-ledger.mjs'
+import { dropDeleted, exportedIds, mergeLedger } from './lib/sitemap-ledger.mjs'
 import { loadLocalEnv } from './load-env.mjs'
 
 loadLocalEnv()
@@ -99,58 +95,61 @@ if (process.argv.includes('--new-releases')) {
   )
 }
 
-// --probe N: ask TMDB about the next N ledger ids of each type (a rotating
-// cursor, so the daily job covers the whole ledger every few weeks) and move
-// the ones TMDB answers 404 into `gone`. Only a 404 counts: a timeout, a 401
-// or a 5xx keeps the id, so a TMDB outage can never empty the sitemap.
-const probeAt = process.argv.indexOf('--probe')
-const PROBE = probeAt === -1 ? 0 : Number(process.argv[probeAt + 1])
-// More than this share of a slice gone means a broken base URL or key, not
-// deleted titles (the 2026-11-16 baseline is well under 1%).
-const MAX_GONE_SHARE = 0.2
-// The newest ids are asked about on every probe run; see newestProbe.
-const NEWEST = 1500
+// --drop-deleted: hold the whole ledger against TMDB's daily id export, so a
+// title TMDB deleted leaves the sitemap within a day or two and one it restored
+// comes back. Until 2026-12-30 this asked about 1,500 ids of each type a day,
+// which the ledger outgrew: a full pass took 47 days.
+const EXPORTS = { movie: 'movie_ids', tv: 'tv_series_ids' }
 
-async function tmdbGone(type, id) {
-  const res = await tmdb(`${type}/${id}`).catch(() => null)
-  return res?.status === 404
-}
-
-async function probe(type, ids) {
-  const gone = []
-  for (let i = 0; i < ids.length; i += 8) {
-    const batch = ids.slice(i, i + 8)
-    const hits = await Promise.all(batch.map((id) => tmdbGone(type, id)))
-    batch.forEach((id, j) => hits[j] && gone.push(id))
+/** The newest export of `type`. Each day's is out by about 08:00 UTC. */
+async function newestExport(type) {
+  for (const daysBack of [0, 1, 2]) {
+    const [y, m, d] = new Date(Date.now() - daysBack * 86_400_000)
+      .toISOString()
+      .slice(0, 10)
+      .split('-')
+    const name = `${EXPORTS[type]}_${m}_${d}_${y}.json.gz`
+    const res = await fetch(`https://files.tmdb.org/p/exports/${name}`, {
+      signal: AbortSignal.timeout(120_000),
+    })
+    if (!res.ok) continue
+    const file = gunzipSync(Buffer.from(await res.arrayBuffer()))
+    return { name, ids: exportedIds(file.toString('utf8')) }
   }
-  return gone
+  throw new Error(`no ${EXPORTS[type]} export in the last three days`)
 }
 
-if (PROBE > 0) {
-  requireTmdb('--probe')
-  for (const type of ['movie', 'tv']) {
-    const cursor = after.probe[type] % Math.max(after[type].length, 1)
-    const ids = nextProbe(after[type], cursor, PROBE)
-    const newest = newestProbe(after[type], ids, NEWEST)
-    const rotated = await probe(type, ids)
-    const gone = [...rotated, ...(await probe(type, newest))]
-    const asked = ids.length + newest.length
-    if (gone.length > asked * MAX_GONE_SHARE) {
-      console.error(
-        `[sitemap-ledger] ${gone.length} of ${asked} ${type} ids answered 404 — past ${MAX_GONE_SHARE * 100}%, so the TMDB config is suspect; nothing dropped`
+if (process.argv.includes('--drop-deleted')) {
+  requireTmdb('--drop-deleted')
+  const check = async (type) => {
+    const { name, ids } = await newestExport(type)
+    const statusOf = (id) =>
+      tmdb(`${type}/${id}`).then(
+        (res) => res.status,
+        () => null
       )
-      process.exit(1)
-    }
-    after = markGone(after, type, gone)
-    after.probe = {
-      ...after.probe,
-      [type]:
-        (cursor + ids.length - rotated.length) %
-        Math.max(after[type].length, 1),
-    }
-    console.log(
-      `[sitemap-ledger] probed ${ids.length} ${type} ids from #${cursor} and the newest ${newest.length}; gone: ${gone.length ? gone.join(', ') : 'none'}`
+    const listed = after[type].length
+    const { ledger, deleted, returned } = await dropDeleted(
+      after,
+      type,
+      ids,
+      statusOf
     )
+    after = ledger
+    console.log(
+      `[sitemap-ledger] checked all ${listed} ${type} ids against ${name} (${ids.size} titles); deleted: ${deleted.join(', ') || 'none'}; back: ${returned.join(', ') || 'none'}`
+    )
+  }
+  for (const type of ['movie', 'tv']) {
+    try {
+      await check(type)
+    } catch (error) {
+      // The day's new titles are still worth saving; the run ends red.
+      console.error(
+        `[sitemap-ledger] ${type} not checked for deleted titles: ${error.message}`
+      )
+      process.exitCode = 1
+    }
   }
 }
 const count = (l) => (l.movie?.length ?? 0) + (l.tv?.length ?? 0)

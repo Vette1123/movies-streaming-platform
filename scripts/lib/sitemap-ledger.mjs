@@ -26,12 +26,12 @@ export function detailIds(urls) {
 
 // The one exception to "never drop": a title TMDB itself has deleted. Its page
 // answers 404, so advertising it only feeds GSC's "Not found (404)" bucket
-// (/movies/1821659, 2026-11-16). Such ids move to `gone` and are never re-added,
-// even while a sitemap built before the probe still lists them.
+// (/movies/1821659, 2026-11-16). Such ids move to `gone`, and a sitemap built
+// before the check cannot bring them back. Only TMDB holding the title again can.
 
 /**
  * @typedef {{ movie: number[], tv: number[] }} Ids
- * @typedef {Ids & { gone: Ids, probe: { movie: number, tv: number } }} Ledger
+ * @typedef {Ids & { gone: Ids }} Ledger
  */
 
 const KEYS = /** @type {const} */ (['movie', 'tv'])
@@ -52,39 +52,61 @@ export function mergeLedger(ledger, urls) {
     merged[key] = [...all].filter((id) => !dead.has(id)).sort((a, b) => a - b)
     gone[key] = [...dead].sort((a, b) => a - b)
   }
-  return { ...merged, gone, probe: ledger?.probe ?? { movie: 0, tv: 0 } }
+  return { ...merged, gone }
 }
 
+/** The ids in one of TMDB's daily id exports: a JSON object per line. */
+export const exportedIds = (text) =>
+  new Set(
+    text
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line).id)
+  )
+
+// More of the ledger absent than this means a broken export, not deleted
+// titles: 47 days of deletions were 0.05% of it.
+const MAX_MISSING_SHARE = 0.01
+
+const sorted = (ids) => [...ids].sort((a, b) => a - b)
+
 /**
- * `ids` of `key` moved from the live list into `gone`.
- * @returns {Ledger}
+ * The ledger after holding every id of `key` against `known`, the ids in
+ * TMDB's daily export. The export is hours old and leaves some live titles out,
+ * so where the two disagree it only names suspects. `statusOf(id)` decides:
+ * a 404 drops a listed id, a 200 returns a gone one, and anything else (a
+ * timeout, a 401, a 5xx) changes nothing, so an outage cannot empty the sitemap.
+ * @returns {Promise<{ ledger: Ledger, deleted: number[], returned: number[] }>}
  */
-export function markGone(ledger, key, ids) {
-  const dead = new Set([...goneSet(ledger, key), ...ids])
-  const gone = { movie: [], tv: [] }
-  for (const k of KEYS)
-    gone[k] =
-      k === key ? [...dead].sort((a, b) => a - b) : (ledger?.gone?.[k] ?? [])
-  return {
-    ...ledger,
-    [key]: (ledger[key] ?? []).filter((id) => !dead.has(id)),
-    gone,
+export async function dropDeleted(ledger, key, known, statusOf) {
+  const missing = ledger[key].filter((id) => !known.has(id))
+  if (missing.length > ledger[key].length * MAX_MISSING_SHARE)
+    throw new Error(
+      `${missing.length} of ${ledger[key].length} ${key} ids are not in the export, past ${MAX_MISSING_SHARE * 100}%, so the export is suspect`
+    )
+  const suspects = [...goneSet(ledger, key)].filter((id) => known.has(id))
+  const answering = async (ids, status) => {
+    const hits = []
+    for (let i = 0; i < ids.length; i += 8) {
+      const batch = ids.slice(i, i + 8)
+      const found = await Promise.all(batch.map(statusOf))
+      hits.push(...batch.filter((_, j) => found[j] === status))
+    }
+    return hits
   }
-}
+  const deleted = await answering(missing, 404)
+  const returned = await answering(suspects, 200)
 
-/** Up to `n` ids starting at index `cursor`, wrapping, never repeating one. */
-export function nextProbe(ids, cursor, n) {
-  if (!ids.length) return []
-  const count = Math.min(n, ids.length)
-  return Array.from({ length: count }, (_, i) => ids[(cursor + i) % ids.length])
-}
-
-/**
- * The `n` newest ids, minus those already in `slice`. TMDB deletes young
- * entries (duplicates, spam), and they sit at the end of the sorted ledger,
- * where the rotating cursor comes round once a month.
- */
-export function newestProbe(ids, slice, n) {
-  const seen = new Set(slice)
-  return ids.slice(Math.max(ids.length - n, 0)).filter((id) => !seen.has(id))
+  const gone = new Set([...goneSet(ledger, key), ...deleted])
+  for (const id of returned) gone.delete(id)
+  const listed = [...ledger[key], ...returned].filter((id) => !gone.has(id))
+  return {
+    ledger: {
+      ...ledger,
+      [key]: sorted(listed),
+      gone: { ...ledger.gone, [key]: sorted(gone) },
+    },
+    deleted,
+    returned,
+  }
 }

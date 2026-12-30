@@ -16,10 +16,9 @@ import {
 
 import {
   detailIds,
-  markGone,
+  dropDeleted,
+  exportedIds,
   mergeLedger,
-  newestProbe,
-  nextProbe,
 } from '../scripts/lib/sitemap-ledger.mjs'
 
 const BASE = 'https://www.reely.space'
@@ -134,28 +133,79 @@ describe('titles TMDB has deleted', () => {
     expect(merged.gone).toEqual({ movie: [1821659], tv: [] })
   })
 
-  it('markGone moves ids out of the list and into gone', () => {
-    const next = markGone({ movie: [1, 2, 3], tv: [7] }, 'movie', [2])
-    expect(next.movie).toEqual([1, 3])
-    expect(next.gone).toEqual({ movie: [2], tv: [] })
-    expect(next.tv).toEqual([7])
+  // 2026-12-30: 48 deleted titles were still advertised. The ledger had grown
+  // to 69,789 films and a cursor of 1,500 a day needed 47 days to reach them.
+  it('finds a deleted title wherever it sits, asking only about the suspects', async () => {
+    const movie = Array.from({ length: 70_000 }, (_, i) => i + 1)
+    const known = new Set(movie.filter((id) => ![3, 40, 69_999].includes(id)))
+    const asked: number[] = []
+    const { ledger, deleted } = await dropDeleted(
+      { movie, tv: [7], gone: { movie: [80_000], tv: [8] } },
+      'movie',
+      known,
+      async (id: number) => {
+        asked.push(id)
+        return id === 40 ? 200 : 404 // the export leaves some live titles out
+      }
+    )
+    expect(asked).toEqual([3, 40, 69_999])
+    expect(deleted).toEqual([3, 69_999])
+    expect(ledger.movie).toHaveLength(69_998)
+    expect(ledger.movie).toContain(40)
+    expect(ledger.gone).toEqual({ movie: [3, 69_999, 80_000], tv: [8] })
+    expect(ledger.tv).toEqual([7])
   })
 
-  it('probes the next slice after the cursor and wraps', () => {
-    expect(nextProbe([1, 2, 3, 4, 5], 0, 2)).toEqual([1, 2])
-    expect(nextProbe([1, 2, 3, 4, 5], 2, 2)).toEqual([3, 4])
-    expect(nextProbe([1, 2, 3, 4, 5], 4, 3)).toEqual([5, 1, 2])
-    expect(nextProbe([1, 2, 3], 0, 10)).toEqual([1, 2, 3])
-    expect(nextProbe([], 0, 10)).toEqual([])
+  const many = Array.from({ length: 200 }, (_, i) => i + 1)
+
+  // /movies/1423191 and /movies/1797381, 2026-12-30: TMDB restored both, and
+  // `gone` had no way out, so two live pages stayed unlisted.
+  it('lists a title again once TMDB holds it again', async () => {
+    const { ledger, returned } = await dropDeleted(
+      { movie: [1, 9], tv: [], gone: { movie: [4, 5], tv: [] } },
+      'movie',
+      new Set([1, 5, 9]),
+      async () => 200
+    )
+    expect(returned).toEqual([5])
+    expect(ledger.movie).toEqual([1, 5, 9])
+    expect(ledger.gone.movie).toEqual([4])
   })
 
-  // /movies/1823449, 2026-11-30: deleted at #45,451 while the cursor was at
-  // #19,500, so it would have stayed advertised for 17 more days.
-  it('probes the newest ids whatever the cursor says, never one twice', () => {
-    expect(newestProbe([1, 2, 3, 4, 5], [1, 2], 2)).toEqual([4, 5])
-    expect(newestProbe([1, 2, 3, 4, 5], [5, 1], 2)).toEqual([4])
-    expect(newestProbe([1, 2], [], 10)).toEqual([1, 2])
-    expect(newestProbe([1, 2], [], 0)).toEqual([])
+  it.each([401, 429, 500, null])(
+    'changes nothing when TMDB answers %s',
+    async (status) => {
+      const before = {
+        movie: many,
+        tv: [],
+        gone: { movie: [900, 901], tv: [] },
+      }
+      const known = new Set([...many.slice(1), 900])
+      const { ledger } = await dropDeleted(
+        before,
+        'movie',
+        known,
+        async () => status
+      )
+      expect(ledger).toEqual(before)
+    }
+  )
+
+  it('refuses an export that lacks more than 1% of the ledger', async () => {
+    const before = { movie: many, tv: [], gone: { movie: [], tv: [] } }
+    const without = (n: number) =>
+      dropDeleted(before, 'movie', new Set(many.slice(n)), async () => 404)
+    await expect(without(3)).rejects.toThrow('3 of 200 movie ids')
+    expect((await without(2)).deleted).toEqual([1, 2])
+  })
+
+  it('reads the ids of an export, one JSON object a line', () => {
+    const lines = [
+      { adult: false, id: 3924, original_title: '"id":12' },
+      { id: 2 },
+    ]
+    const text = lines.map((line) => JSON.stringify(line) + '\n').join('')
+    expect([...exportedIds(text)]).toEqual([3924, 2])
   })
 })
 
