@@ -69,7 +69,7 @@ function requestedRecently(ledger, url, today) {
  * waits behind hundreds of re-checks and is never reached.
  * Half of what is left goes to re-checks, oldest first. In rank order alone the top pages come due
  * again before the bottom ones are reached: 24 franchise pages Reely rewrote on 2026-12-22 still
- * showed their verdict of 2026-11-23 on the 31st.
+ * showed their verdict of 2026-11-23 on the 31st. Pages never inspected come next, by rank.
  * ponytail: no share cap. At DAILY_PICKS requests a day the cooldown holds 140 URLs, about 47
  * inspections a day; raise --inspect if requests ever run that high.
  */
@@ -84,7 +84,11 @@ export function toInspect(urls, ledger, today, limit) {
     .filter(checkedOn)
     .sort((a, b) => checkedOn(a).localeCompare(checkedOn(b)))
     .slice(0, Math.ceil(Math.max(0, limit - requested.length) / 2))
-  return [...new Set([...requested, ...overdue, ...rest])].slice(0, limit)
+  const unseen = rest.filter((url) => !checkedOn(url))
+  return [...new Set([...requested, ...overdue, ...unseen, ...rest])].slice(
+    0,
+    limit
+  )
 }
 
 /** One URL Inspection API answer, reduced to what the ledger keeps. */

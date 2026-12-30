@@ -80,9 +80,8 @@ describe('toInspect', () => {
     ledger.inspected[U(8)] = pending('2026-10-20')
     ledger.inspected[U(9)] = pending('2026-10-19')
     const urls = [U(1), U(2), U(3), U(4), U(7), U(8), U(9)]
-    expect(toInspect(urls, ledger, today, 4)).toEqual([U(9), U(8), U(1), U(2)])
-    // Never-inspected pages still get the other half.
-    expect(toInspect([U(7), ...urls], ledger, today, 4)).toContain(U(7))
+    // U(7) was never inspected: it goes before the top pages that are due again.
+    expect(toInspect(urls, ledger, today, 4)).toEqual([U(9), U(8), U(7), U(1)])
   })
 
   it('honours the limit', () => {

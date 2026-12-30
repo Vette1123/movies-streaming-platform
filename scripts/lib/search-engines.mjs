@@ -204,6 +204,10 @@ export const readGscRows = (token, site, query, fetchImpl = fetch) =>
         body: JSON.stringify({ ...query, rowLimit: PAGE_SIZE, startRow }),
       }
     )
+    if (res.status === 403)
+      throw new Error(
+        `gsc search analytics ${await failure(res)}; add the service account to ${site} in Search Console > Settings > Users and permissions`
+      )
     if (!res.ok) throw new Error(`gsc search analytics ${await failure(res)}`)
     return (await res.json()).rows ?? []
   })

@@ -13,9 +13,9 @@ import { isListable } from './new-releases.mjs'
 const DAY = 86_400_000
 
 /**
- * The popular titles are asked about over a week, a slice a day by id. The site
- * grows by some 3,000 pages a day instead of 23,000 at once, which the Worker's
- * 100,000 daily invocations have to absorb, and no progress has to be stored.
+ * The popular titles are asked about over a week, a slice a day by id. About
+ * 23,000 of them have a page worth listing: some 3,000 new pages a day for the
+ * Worker's 100,000 daily invocations to absorb, and no progress to store.
  */
 export const SLICES = 7
 

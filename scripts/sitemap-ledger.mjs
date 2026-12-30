@@ -185,7 +185,10 @@ if (process.argv.includes('--demand')) {
     ['movie', 'movies'],
     ['tv', 'tv-shows'],
   ]) {
-    const { popular } = await exportOf(type).catch(() => ({ popular: [] }))
+    const { popular } = await exportOf(type).catch((error) => {
+      console.error(`[sitemap-ledger] ${error.message}`)
+      return { popular: [] }
+    })
     const asked = demandIds({
       seen: seen[type],
       popular,

@@ -127,7 +127,7 @@ const token = await googleAccessToken(
   JSON.parse(process.env.GSC_SERVICE_ACCOUNT_JSON)
 )
 
-/** null when the quota is spent, undefined when Google itself failed twice. */
+/** null when the quota is spent, undefined when Google or the network failed twice. */
 const inspectOne = async (url, tries = 2) => {
   const res = await fetch(
     'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect',
@@ -138,22 +138,22 @@ const inspectOne = async (url, tries = 2) => {
         'content-type': 'application/json',
       },
       body: JSON.stringify({ inspectionUrl: url, siteUrl: GSC_SITE }),
+      signal: AbortSignal.timeout(60_000),
     }
-  )
-  if (res.status === 429) return null
-  if (res.status >= 500)
+  ).catch(() => null)
+  if (res?.status === 429) return null
+  const body = await res?.text().catch(() => null)
+  if (!body || res.status >= 500)
     return tries > 1 ? inspectOne(url, tries - 1) : undefined
   if (!res.ok)
     throw new Error(
-      `seo:pending: inspect ${url} -> ${res.status} ${(await res.text()).slice(0, 200)}`
+      `seo:pending: inspect ${url} -> ${res.status} ${body.slice(0, 200)}`
     )
-  return readInspection(await res.json())
+  return readInspection(JSON.parse(body))
 }
 
 const due = toInspect(urls, ledger, today, limit)
-const { results, quotaReached, error } = await inspectAll(due, (url) =>
-  inspectOne(url)
-)
+const { results, quotaReached, error } = await inspectAll(due, inspectOne)
 const spent = results.length
 for (const [url, answer] of results)
   ledger.inspected[url] = { date: today, ...answer }

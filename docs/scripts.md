@@ -84,5 +84,5 @@ imports) — `process.env` reads only; nothing was guessed.
 | `stream:chain`         | Checks whether a stalled viewer is hopped to a different provider                            | none                 |
 | `stream:order`         | Reorders the stream slots                                                                    | none                 |
 | `cf:alerts`            | Cloudflare notification policies                                                             | Cloudflare           |
-| `seo:pending`          | Not indexed by Google + today's Request Indexing picks, most shown in Bing first             | GSC                  |
+| `seo:pending`          | Not indexed by Google + the Request Indexing picks, ranked by Bing impressions               | GSC (+ Bing)         |
 | `oss:stats`            | Repo standing vs the Claude-for-Open-Source criteria                                         | gh CLI login         |

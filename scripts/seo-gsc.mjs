@@ -53,8 +53,6 @@ const day = (offset) =>
   new Date(Date.now() - offset * 864e5).toISOString().slice(0, 10)
 const [startDate, endDate] = [day(days), day(1)]
 
-// A 403 here means the service account is not a user on GSC_SITE
-// (Search Console > Settings > Users and permissions).
 const query = (dimensions) =>
   readGscRows(token, GSC_SITE, { startDate, endDate, dimensions })
 
