@@ -32,11 +32,15 @@ import { sendPush } from './vapid'
  *
  * The hard ceiling is the 50-subrequest cap, which this shares with the push
  * sends below. Twenty-five leaves room for the sends and still cycles 600 titles
- * a day — far more than a hobby-scale watchlist set.
+ * a day.
+ *
+ * ponytail: past 600 saved titles an alert can come more than a day late.
+ * `pnpm cf:health` warns at 60% of that and fails on the first late title
+ * (scripts/lib/alert-sweep.mjs); a second cron tick an hour doubles it.
  */
 const CHECK_PER_TICK = 25
 
-/** How many new titles one tick may adopt into `watched_media`. */
+/** How many titles one tick may adopt into `watched_media`: the next ones, never the same ones. */
 const DISCOVER_PER_TICK = 200
 
 /** Sends per tick, so one popular finale cannot exhaust the subrequest budget. */
@@ -189,33 +193,36 @@ export function movieState(
 }
 
 /**
- * Adopt anything newly watchlisted, then re-check the oldest handful.
+ * Adopt what is newly watchlisted.
  *
- * The discovery query scans the watchlist store, which is the one unbounded read
- * in this file. It is bounded by LIMIT and it runs on a cron rather than on a
- * request, which is the trade: D1 bills rows scanned, and this is the cheapest
- * place in the system to spend them.
+ * Only titles not adopted yet count against the LIMIT. Without that the same
+ * first 200 came back every hour, and title 201 would never have been checked.
+ *
+ * It scans the watchlist store, on a cron rather than on a request, which is the
+ * trade: D1 bills rows scanned, and this is the cheapest place to spend them.
+ *
+ * checked_at = 0 so a newly adopted title sorts to the front of the next check,
+ * rather than waiting a full cycle behind titles already known.
  */
-async function refreshCandidates(db: D1Database, _now: number): Promise<void> {
-  const rows = await db
+async function adoptNewTitles(db: D1Database): Promise<void> {
+  await db
     .prepare(
-      `SELECT DISTINCT item_key FROM sync_items
+      `INSERT INTO watched_media (media_key, checked_at)
+       SELECT DISTINCT item_key, 0 FROM sync_items
        WHERE store = 'watchlist' AND payload IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM watched_media
+                         WHERE media_key = sync_items.item_key)
        LIMIT ${DISCOVER_PER_TICK}`
     )
-    .all<{ item_key: string }>()
-
-  const keys = (rows.results ?? []).map((row) => row.item_key)
-  if (keys.length === 0) return
-
-  // checked_at = 0 so a newly adopted title sorts to the front of the next
-  // check, rather than waiting a full cycle behind titles already known.
-  const statement = db.prepare(
-    `INSERT INTO watched_media (media_key, checked_at) VALUES (?, 0)
-     ON CONFLICT(media_key) DO NOTHING`
-  )
-  await db.batch(keys.map((key) => statement.bind(key)))
+    .run()
 }
+
+/** To the back of the queue, with nothing learned about the title. */
+const markChecked = (db: D1Database, mediaKey: string, now: number) =>
+  db
+    .prepare('UPDATE watched_media SET checked_at = ? WHERE media_key = ?')
+    .bind(now, mediaKey)
+    .run()
 
 /** Where a media_key points on the site. */
 const mediaHref = (mediaKey: string): string => {
@@ -279,11 +286,15 @@ export async function runSweep(
   db: D1Database,
   now: number
 ): Promise<{ checked: number; announced: number; pushed: number }> {
-  await refreshCandidates(db, now)
+  await adoptNewTitles(db)
 
+  // Only what somebody still has saved: a title everyone removed keeps its row,
+  // so what it last announced is remembered, but takes no turn.
   const due = await db
     .prepare(
       `SELECT media_key, notified_key, providers_notified FROM watched_media
+       WHERE media_key IN (SELECT item_key FROM sync_items
+                           WHERE store = 'watchlist' AND payload IS NOT NULL)
        ORDER BY checked_at ASC LIMIT ${CHECK_PER_TICK}`
     )
     .all<{
@@ -301,7 +312,11 @@ export async function runSweep(
 
   for (const row of due.results ?? []) {
     const [kind, id] = row.media_key.split(':')
-    if (!id || !/^\d+$/.test(id)) continue
+    if (!id || !/^\d+$/.test(id)) {
+      // Unstamped, 25 of these would hold the front of the queue for good.
+      await markChecked(db, row.media_key, now)
+      continue
+    }
 
     let state: MediaState
     try {
@@ -330,10 +345,7 @@ export async function runSweep(
     } catch {
       // A dead id or a TMDB blip. Stamp it checked anyway so it goes to the back
       // of the queue instead of being retried every tick forever.
-      await db
-        .prepare('UPDATE watched_media SET checked_at = ? WHERE media_key = ?')
-        .bind(now, row.media_key)
-        .run()
+      await markChecked(db, row.media_key, now)
       continue
     }
 
@@ -430,16 +442,7 @@ export async function runSweep(
     // being quiet costs nothing but the buzz.
     const audience = [...new Set(queued.map((item) => item.userId))]
     const ringing = await ringable(db, audience, now)
-    if (ringing.length > 0) {
-      pushed = await wake(db, ringing, now)
-      await db
-        .prepare(
-          `UPDATE users SET last_push_at = ?
-           WHERE id IN (${ringing.map(() => '?').join(', ')})`
-        )
-        .bind(now, ...ringing)
-        .run()
-    }
+    if (ringing.length > 0) pushed = await wake(db, ringing, now)
   }
 
   return { checked: (due.results ?? []).length, announced, pushed }
@@ -461,9 +464,10 @@ async function ringable(
   const rows = await db
     .prepare(
       `SELECT id, prefs, last_push_at FROM users
-       WHERE id IN (${userIds.map(() => '?').join(', ')})`
+       WHERE id IN (SELECT value FROM json_each(?))`
     )
-    .bind(...userIds)
+    // One bound value for the whole audience: D1 refuses a query with over 100.
+    .bind(JSON.stringify(userIds))
     .all<{ id: string; prefs: string | null; last_push_at: number | null }>()
 
   const out: string[] = []
@@ -491,7 +495,11 @@ async function ringable(
 }
 
 /**
- * Ring every device belonging to these accounts.
+ * Ring the devices belonging to these accounts, MAX_SENDS of them.
+ *
+ * Longest unrung first, and only an account that was rung is stamped, so a
+ * popular title that reaches more devices than one tick can ring does not leave
+ * out the same people every time. They still find the alert in the app.
  *
  * The push carries nothing; the service worker fetches what to show. A
  * subscription that answers 404/410 is struck once and deleted on the second
@@ -508,16 +516,23 @@ async function wake(
   const subject = process.env.VAPID_SUBJECT?.trim() || 'mailto:hi@reely.space'
   if (!publicKey || !privateKey) return 0
 
-  const placeholders = userIds.map(() => '?').join(', ')
   const subs = await db
     .prepare(
-      `SELECT id, endpoint, failed_at FROM push_subs
-       WHERE user_id IN (${placeholders}) LIMIT ${MAX_SENDS}`
+      `SELECT push_subs.id, push_subs.user_id, endpoint, failed_at
+       FROM push_subs JOIN users ON users.id = push_subs.user_id
+       WHERE push_subs.user_id IN (SELECT value FROM json_each(?))
+       ORDER BY users.last_push_at ASC LIMIT ${MAX_SENDS}`
     )
-    .bind(...userIds)
-    .all<{ id: string; endpoint: string; failed_at: number | null }>()
+    .bind(JSON.stringify(userIds))
+    .all<{
+      id: string
+      user_id: string
+      endpoint: string
+      failed_at: number | null
+    }>()
 
   let sent = 0
+  const rung = new Set<string>()
   for (const sub of subs.results ?? []) {
     const result = await sendPush(
       sub.endpoint,
@@ -528,6 +543,7 @@ async function wake(
     )
     if (result === 'sent') {
       sent++
+      rung.add(sub.user_id)
       if (sub.failed_at !== null) {
         await db
           .prepare('UPDATE push_subs SET failed_at = NULL WHERE id = ?')
@@ -546,5 +562,14 @@ async function wake(
       .run()
   }
 
+  if (rung.size > 0) {
+    await db
+      .prepare(
+        `UPDATE users SET last_push_at = ?
+         WHERE id IN (SELECT value FROM json_each(?))`
+      )
+      .bind(now, JSON.stringify([...rung]))
+      .run()
+  }
   return sent
 }

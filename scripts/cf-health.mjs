@@ -30,6 +30,13 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { AI_CRAWLER_UAS } from './lib/ai-crawlers.mjs'
+import {
+  CHECKS_PER_DAY,
+  LATE_AFTER_MS,
+  SENDS_PER_TICK,
+  SWEEP_SQL,
+  sweepGrade,
+} from './lib/alert-sweep.mjs'
 import { bucketFor } from './lib/cf-buckets.mjs'
 import { isCrawlerFire } from './lib/crawler-403.mjs'
 import { eyeball5xxGrade } from './lib/eyeball-5xx.mjs'
@@ -372,6 +379,35 @@ async function checkCrawlers(zone) {
   )
 }
 
+/** Are the "new episode" alerts keeping up with what people saved? */
+async function checkAlertSweep() {
+  const lateBefore = now - LATE_AFTER_MS
+  const res = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/d1/database/${field('database_id')}/query`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        sql: SWEEP_SQL,
+        params: [lateBefore, lateBefore],
+      }),
+    }
+  )
+  const body = await res.json()
+  if (!body.success) {
+    throw new Error(`D1: ${body.errors.map((e) => e.message).join(' | ')}`)
+  }
+  const sweep = body.result[0].results[0]
+  grade(
+    sweepGrade(sweep),
+    `Alert sweep: ${sweep.late} of ${sweep.titles} saved titles not checked for over a day`,
+    `it checks ${CHECKS_PER_DAY} titles a day and rings ${SENDS_PER_TICK} of ${sweep.devices} devices an hour — lib/push/sweep.ts`
+  )
+}
+
 async function checkClientErrors(zone) {
   const filter = `datetime_geq:"${SINCE}",datetime_leq:"${UNTIL}",requestSource:"eyeball",edgeResponseStatus_geq:400,edgeResponseStatus_lt:500`
   const { zones } = await gql(`query{viewer{zones(filter:{zoneTag:"${zone}"}){
@@ -467,6 +503,7 @@ console.log(
 await checkWorker()
 await checkEyeball(zone)
 await checkCrawlers(zone)
+await checkAlertSweep()
 await checkClientErrors(zone)
 
 const failed = results.filter((r) => r.status === false)

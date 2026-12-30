@@ -48,7 +48,7 @@ imports) — `process.env` reads only; nothing was guessed.
 | `d1:seed:owner:remote` | Seeds the remote D1 database (owner data)                                                    | Cloudflare           |
 | `waf:apply`            | One-shot Cloudflare WAF setup                                                                | Cloudflare           |
 | `dns:harden`           | DNS hardening: CAA records + the three no-email records                                      | Cloudflare           |
-| `cf:health`            | Read-only production health check for the Cloudflare deployment                              | Cloudflare           |
+| `cf:health`            | Read-only production health check: Worker, errors, crawlers, and whether alerts keep up      | Cloudflare           |
 | `cf:cpu`               | Per-route Worker CPU read-out                                                                | Cloudflare           |
 | `cf:cpu:clients`       | CPU of a tail page for a browser, Bing and Google                                            | Cloudflare           |
 | `cf:mix`               | Worker invocation breakdown by route × user-agent                                            | Cloudflare           |
