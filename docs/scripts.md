@@ -15,7 +15,7 @@ imports) — `process.env` reads only; nothing was guessed.
 | `imdb:ratings`         | Downloads IMDb's non-commercial ratings dataset and shards it into `.cache/`                 | none                 |
 | `people:refresh`       | Refreshes `data/people.json` (per-person pages)                                              | TMDB                 |
 | `ratings:refresh`      | Refreshes the committed media-ratings snapshot (RT/Metacritic via OMDb)                      | TMDB + OMDb          |
-| `sitemap:ledger`       | Folds the live sitemap's title URLs into `data/sitemap-ledger.json`; `--drop-deleted`        | TMDB                 |
+| `sitemap:ledger`       | Grows `data/sitemap-ledger.json`: `--new-releases`, `--demand`, `--drop-deleted`             | TMDB                 |
 | `takedown`             | Disables playback for a title after a copyright notice                                       | TMDB                 |
 | `images:check`         | Self-checks the image CDN fallback chain URL shapes                                          | none                 |
 | `images:check:live`    | Same as `images:check`, plus fetches each URL live                                           | none                 |
@@ -84,5 +84,5 @@ imports) — `process.env` reads only; nothing was guessed.
 | `stream:chain`         | Checks whether a stalled viewer is hopped to a different provider                            | none                 |
 | `stream:order`         | Reorders the stream slots                                                                    | none                 |
 | `cf:alerts`            | Cloudflare notification policies                                                             | Cloudflare           |
-| `seo:pending`          | What Google has not indexed + today's Request Indexing picks                                 | GSC                  |
+| `seo:pending`          | Not indexed by Google + today's Request Indexing picks, most shown in Bing first             | GSC                  |
 | `oss:stats`            | Repo standing vs the Claude-for-Open-Source criteria                                         | gh CLI login         |

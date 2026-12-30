@@ -67,6 +67,24 @@ describe('toInspect', () => {
     )
   })
 
+  // Reely, 2026-12-31: the top pages come due every three days and filled every
+  // run, so 24 rewritten franchise pages kept a verdict five weeks old.
+  it('gives half the run to the longest-unchecked pages, however low they rank', () => {
+    const ledger = emptyLedger()
+    const pending = (date: string) => ({
+      date,
+      indexed: false,
+      state: 'Crawled - currently not indexed',
+    })
+    for (const n of [1, 2, 3, 4]) ledger.inspected[U(n)] = pending('2026-11-20')
+    ledger.inspected[U(8)] = pending('2026-10-20')
+    ledger.inspected[U(9)] = pending('2026-10-19')
+    const urls = [U(1), U(2), U(3), U(4), U(7), U(8), U(9)]
+    expect(toInspect(urls, ledger, today, 4)).toEqual([U(9), U(8), U(1), U(2)])
+    // Never-inspected pages still get the other half.
+    expect(toInspect([U(7), ...urls], ledger, today, 4)).toContain(U(7))
+  })
+
   it('honours the limit', () => {
     expect(toInspect([U(1), U(2), U(3)], emptyLedger(), today, 2)).toEqual([
       U(1),
@@ -206,6 +224,24 @@ describe('rankUrls', () => {
   })
 })
 
+describe('rankUrls with another engine’s impressions', () => {
+  it('puts the most shown pages first and leaves the rest in place', () => {
+    const urls = ['', '/movies/5', '/movies/6', '/tv-shows/7'].map(
+      (path) => `https://www.example.com${path}`
+    )
+    const shown = new Map([
+      [urls[2], 12],
+      [urls[3], 226],
+    ])
+    expect(rankUrls(urls, ['/movies/', '/tv-shows/'], shown)).toEqual([
+      urls[3],
+      urls[2],
+      urls[0],
+      urls[1],
+    ])
+  })
+})
+
 describe('inspectAll', () => {
   const urls = Array.from({ length: 30 }, (_, i) => `u${i}`)
 
@@ -224,6 +260,17 @@ describe('inspectAll', () => {
     )
     expect(results.map(([url]) => url).toSorted()).toEqual(urls.toSorted())
     expect(most).toBe(4)
+    expect([quotaReached, error]).toEqual([false, null])
+  })
+
+  // 2026-12-31: one 500 from Google ended a run of 200 after 29 seconds.
+  it('skips a URL Google could not answer for, and carries on', async () => {
+    const { results, quotaReached, error } = await inspectAll(
+      urls,
+      async (url) => (url === 'u3' ? undefined : { state: 'ok' }),
+      2
+    )
+    expect(results).toHaveLength(29)
     expect([quotaReached, error]).toEqual([false, null])
   })
 

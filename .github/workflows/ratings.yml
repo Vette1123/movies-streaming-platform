@@ -65,9 +65,13 @@ jobs:
       # live sitemap has listed, kept forever (scripts/lib/sitemap-ledger.mjs).
       # --drop-deleted: every id against TMDB's daily id export; titles TMDB
       # deleted leave the sitemap, titles it restored come back.
+      # --demand: titles Google or Bing already show, and TMDB's popular ones,
+      # a seventh of them a day (scripts/lib/demand.mjs).
       - name: Fold the live sitemap into the ledger
-        run: pnpm sitemap:ledger --new-releases --drop-deleted
+        run: pnpm sitemap:ledger --new-releases --demand --drop-deleted
         env:
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+          BING_API_KEY: ${{ secrets.BING_API_KEY }}
           TMDB_HEADER_KEY: ${{ secrets.TMDB_HEADER_KEY }}
           NEXT_PUBLIC_TMDB_BASEURL: ${{ secrets.NEXT_PUBLIC_TMDB_BASEURL }}
 

@@ -10,6 +10,8 @@
 // GSC_SERVICE_ACCOUNT_JSON (a service account with Full access to the GSC
 // property) and BING_API_KEY. Either missing skips that engine with a notice.
 
+import { allRows, PAGE_SIZE } from './gsc-rank.mjs'
+
 export const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters'
 export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const BING_API = 'https://ssl.bing.com/webmaster/api.svc/json'
@@ -186,6 +188,27 @@ export async function readGscSitemaps(sa, site, fetchImpl = fetch) {
 }
 
 /**
+ * Every Search Analytics row for `query` ({ startDate, endDate, dimensions }).
+ * Throws with Google's reason on a refusal.
+ */
+export const readGscRows = (token, site, query, fetchImpl = fetch) =>
+  allRows(async (startRow) => {
+    const res = await fetchImpl(
+      `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`,
+      {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ ...query, rowLimit: PAGE_SIZE, startRow }),
+      }
+    )
+    if (!res.ok) throw new Error(`gsc search analytics ${await failure(res)}`)
+    return (await res.json()).rows ?? []
+  })
+
+/**
  * One problem per expected feed Google does not know, has not read within
  * SITEMAP_STALE_DAYS, or reports errors in. Warnings are printed, not gated.
  * The thousands Reely had until 2026-11-22 were one per image entry: wsrv.nl's
@@ -343,16 +366,24 @@ export async function readBingPages(key, site, fetchImpl = fetch) {
   return JSON.parse(text).d ?? []
 }
 
-/** The pages with MIN_CLICKS or more in the last CLICK_DAYS, most clicked first. */
-export function clickedPages(rows, now = new Date()) {
+/**
+ * `field` ('Clicks', 'Impressions') summed per page over the last CLICK_DAYS.
+ * @returns {Map<string, number>}
+ */
+export function pageTotals(rows, field, now = new Date()) {
   const since = new Date(now.getTime() - CLICK_DAYS * DAY_MS)
     .toISOString()
     .slice(0, 10)
-  const clicks = new Map()
+  const totals = new Map()
   for (const row of rows)
     if (bingDay(row.Date) >= since)
-      clicks.set(row.Query, (clicks.get(row.Query) ?? 0) + row.Clicks)
-  return [...clicks]
+      totals.set(row.Query, (totals.get(row.Query) ?? 0) + row[field])
+  return totals
+}
+
+/** The pages with MIN_CLICKS or more in the last CLICK_DAYS, most clicked first. */
+export function clickedPages(rows, now = new Date()) {
+  return [...pageTotals(rows, 'Clicks', now)]
     .filter(([, n]) => n >= MIN_CLICKS)
     .map(([url, n]) => ({ url, clicks: n }))
     .sort((a, b) => b.clicks - a.clicks)

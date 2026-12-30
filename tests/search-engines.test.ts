@@ -4,6 +4,7 @@ import {
   deadPages,
   googleJwt,
   gscSitemapProblems,
+  readGscRows,
   sitemapFeeds,
   submitSitemaps,
 } from '@/scripts/lib/search-engines.mjs'
@@ -285,5 +286,32 @@ describe('a page people click that is gone', () => {
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain('/movies/1823449')
     expect(problems[0]).toContain('28 clicks')
+  })
+})
+
+describe('readGscRows', () => {
+  const query = { startDate: '2026-10-01', endDate: '2026-12-30' }
+
+  it('asks for the next page until one comes back short', async () => {
+    const starts: number[] = []
+    const impl = async (_url: string, init?: RequestInit) => {
+      const { startRow, rowLimit } = JSON.parse(String(init?.body))
+      starts.push(startRow)
+      const length = startRow === 0 ? rowLimit : 3
+      return new Response(JSON.stringify({ rows: Array(length).fill({}) }))
+    }
+    const rows = await readGscRows('t', 'sc-domain:x', query, impl as never)
+    expect(rows).toHaveLength(25_003)
+    expect(starts).toEqual([0, 25_000])
+  })
+
+  it('throws with the reason when Google refuses', async () => {
+    const { impl } = fakeFetch(
+      () => 403,
+      () => 'no permission'
+    )
+    await expect(
+      readGscRows('t', 'sc-domain:x', query, impl as never)
+    ).rejects.toThrow('403 no permission')
   })
 })
