@@ -87,7 +87,14 @@ export interface MediaState {
   /** Which subscription services carry it, per region. See providers.ts. */
   providers: ProviderMap
   /** Non-null when something has just become available. */
-  announce: { key: string; title: string; body: string; url: string } | null
+  announce: {
+    key: string
+    title: string
+    body: string
+    url: string
+    /** YYYY-MM-DD, held against the day each person saved the title. */
+    airedOn: string
+  } | null
 }
 
 /** Minutes for one episode, or null if TMDB has not said. */
@@ -146,7 +153,7 @@ export function seriesState(
     announce: null,
   }
 
-  if (!last || !hasAired(last.air_date, now)) return state
+  if (!last?.air_date || !hasAired(last.air_date, now)) return state
 
   const key = episodeKey(last)
   if (key === notifiedKey) return state
@@ -156,6 +163,7 @@ export function seriesState(
     title: `${name ?? 'A show you follow'} — ${episodeLabel(last)}`,
     body: last.name ? `${last.name} is out now.` : 'A new episode is out now.',
     url: `/tv-shows/${seriesId}`,
+    airedOn: last.air_date,
   }
   return state
 }
@@ -181,13 +189,14 @@ export function movieState(
   }
 
   if (notifiedKey === 'release') return state
-  if (!hasAired(movie.release_date, now)) return state
+  if (!movie.release_date || !hasAired(movie.release_date, now)) return state
 
   state.announce = {
     key: 'release',
     title: `${name ?? 'A film you saved'} is out`,
     body: 'It has reached its release date.',
     url: `/movies/${movieId}`,
+    airedOn: movie.release_date,
   }
   return state
 }
@@ -251,14 +260,19 @@ const regionOf = (prefs: string | null): string | null => {
  * reason people switch alerts off. `prefs` is parsed here rather than matched
  * in SQL for the same reason `grants` is not - a LIKE against JSON is fine as
  * a cheap prefilter, but the value itself has to be read properly.
+ *
+ * `savedOn` is the day the save reached us, not the day on the device: an import
+ * or a new supporter's first sync brings years of old saves at once, and all that
+ * came out since would be announced in one go.
  */
 async function interestedUsers(
   db: D1Database,
   mediaKey: string
-): Promise<{ userId: string; region: string | null }[]> {
+): Promise<{ userId: string; region: string | null; savedOn: string }[]> {
   const rows = await db
     .prepare(
-      `SELECT DISTINCT sync_items.user_id AS user_id, users.prefs AS prefs
+      `SELECT sync_items.user_id AS user_id, users.prefs AS prefs,
+              date(sync_items.received_at / 1000, 'unixepoch') AS saved_on
        FROM sync_items
        JOIN users ON users.id = sync_items.user_id
        WHERE sync_items.store = 'watchlist'
@@ -270,10 +284,11 @@ async function interestedUsers(
          AND COALESCE(users.prefs, '') LIKE '%"alerts":true%'`
     )
     .bind(mediaKey)
-    .all<{ user_id: string; prefs: string | null }>()
+    .all<{ user_id: string; prefs: string | null; saved_on: string }>()
   return (rows.results ?? []).map((row) => ({
     userId: row.user_id,
     region: regionOf(row.prefs),
+    savedOn: row.saved_on,
   }))
 }
 
@@ -292,14 +307,13 @@ export async function runSweep(
   // so what it last announced is remembered, but takes no turn.
   const due = await db
     .prepare(
-      `SELECT media_key, name, notified_key, providers_notified FROM watched_media
+      `SELECT media_key, notified_key, providers_notified FROM watched_media
        WHERE media_key IN (SELECT item_key FROM sync_items
                            WHERE store = 'watchlist' AND payload IS NOT NULL)
        ORDER BY checked_at ASC LIMIT ${CHECK_PER_TICK}`
     )
     .all<{
       media_key: string
-      name: string | null
       notified_key: string | null
       providers_notified: string | null
     }>()
@@ -308,7 +322,7 @@ export async function runSweep(
   let pushed = 0
   const queued: {
     userId: string
-    announce: NonNullable<MediaState['announce']>
+    announce: { title: string; body: string; url: string }
   }[] = []
 
   for (const row of due.results ?? []) {
@@ -389,15 +403,15 @@ export async function runSweep(
     // everyone who follows it, the streaming line only to the regions it
     // actually changed in.
     const regions = Object.keys(fresh)
-    // A first look (no name yet) records what is already out, above, and says
-    // nothing: whoever saved The Godfather today knows that it was released.
-    const release = row.name === null ? null : state.announce
+    const release = state.announce
     if (!release && regions.length === 0) continue
 
     const interested = await interestedUsers(db, row.media_key)
     if (release) {
       announced++
-      for (const { userId } of interested) {
+      for (const { userId, savedOn } of interested) {
+        // Whoever saved The Godfather today knows that it was released.
+        if (savedOn > release.airedOn) continue
         queued.push({ userId, announce: release })
       }
     }
@@ -413,7 +427,6 @@ export async function runSweep(
         queued.push({
           userId,
           announce: {
-            key: 'providers',
             title: wording.title,
             body: wording.body,
             url: mediaHref(row.media_key),

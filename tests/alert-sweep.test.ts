@@ -43,9 +43,7 @@ const save = (sqlite: Sqlite, userId: string, key: string, savedAt = 0) =>
 
 const known = (sqlite: Sqlite, key: string, checkedAt: number) =>
   sqlite
-    .prepare(
-      "INSERT INTO watched_media (media_key, checked_at, name) VALUES (?, ?, 'A film')"
-    )
+    .prepare('INSERT INTO watched_media (media_key, checked_at) VALUES (?, ?)')
     .run(key, checkedAt)
 
 const count = (sqlite: Sqlite, where: string) =>
@@ -130,21 +128,20 @@ describe('the hourly alert sweep reaches every saved title', () => {
   })
 })
 
-describe('a title that was already out when it was saved', () => {
+describe('only what came out since you saved it is news', () => {
   const alerts = (sqlite: Sqlite) =>
     sqlite
-      .prepare('SELECT title FROM notifications')
+      .prepare('SELECT user_id, title FROM notifications')
       .all()
-      .map((row) => row.title)
+      .map((row) => `${row.user_id}: ${row.title}`)
+  const film = (title: string, release_date: string) =>
+    get.mockResolvedValue({ title, release_date })
 
-  it('is not news: saving an old film rings nobody', async () => {
+  it('says nothing about an old film', async () => {
     const { db, sqlite } = database()
     follower(sqlite, 'u')
-    save(sqlite, 'u', 'movie:238')
-    get.mockResolvedValue({
-      title: 'The Godfather',
-      release_date: '1972-03-14',
-    })
+    save(sqlite, 'u', 'movie:238', NOW)
+    film('The Godfather', '1972-03-14')
 
     await runSweep(db, NOW)
     await runSweep(db, NOW + HOUR)
@@ -156,46 +153,63 @@ describe('a title that was already out when it was saved', () => {
   it('announces the next episode, not the one before the save', async () => {
     const { db, sqlite } = database()
     follower(sqlite, 'u')
-    save(sqlite, 'u', 'series:95396')
+    save(sqlite, 'u', 'series:95396', NOW)
     const airing = (episode_number: number, air_date: string) =>
       get.mockResolvedValue({
         name: 'Severance',
         last_episode_to_air: { season_number: 3, episode_number, air_date },
       })
 
-    airing(1, '2026-12-23')
+    airing(1, '2026-12-24')
     await runSweep(db, NOW)
     expect(alerts(sqlite)).toEqual([])
 
-    airing(2, '2026-12-30')
-    await runSweep(db, NOW + HOUR)
-    await runSweep(db, NOW + 2 * HOUR)
-    expect(alerts(sqlite)).toEqual(['Severance — S03E02'])
-  })
-
-  it('still announces a film saved before its release', async () => {
-    const { db, sqlite } = database()
-    follower(sqlite, 'u')
-    save(sqlite, 'u', 'movie:900')
-    get.mockResolvedValue({ title: 'Soon', release_date: '2026-12-31' })
-
-    await runSweep(db, NOW)
-    expect(alerts(sqlite)).toEqual([])
+    airing(2, '2026-12-31')
     await runSweep(db, NOW + 24 * HOUR)
-    expect(alerts(sqlite)).toEqual(['Soon is out'])
+    await runSweep(db, NOW + 25 * HOUR)
+    expect(alerts(sqlite)).toEqual(['u: Severance — S03E02'])
   })
 
-  it('counts a failed lookup as not seen yet', async () => {
+  it('announces a film whose first check comes after its release', async () => {
     const { db, sqlite } = database()
     follower(sqlite, 'u')
-    save(sqlite, 'u', 'movie:238')
+    save(sqlite, 'u', 'movie:900', NOW)
+    film('Soon', '2026-12-31')
     get.mockRejectedValueOnce(new Error('TMDB is down'))
+
     await runSweep(db, NOW)
-    get.mockResolvedValue({
-      title: 'The Godfather',
-      release_date: '1972-03-14',
-    })
-    await runSweep(db, NOW + HOUR)
+    await runSweep(db, NOW + 48 * HOUR)
+
+    expect(alerts(sqlite)).toEqual(['u: Soon is out'])
+  })
+
+  it('tells who saved it before the release, not who saved it after', async () => {
+    const { db, sqlite } = database()
+    follower(sqlite, 'early')
+    follower(sqlite, 'late')
+    save(sqlite, 'early', 'movie:900', NOW - 24 * HOUR)
+    save(sqlite, 'late', 'movie:900', NOW + 48 * HOUR)
+    film('Soon', '2026-12-31')
+
+    await runSweep(db, NOW + 49 * HOUR)
+
+    expect(alerts(sqlite)).toEqual(['early: Soon is out'])
+  })
+
+  it('says nothing when a film is removed and saved again after it came out', async () => {
+    const { db, sqlite } = database()
+    follower(sqlite, 'u')
+    save(sqlite, 'u', 'movie:900', NOW)
+    film('Soon', '2026-12-31')
+    await runSweep(db, NOW)
+
+    const put = sqlite.prepare(
+      'UPDATE sync_items SET payload = ?, received_at = ?'
+    )
+    put.run(null, NOW + HOUR)
+    await runSweep(db, NOW + 24 * HOUR)
+    put.run('{}', NOW + 90 * 24 * HOUR)
+    await runSweep(db, NOW + 90 * 24 * HOUR)
 
     expect(alerts(sqlite)).toEqual([])
   })
@@ -228,6 +242,8 @@ describe('more devices than one tick can ring', () => {
 
   it('rings all the devices of an account together', async () => {
     const { db, sqlite } = database()
+    // This index happens to group them already; the query must not rely on it.
+    sqlite.exec('DROP INDEX idx_push_user')
     const ids = Array.from({ length: 15 }, (_, i) => `u${i}`)
     for (const id of ids) {
       follower(sqlite, id)
