@@ -21,7 +21,7 @@
     100 followers would have written its alerts and then failed before ringing anyone.
 - The review led to one more: saving a title that was already out announced it. A supporter with
   alerts on who saved The Godfather would have read "The Godfather is out". Each
-  person is now told only about what came out on or after the day their save reached the server.
+  person is now told only about releases and episodes from the day their save reached the server on.
 - `pnpm cf:health` has a new line: how many saved titles waited more than a day for a check. It
   fails on the first one and warns at 60% of the 600 a day the sweep can do.
 - The other caps are fine: the ratings job spends about 100 of 1,000 requests a day, says when it
