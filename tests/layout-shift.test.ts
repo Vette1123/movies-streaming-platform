@@ -17,7 +17,9 @@ describe('a phone at 200% zoom', () => {
     expect(read('components/layouts/main-nav.tsx')).toContain(
       'max-[15rem]:hidden'
     )
-    expect(read('components/command-menu.tsx')).toContain('max-[15rem]:pr-0.5')
+    expect(read('components/layouts/header-search.tsx')).toContain(
+      'max-[21.25rem]:px-0'
+    )
   })
 
   it('keeps the title, not the icon, on a tiny card with no poster', () => {
@@ -36,10 +38,11 @@ describe('a phone at 200% zoom', () => {
     )
   })
 
-  it('shows search as an icon, not a cut-off "S..."', () => {
-    expect(read('components/command-menu.tsx')).toMatch(
-      /max-\[15rem\]:sr-only">\s*Search/
-    )
+  // At 320px it read "Sear...", at 240px "S.". The label needs 340px.
+  it('shows search as a centred icon, not a cut-off label', () => {
+    const search = read('components/layouts/header-search.tsx')
+    expect(search).toMatch(/max-\[21\.25rem\]:sr-only">\s*Search/)
+    expect(search).toContain('max-[21.25rem]:left-1/2')
   })
 })
 

@@ -111,7 +111,7 @@ try {
   })
   await send('Page.navigate', { url })
 
-  // Wait for hydration: the header's search button only works once React owns it.
+  // Wait for hydration, so the tap is an ordinary one.
   let button
   for (let i = 0; i < 60 && !button; i++) {
     await sleep(500)
@@ -127,6 +127,15 @@ try {
 
   await touch('touchStart', button.x, button.y)
   await touch('touchEnd')
+  // The palette is its own chunk and can land after the button answers.
+  let listed = false
+  for (let i = 0; i < 40 && !listed; i++) {
+    await sleep(250)
+    listed = await evaluate(
+      `[...document.querySelectorAll('[cmdk-item]')].some((i) => i.textContent.trim() === 'Home')`
+    )
+  }
+  if (!listed) throw new Error('the palette did not open within 10s of the tap')
   await sleep(1000)
   // Rest a finger on a shortcut, as anybody does who scrolls the open palette
   // before typing: a touch-move selects the row under it, and the row that is

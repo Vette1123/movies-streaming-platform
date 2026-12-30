@@ -1,6 +1,5 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import { Heart } from 'lucide-react'
 
 import { siteConfig } from '@/config/site'
@@ -18,30 +17,10 @@ import {
 import { AccountControl } from '@/components/account/account-control'
 import { APP_ICONS } from '@/components/companion-app-icon'
 import { Icons } from '@/components/icons'
+import { HeaderSearch } from '@/components/layouts/header-search'
 import { BrandLogo, MainNav } from '@/components/layouts/main-nav'
 import { MobileNav } from '@/components/layouts/mobile-nav'
 import { SupportLink } from '@/components/support/support-link'
-
-// The command palette (cmdk + avatar + debounce + the search server-action, ~645
-// lines) sits in the root layout, so it used to ship in the first-load JS of
-// every page even though it's closed until the user hits ⌘K or the search box.
-// Load it on the client only, as its own chunk. The loading placeholder matches
-// the trigger button's footprint so there's no layout shift while it resolves.
-const CommandMenu = dynamic(
-  () => import('@/components/command-menu').then((m) => m.CommandMenu),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        aria-hidden
-        // Widths must track the real trigger in command-menu.tsx, or the swap
-        // shifts the header. Not wider at xl: that is where the full menu
-        // appears, and the two overlapped at 1280px.
-        className="h-9 w-full animate-pulse rounded-md border bg-muted/40 md:w-44 min-[85rem]:w-52 2xl:w-64"
-      />
-    ),
-  }
-)
 
 export function SiteHeader() {
   const { isShowNavBackground } = useNavbarScrollOverlay()
@@ -70,7 +49,7 @@ export function SiteHeader() {
             nav is what buckles, which is how the labels ended up on two lines. */}
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
           <div className="w-full min-w-0 flex-1 md:w-auto md:flex-none">
-            <CommandMenu />
+            <HeaderSearch />
           </div>
           {/* Outside the `md:flex` nav below, deliberately. On a phone the only
               routes to the plans were the drawer and the footer — one behind a
