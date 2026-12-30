@@ -114,28 +114,26 @@ export function buildRss(
     .filter(Boolean)
     .join('\n')
 
-  return (
-    [
-      '<?xml version="1.0" encoding="UTF-8"?>',
-      '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
-      '  <channel>',
-      '    <title>Reely — coming up</title>',
-      `    <link>${escapeXml(origin)}/account#upcoming</link>`,
-      '    <description>Episodes and release days from your Reely watchlist.</description>',
-      '    <language>en</language>',
-      `    <lastBuildDate>${rfc822(stamp)}</lastBuildDate>`,
-      // Readers poll on their own schedule; this is the only hint the format has,
-      // and without it some come back every few minutes for data the sweep
-      // refreshes hourly at best. Each poll is a Worker invocation.
-      '    <ttl>360</ttl>',
-      `    <atom:link href="${escapeXml(self)}" rel="self" type="application/rss+xml" />`,
-      entries,
-      '  </channel>',
-      '</rss>',
-    ]
-      // Drops the entries block when the feed is empty, rather than leaving a
-      // blank line where the items would be.
-      .filter((line) => line !== '')
-      .join('\n')
-  )
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    '  <channel>',
+    '    <title>Reely — coming up</title>',
+    `    <link>${escapeXml(origin)}/account#upcoming</link>`,
+    '    <description>Episodes and release days from your Reely watchlist.</description>',
+    '    <language>en</language>',
+    `    <lastBuildDate>${rfc822(stamp)}</lastBuildDate>`,
+    // Readers poll on their own schedule; this is the only hint the format has,
+    // and without it some come back every few minutes for data the sweep
+    // refreshes hourly at best. Each poll is a Worker invocation.
+    '    <ttl>360</ttl>',
+    `    <atom:link href="${escapeXml(self)}" rel="self" type="application/rss+xml" />`,
+    entries,
+    '  </channel>',
+    '</rss>',
+  ]
+    // Drops the entries block when the feed is empty, rather than leaving a
+    // blank line where the items would be.
+    .filter((line) => line !== '')
+    .join('\n')
 }
