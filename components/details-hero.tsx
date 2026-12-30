@@ -6,7 +6,18 @@ import { SeriesDetails } from '@/types/series-details'
 import { REELY_SOURCE_ID } from '@/config/sources'
 import { upcomingEpisode } from '@/lib/airing'
 import { STREAM_EMBED_ALLOW } from '@/lib/embed-policy'
-import { heroBox } from '@/lib/hero-box'
+import {
+  HERO_ACTION,
+  HERO_ACTION_CAPTION,
+  HERO_ACTION_ROW,
+  HERO_COPY_COLUMN,
+  HERO_END,
+  HERO_OVERVIEW_TEXT,
+  HERO_PLAY,
+  HERO_TAGLINE_TEXT,
+  HERO_TRAILER,
+  heroBox,
+} from '@/lib/hero-box'
 import { getMediaTitle } from '@/lib/media'
 import { warmReelyTicket } from '@/lib/pro/ticket-cache'
 import { cn } from '@/lib/utils'
@@ -56,7 +67,7 @@ import { WatchedButton } from '@/components/watched-button'
 // cannot be tuned for an image nobody chose.
 //
 // Fixed width so the captions line up under their circles, and never wrapped:
-// six actions share ONE row on a 360px phone (318px against 320), so the width
+// six actions share ONE row down to a 320px phone (HERO_ACTION_ROW), so the width
 // is what sets the row's width, and a caption that broke across two lines
 // ("Add to" / "list") read as a mistake rather than a label. The phone labels
 // are therefore ONE word each — the full phrase is still there from `sm` up,
@@ -66,13 +77,9 @@ import { WatchedButton } from '@/components/watched-button'
 //
 // aria-hidden, because every action already carries an aria-label and the
 // caption would be read as a second, stray line of text.
-const captionBase =
-  'w-12 text-center text-[10px] leading-tight font-medium whitespace-nowrap text-white/90 [text-shadow:0_1px_3px_rgba(0,0,0,0.85)]'
-// For the actions that print their own label from `sm` up (Trailer).
-const phoneCaption = cn(captionBase, 'sm:hidden')
 // For the circles: a caption on a phone, a tooltip from `sm`.
 const tooltipCaption = cn(
-  captionBase,
+  HERO_ACTION_CAPTION,
   'sm:pointer-events-none sm:absolute sm:top-full sm:z-10 sm:mt-2 sm:w-max sm:rounded-md sm:bg-black/85 sm:px-2 sm:py-1 sm:text-xs sm:opacity-0 sm:transition-opacity sm:duration-150 sm:text-shadow-none sm:group-focus-within/act:opacity-100 sm:group-hover/act:opacity-100'
 )
 
@@ -86,11 +93,11 @@ const HeroAction = ({
   caption: string
   /**
    * The one-word label for a phone, where the caption has to fit inside a
-   * 48px box without breaking. From `sm` up the tooltip carries the full
+   * 44px box without breaking. From `sm` up the tooltip carries the full
    * `caption` instead.
    */
   phoneLabel?: string
-  /** False for an action that shows its own label from `sm` up. */
+  /** False for an action that shows its own label from `md` up. */
   tooltip?: boolean
   children: React.ReactNode
   /** Gently pulls the action toward the cursor on hover-capable devices. */
@@ -101,24 +108,26 @@ const HeroAction = ({
   useMagnetic(ref, 8, magnetic && hasHover)
 
   return (
-    <div
-      ref={ref}
-      className="group/act relative flex flex-col items-center gap-1.5"
-    >
+    <div ref={ref} className={cn('group/act relative', HERO_ACTION)}>
       {children}
       {phoneLabel ? (
         <>
-          <span aria-hidden className={cn(captionBase, 'sm:hidden')}>
+          <span aria-hidden className={cn(HERO_ACTION_CAPTION, 'sm:hidden')}>
             {phoneLabel}
           </span>
-          {tooltip ? (
-            <span aria-hidden className={cn(tooltipCaption, 'hidden sm:block')}>
-              {caption}
-            </span>
-          ) : null}
+          <span
+            aria-hidden
+            className={cn(
+              tooltipCaption,
+              'hidden sm:block',
+              !tooltip && 'md:hidden'
+            )}
+          >
+            {caption}
+          </span>
         </>
       ) : (
-        <span aria-hidden className={tooltip ? tooltipCaption : phoneCaption}>
+        <span aria-hidden className={tooltipCaption}>
           {caption}
         </span>
       )}
@@ -147,6 +156,7 @@ export const DetailsHero = ({
   series,
   trailerKey,
   logoPath,
+  titleUp,
   blurDataURL,
   playTarget,
   isResume,
@@ -179,6 +189,8 @@ export const DetailsHero = ({
    * title exactly as the homepage hero shows it. Null when TMDB has none.
    */
   logoPath?: string | null
+  /** The title is on screen already: see HeroWordmark. */
+  titleUp?: boolean
   blurDataURL?: string
   /**
    * Which server is playing, and how to move off one that will not. Rendered
@@ -475,7 +487,8 @@ export const DetailsHero = ({
                 // player-open rule beside it). 112px clears the prompt on a
                 // phone; from lg it is 96px.
                 className={cn(
-                  'flex flex-col justify-end pt-20 pb-28 transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none lg:pb-24 [@media(max-height:500px)]:pt-16',
+                  HERO_COPY_COLUMN,
+                  'transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none',
                   box.copyClass,
                   isIframeShown &&
                     'pointer-events-none translate-x-[-150px] opacity-0'
@@ -507,6 +520,7 @@ export const DetailsHero = ({
                     logoPath={logoPath}
                     extrasReady
                     graceElapsed={titleGrace}
+                    titleUp={titleUp}
                     loading="eager"
                     // The title, in the first screen: it must not queue at
                     // default priority behind the page's other images, or
@@ -514,7 +528,7 @@ export const DetailsHero = ({
                     fetchPriority="high"
                   />
                   {media?.tagline && (
-                    <p className="mt-2 text-base text-white/85 italic drop-shadow-sm sm:text-lg [@media(max-height:640px)]:hidden">
+                    <p dir="auto" className={HERO_TAGLINE_TEXT}>
                       {media.tagline}
                     </p>
                   )}
@@ -527,13 +541,13 @@ export const DetailsHero = ({
                   {/* The whole synopsis is in the section below; this is the
                       homepage's clamp, stepping down a whole line on a short
                       viewport rather than slicing one in half. */}
-                  <p className="mt-1 line-clamp-2 max-w-2xl text-sm leading-relaxed text-white/85 drop-shadow-sm sm:line-clamp-3 lg:text-lg [@media(max-height:640px)]:line-clamp-1">
+                  <p dir="auto" className={HERO_OVERVIEW_TEXT}>
                     {media?.overview}
                   </p>
                   {resumeSlot ? (
                     <div className="mt-4 w-full empty:hidden">{resumeSlot}</div>
                   ) : null}
-                  <div className="mt-5 flex w-full flex-wrap items-start justify-between gap-x-1.5 gap-y-4 sm:mt-6 sm:items-center sm:justify-start sm:gap-3">
+                  <div className={HERO_ACTION_ROW}>
                     {blocked ? (
                       <div
                         role="status"
@@ -557,12 +571,9 @@ export const DetailsHero = ({
                         isNext={isNext}
                         // A full-width thumb target on a phone, where it is the
                         // one thing most people came to press.
-                        className="w-full sm:w-auto"
+                        className={HERO_PLAY}
                       />
                     )}
-                    {/* gap-x-1.5 + w-12 captions below sm: six actions (a title
-                        with a trailer) share ONE row on a 360px phone — 318px
-                        against 320. */}
                     {trailerKey && (
                       <HeroAction
                         caption="Play trailer"
@@ -575,6 +586,7 @@ export const DetailsHero = ({
                           mediaId={media?.id}
                           mediaType={isMovie ? 'movie' : 'tv'}
                           title={title}
+                          className={HERO_TRAILER}
                         />
                       </HeroAction>
                     )}
@@ -650,6 +662,7 @@ export const DetailsHero = ({
                     </HeroAction>
                   </div>
                 </div>
+                <span {...HERO_END} />
               </div>
             )}
             {/* The copy above leaves with the play, and the page's <h1> with it.

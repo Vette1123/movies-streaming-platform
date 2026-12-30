@@ -245,6 +245,25 @@ describe('cf-health eyeball 4xx buckets', () => {
     expect(bucketFor(row('/personal-logo.webp'))).toBeUndefined()
   })
 
+  // 2026-12-30: one scanner replaying paths it read out of our scripts.
+  it.each([
+    '/graphql',
+    '/i/v1/logs',
+    '/api/settings',
+    '/register',
+    '/.pypirc',
+    '/.netrc',
+    '/_next/build-manifest.json',
+    '/_next/routes-manifest.json',
+  ])('files the scanner path %s', (path) => {
+    expect(bucketFor(row(path))).toMatch(/guess/)
+  })
+
+  it('leaves a refused account request unclassified: it may be a real one', () => {
+    expect(bucketFor(row('/api/gifts', 401))).toBeUndefined()
+    expect(bucketFor(row('/api/push/pending', 401))).toBeUndefined()
+  })
+
   it('leaves a real route unclassified', () => {
     expect(bucketFor(row('/movies/550'))).toBeUndefined()
     expect(bucketFor(row('/tv-shows/253'))).toBeUndefined()

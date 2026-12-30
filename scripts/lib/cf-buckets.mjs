@@ -86,6 +86,16 @@ export const BUCKETS = [
     'bot: proxy/link-page wordlist (404, nothing to find)',
     /^\/(adb_hide_css|officialsite|manyvoices(\/zh)?|Alvin9999\/.+)$/,
   ],
+  // Sampled 2026-12-30 (about 60 in 24h, the whole unclassified column): one
+  // scanner on every host we own, the relays included, asking for paths it read
+  // out of our own scripts. `/i/v1/logs` is PostHog's, but our client POSTs it
+  // to PostHog; these are GETs to us. It also asks for `/api/gifts` and
+  // `/api/push/pending` signed out: those 401s stay unclassified, because the
+  // same line is how a broken sign-in would look.
+  [
+    'bot: app-manifest/API guess (404, nothing to find)',
+    /^\/(graphql|i\/v1\/logs|api\/settings|register|\.pypirc|\.netrc|_next\/(build|routes)-manifest\.json)$/,
+  ],
   // `pnpm seo:verify` asks for a page that cannot exist, to prove it is a 404.
   ['our own 404 check (seo:verify)', /^\/definitely-not-a-real-page$/],
   // IoT botnet probes, sampled 2026-12-15 (24 of the 30 unclassified 4xx in

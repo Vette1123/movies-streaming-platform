@@ -75,11 +75,14 @@ export const SeriesDetailsHero = ({
   series,
   trailerKey,
   logoPath,
+  titleUp,
   blurDataURL,
 }: {
   series: SeriesDetails
   trailerKey?: string
   logoPath?: string | null
+  /** The title is on screen already: see HeroWordmark. */
+  titleUp?: boolean
   blurDataURL?: string
 }) => {
   // WHAT is playing, not the URL it produced. The URL is derived below, so
@@ -334,6 +337,7 @@ export const SeriesDetailsHero = ({
         trailerKey={trailerKey}
         blurDataURL={blurDataURL}
         logoPath={logoPath}
+        titleUp={titleUp}
         playTarget={playTarget}
         isResume={isResume}
         isNext={isResume && resume?.isNext === true}

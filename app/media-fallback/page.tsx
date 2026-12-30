@@ -7,14 +7,27 @@ import type { Credit } from '@/types/credit'
 import { MultiMovieDetailsRequestProps } from '@/types/movie-details'
 import { MultiSeriesDetailsRequestProps } from '@/types/series-details'
 import { getJson } from '@/lib/api-client'
+import {
+  HERO_ACTION,
+  HERO_ACTION_CAPTION,
+  HERO_ACTION_ROW,
+  HERO_COPY_COLUMN,
+  HERO_END,
+  HERO_FACTS_ROW,
+  HERO_OVERVIEW_TEXT,
+  HERO_TAGLINE_TEXT,
+  heroBox,
+} from '@/lib/hero-box'
 import { HERO_BACKING_ATTR } from '@/lib/hero-preload'
 import { readInlinePayload } from '@/lib/inline-payload'
 import { getMediaCrawlerImageUrl } from '@/lib/media'
 import { mediaDescription } from '@/lib/seo-description'
 import { mediaDocHeading, mediaHeading } from '@/lib/seo-title'
+import { cn } from '@/lib/utils'
 import { useLocationPathname } from '@/hooks/use-location-pathname'
 import { useServedMetadata } from '@/hooks/use-served-metadata'
 import { useShownError } from '@/hooks/use-shown-error'
+import { HERO_TITLE_TEXT } from '@/components/header/hero-wordmark'
 import { MoviesDetailsContent } from '@/components/media/details-content'
 import { MovieDetailsHero } from '@/components/media/details-hero'
 import { PageUnavailable } from '@/components/media/page-unavailable'
@@ -148,6 +161,7 @@ export default function MediaFallbackPage() {
             series={data.seriesDetails}
             trailerKey={data.trailerKey}
             logoPath={data.logoPath}
+            titleUp
           />
           <SeriesDetailsContent
             series={data.seriesDetails}
@@ -168,6 +182,7 @@ export default function MediaFallbackPage() {
         movie={data.movieDetails}
         trailerKey={data.trailerKey}
         logoPath={data.logoPath}
+        titleUp
       />
       <MoviesDetailsContent
         movie={data.movieDetails}
@@ -181,20 +196,31 @@ export default function MediaFallbackPage() {
   )
 }
 
-// The detail hero with nothing loaded into it yet, not a slab standing in for
-// one. 100svh, not 70vh: the hero is exactly one small-viewport height, so a
-// 70vh skeleton collapsed by ~30% the moment the real hero landed on a tail id.
-// The column copies DetailsHero's own box (container, gutters, bottom padding
-// that clears the install prompt) and holds a bar where each line will land, so
-// the page fills in where it stands instead of replacing a grey rectangle; the
+// The detail hero before its data, not a slab standing in for one: the same box,
+// column and type (lib/hero-box.ts), so the page fills in where it stands. The
 // backdrop then fades up behind it (see BlurredImage's intro branch).
+//
+// The title, tagline, facts and synopsis are not placeholders. The Worker writes them
+// into the marked elements on every request, so they are read at first paint
+// instead of after hydration. React is handed an empty string for each and does
+// not look inside, which is why the words survive hydration without an error.
+const WRITTEN_BY_WORKER = {
+  suppressHydrationWarning: true,
+  dangerouslySetInnerHTML: { __html: '' },
+}
+const BAR = 'animate-pulse bg-white/10 motion-reduce:animate-none'
+
+// The circles beside Play. They do nothing until React runs, so they are bars in
+// the real row's shape, which is what keeps the synopsis above them in place:
+// the row is the same height with a trailer or without (HERO_ACTION_ROW).
+const ACTIONS = ['trailer', 'save', 'rate', 'watched', 'share', 'card']
+
 function MediaFallbackSkeleton() {
+  const box = heroBox(false)
   return (
     <section
-      aria-busy
-      aria-label="Loading"
       className="relative isolate w-full overflow-hidden"
-      style={{ height: '100svh' }}
+      style={box.section}
     >
       <div
         {...{ [HERO_BACKING_ATTR]: '' }}
@@ -205,24 +231,56 @@ function MediaFallbackSkeleton() {
         aria-hidden
         className="absolute inset-0 bg-linear-to-t from-background via-background/55 via-40% to-black/30"
       />
-      <div className="relative container h-full max-w-(--breakpoint-2xl)">
-        <div
-          aria-hidden
-          className="absolute inset-0 flex animate-pulse flex-col justify-end px-5 pt-20 pb-28 motion-reduce:animate-none sm:px-8 lg:pb-24"
-        >
-          <div className="flex w-full max-w-3xl flex-col items-start gap-3">
-            <div className="mb-1 h-7" />
-            <div className="h-14 w-3/4 max-w-md rounded-lg bg-white/10 sm:h-20" />
-            <div className="h-6 w-56 rounded-full bg-white/10" />
-            <div className="h-4 w-full max-w-2xl rounded bg-white/10" />
-            <div className="h-4 w-5/6 max-w-xl rounded bg-white/10" />
-            <div className="mt-3 flex w-full items-center gap-3">
-              <div className="h-12 w-full rounded-full bg-white/15 sm:w-40" />
-              <div className="hidden size-12 rounded-full bg-white/10 sm:block" />
-              <div className="hidden size-12 rounded-full bg-white/10 sm:block" />
-              <div className="hidden size-12 rounded-full bg-white/10 sm:block" />
+      <div className="relative container max-w-(--breakpoint-2xl)">
+        <div className={cn(HERO_COPY_COLUMN, box.copyClass)} style={box.copy}>
+          <div className="flex w-full max-w-3xl flex-col items-start">
+            <div aria-hidden className="mb-3 h-7" />
+            {/* eslint-disable-next-line jsx-a11y/heading-has-content -- the Worker writes it */}
+            <h1
+              data-shell-text="title"
+              dir="auto"
+              className={cn(HERO_TITLE_TEXT, 'w-full')}
+              {...WRITTEN_BY_WORKER}
+            />
+            <p
+              data-shell-text="tagline"
+              dir="auto"
+              className={cn(HERO_TAGLINE_TEXT, 'empty:hidden')}
+              {...WRITTEN_BY_WORKER}
+            />
+            <div
+              data-shell-text="facts"
+              className={HERO_FACTS_ROW}
+              {...WRITTEN_BY_WORKER}
+            />
+            <p
+              data-shell-text="overview"
+              dir="auto"
+              className={HERO_OVERVIEW_TEXT}
+              {...WRITTEN_BY_WORKER}
+            />
+            <div aria-hidden className={HERO_ACTION_ROW}>
+              <div
+                className={cn(BAR, 'h-11 w-full rounded-full sm:w-44 lg:w-60')}
+              />
+              {ACTIONS.map((action) => (
+                <div key={action} className={HERO_ACTION}>
+                  <div
+                    className={cn(
+                      BAR,
+                      'size-11 rounded-full',
+                      // The one with its name beside it from md up.
+                      action === 'trailer' && 'md:w-33'
+                    )}
+                  />
+                  <span className={cn(HERO_ACTION_CAPTION, 'sm:hidden')}>
+                    &nbsp;
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
+          <span {...HERO_END} />
         </div>
       </div>
     </section>

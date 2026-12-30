@@ -5,6 +5,7 @@ import { MovieGenre } from '@/types/movie-genre'
 import { ItemType, Movie } from '@/types/movie-result'
 import { SeriesDetails } from '@/types/series-details'
 import { genreToSlug } from '@/lib/genres'
+import { HERO_FACTS_DATE, HERO_FACTS_ROW } from '@/lib/hero-box'
 import { mediaGenreBasePath, resolveMediaType } from '@/lib/media'
 import { dateFormatter, getGenres } from '@/lib/utils'
 import { Chip } from '@/components/ui/chip'
@@ -68,7 +69,7 @@ export const HeroRatesInfos = React.memo(function HeroRatesInfos({
   // score, date + up to three genres), so its own margins are the cheapest
   // vertical space to give back to the hero copy. Full spacing from sm up.
   return (
-    <div className="my-2 flex flex-wrap items-center gap-2 sm:my-3 lg:my-4 lg:gap-3">
+    <div className={HERO_FACTS_ROW}>
       <Chip variant="outline" uppercase>
         {item?.original_language}
       </Chip>
@@ -80,7 +81,7 @@ export const HeroRatesInfos = React.memo(function HeroRatesInfos({
           Adult
         </Chip>
       )}
-      <p className="text-xs text-white/90 drop-shadow-sm lg:text-sm">
+      <p className={HERO_FACTS_DATE}>
         {dateFormatter(item?.release_date || item?.first_air_date)}
       </p>
       {movieGenres.map((genre) => (

@@ -185,6 +185,10 @@
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  /* Painted by the background, which ends with the line box: at the large size
+     that cut the tail off a "g". The margin gives the room back. */
+  padding-bottom: 0.15em;
+  margin-bottom: -0.15em;
 }
 
 .animate-float {

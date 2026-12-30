@@ -334,7 +334,7 @@ for (const path of [
     html.includes('data-fallback-seo'),
     'no data-fallback-seo marker — pick a different TAIL_ID, this one got prerendered'
   )
-  // The fallback's <h1> exists FOR the crawler that runs no JS. It shipped
+  // The block exists FOR the crawler that runs no JS. Its heading shipped
   // inside `<div hidden>` — display:none, which a crawler reads as absent —
   // and Bing duly reported tail pages under "The <h1> tag is missing". Clipped
   // is fine; hidden is not.
@@ -361,6 +361,25 @@ for (const path of [
     'fallback carries a real body, not just a heading',
     visible.length >= MIN_FALLBACK_BODY && /<dl>/i.test(body),
     `${visible.length} chars, facts=${/<dl>/i.test(body)}`
+  )
+  // The words of the first screen are in the HTML, not drawn by React: grey bars
+  // until hydration were a 3.3 s wait on a phone (2026-12-30).
+  const slot = (name) =>
+    new RegExp(`data-shell-text="${name}"[^>]*>([\\s\\S]*?)</(?:h1|p|div)>`)
+      .exec(html)?.[1]
+      .replace(/<[^>]+>/g, '') ?? ''
+  const first = Object.fromEntries(
+    ['title', 'facts', 'overview'].map((name) => [name, slot(name).trim()])
+  )
+  check(
+    'fallback prints the title, facts and synopsis before any script runs',
+    Object.values(first).every(Boolean),
+    JSON.stringify(first).slice(0, 160)
+  )
+  check(
+    'fallback has one <h1>',
+    html.split('<h1').length === 2,
+    `${html.split('<h1').length - 1} found`
   )
   // Its title promises a cast, the most searched thing about a title.
   check(
