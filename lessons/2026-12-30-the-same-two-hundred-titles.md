@@ -19,6 +19,9 @@
     as rung.
   - The audience was bound one value per person. D1 refuses more than 100, so a title with over
     100 followers would have written its alerts and then failed before ringing anyone.
+- The review led to one more: saving a title that was already out announced it. A supporter with
+  alerts on who saved The Godfather would have read "The Godfather is out". The first look at a
+  title now records what is out and says nothing.
 - `pnpm cf:health` has a new line: how many saved titles waited more than a day for a check. It
   fails on the first one and warns at 60% of the 600 a day the sweep can do.
 - The other caps are fine: the ratings job spends about 100 of 1,000 requests a day, says when it
@@ -31,9 +34,13 @@
 - The lesson of the same morning was written about one script. The search for siblings came only
   after the owner asked for it, and it found five in one file.
 
+- "A first sighting stays silent" was already a rule in
+  [five supporter features](2026-08-20-five-supporter-features.md). It was applied to the streaming
+  alerts it was written for, and not to the release alerts beside them in the same loop.
+
 ## What worked
 
-- Running the real SQL on the real migrations in memory (`tests/helpers/sqlite-d1.ts`): five tests
+- Running the real SQL on the real migrations in memory (`tests/helpers/sqlite-d1.ts`): eight tests
   red on the old code, each for its own reason.
 - `EXPLAIN QUERY PLAN` through the D1 REST API: it checks a writing statement against production
   without writing.
@@ -44,5 +51,7 @@
   stamp everything it looked at, also what it could not use.
 - Measure the backlog where somebody already looks (`pnpm cf:health`), from the data and not from
   the job. A job that stopped reports nothing.
+- D1's free plan allows 1,000 queries per invocation (it was 50) and counts a `batch()` as one. Read
+  the limits page before designing around a number from memory.
 - Bind a list as one JSON value (`IN (SELECT value FROM json_each(?))`), never one `?` per item.
 - When a fault of a new kind is fixed, search for its siblings before the lesson is written.

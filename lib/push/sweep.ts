@@ -292,13 +292,14 @@ export async function runSweep(
   // so what it last announced is remembered, but takes no turn.
   const due = await db
     .prepare(
-      `SELECT media_key, notified_key, providers_notified FROM watched_media
+      `SELECT media_key, name, notified_key, providers_notified FROM watched_media
        WHERE media_key IN (SELECT item_key FROM sync_items
                            WHERE store = 'watchlist' AND payload IS NOT NULL)
        ORDER BY checked_at ASC LIMIT ${CHECK_PER_TICK}`
     )
     .all<{
       media_key: string
+      name: string | null
       notified_key: string | null
       providers_notified: string | null
     }>()
@@ -388,13 +389,16 @@ export async function runSweep(
     // everyone who follows it, the streaming line only to the regions it
     // actually changed in.
     const regions = Object.keys(fresh)
-    if (!state.announce && regions.length === 0) continue
+    // A first look (no name yet) records what is already out, above, and says
+    // nothing: whoever saved The Godfather today knows that it was released.
+    const release = row.name === null ? null : state.announce
+    if (!release && regions.length === 0) continue
 
     const interested = await interestedUsers(db, row.media_key)
-    if (state.announce) {
+    if (release) {
       announced++
       for (const { userId } of interested) {
-        queued.push({ userId, announce: state.announce })
+        queued.push({ userId, announce: release })
       }
     }
     for (const region of regions) {
@@ -521,7 +525,7 @@ async function wake(
       `SELECT push_subs.id, push_subs.user_id, endpoint, failed_at
        FROM push_subs JOIN users ON users.id = push_subs.user_id
        WHERE push_subs.user_id IN (SELECT value FROM json_each(?))
-       ORDER BY users.last_push_at ASC LIMIT ${MAX_SENDS}`
+       ORDER BY users.last_push_at ASC, users.id LIMIT ${MAX_SENDS}`
     )
     .bind(JSON.stringify(userIds))
     .all<{

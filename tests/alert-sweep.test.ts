@@ -43,7 +43,9 @@ const save = (sqlite: Sqlite, userId: string, key: string, savedAt = 0) =>
 
 const known = (sqlite: Sqlite, key: string, checkedAt: number) =>
   sqlite
-    .prepare('INSERT INTO watched_media (media_key, checked_at) VALUES (?, ?)')
+    .prepare(
+      "INSERT INTO watched_media (media_key, checked_at, name) VALUES (?, ?, 'A film')"
+    )
     .run(key, checkedAt)
 
 const count = (sqlite: Sqlite, where: string) =>
@@ -53,18 +55,21 @@ const count = (sqlite: Sqlite, where: string) =>
       .get()?.n
   )
 
+const device = (sqlite: Sqlite, userId: string, name: string) =>
+  sqlite
+    .prepare(
+      `INSERT INTO push_subs (id, user_id, endpoint, p256dh, auth, created_at)
+       VALUES (?, ?, ?, '', '', 0)`
+    )
+    .run(`${name}-${userId}`, userId, `https://push.example/${userId}/${name}`)
+
 /** A supporter with alerts on and one device. */
 const follower = (sqlite: Sqlite, id: string) => {
   addUser(sqlite, id, 'pro')
   sqlite
     .prepare(`UPDATE users SET prefs = '{"alerts":true}' WHERE id = ?`)
     .run(id)
-  sqlite
-    .prepare(
-      `INSERT INTO push_subs (id, user_id, endpoint, p256dh, auth, created_at)
-       VALUES (?, ?, ?, '', '', 0)`
-    )
-    .run(`sub-${id}`, id, `https://push.example/${id}`)
+  device(sqlite, id, 'phone')
 }
 
 beforeEach(() => {
@@ -125,6 +130,77 @@ describe('the hourly alert sweep reaches every saved title', () => {
   })
 })
 
+describe('a title that was already out when it was saved', () => {
+  const alerts = (sqlite: Sqlite) =>
+    sqlite
+      .prepare('SELECT title FROM notifications')
+      .all()
+      .map((row) => row.title)
+
+  it('is not news: saving an old film rings nobody', async () => {
+    const { db, sqlite } = database()
+    follower(sqlite, 'u')
+    save(sqlite, 'u', 'movie:238')
+    get.mockResolvedValue({
+      title: 'The Godfather',
+      release_date: '1972-03-14',
+    })
+
+    await runSweep(db, NOW)
+    await runSweep(db, NOW + HOUR)
+
+    expect(alerts(sqlite)).toEqual([])
+    expect(sendPush).not.toHaveBeenCalled()
+  })
+
+  it('announces the next episode, not the one before the save', async () => {
+    const { db, sqlite } = database()
+    follower(sqlite, 'u')
+    save(sqlite, 'u', 'series:95396')
+    const airing = (episode_number: number, air_date: string) =>
+      get.mockResolvedValue({
+        name: 'Severance',
+        last_episode_to_air: { season_number: 3, episode_number, air_date },
+      })
+
+    airing(1, '2026-12-23')
+    await runSweep(db, NOW)
+    expect(alerts(sqlite)).toEqual([])
+
+    airing(2, '2026-12-30')
+    await runSweep(db, NOW + HOUR)
+    await runSweep(db, NOW + 2 * HOUR)
+    expect(alerts(sqlite)).toEqual(['Severance — S03E02'])
+  })
+
+  it('still announces a film saved before its release', async () => {
+    const { db, sqlite } = database()
+    follower(sqlite, 'u')
+    save(sqlite, 'u', 'movie:900')
+    get.mockResolvedValue({ title: 'Soon', release_date: '2026-12-31' })
+
+    await runSweep(db, NOW)
+    expect(alerts(sqlite)).toEqual([])
+    await runSweep(db, NOW + 24 * HOUR)
+    expect(alerts(sqlite)).toEqual(['Soon is out'])
+  })
+
+  it('counts a failed lookup as not seen yet', async () => {
+    const { db, sqlite } = database()
+    follower(sqlite, 'u')
+    save(sqlite, 'u', 'movie:238')
+    get.mockRejectedValueOnce(new Error('TMDB is down'))
+    await runSweep(db, NOW)
+    get.mockResolvedValue({
+      title: 'The Godfather',
+      release_date: '1972-03-14',
+    })
+    await runSweep(db, NOW + HOUR)
+
+    expect(alerts(sqlite)).toEqual([])
+  })
+})
+
 describe('more devices than one tick can ring', () => {
   const release = (sqlite: Sqlite, id: number) => {
     known(sqlite, `movie:${id}`, 0)
@@ -148,6 +224,22 @@ describe('more devices than one tick can ring', () => {
     await runSweep(db, NOW + HOUR)
 
     expect(new Set(sendPush.mock.calls.map(([to]) => to)).size).toBe(30)
+  })
+
+  it('rings all the devices of an account together', async () => {
+    const { db, sqlite } = database()
+    const ids = Array.from({ length: 15 }, (_, i) => `u${i}`)
+    for (const id of ids) {
+      follower(sqlite, id)
+      save(sqlite, id, 'movie:1')
+    }
+    for (const id of ids) device(sqlite, id, 'laptop')
+    release(sqlite, 1)
+
+    expect((await runSweep(db, NOW)).pushed).toBe(20)
+
+    const accounts = sendPush.mock.calls.map(([to]) => to.split('/')[3])
+    expect(new Set(accounts).size).toBe(10)
   })
 
   it('asks for a large audience in one bound value: D1 takes 100', async () => {
