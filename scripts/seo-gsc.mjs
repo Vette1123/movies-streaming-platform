@@ -14,15 +14,13 @@
 import process from 'node:process'
 
 import {
-  allRows,
   flatten,
-  PAGE_SIZE,
   rankTrackerQueries,
   seenNotClicked,
   strikingDistance,
 } from './lib/gsc-rank.mjs'
 import { BASE_URL as baseUrl } from './lib/indexnow.mjs'
-import { googleAccessToken } from './lib/search-engines.mjs'
+import { googleAccessToken, readGscRows } from './lib/search-engines.mjs'
 import { GSC_SITE } from './lib/submit-sitemaps.mjs'
 import { loadLocalEnv } from './load-env.mjs'
 
@@ -56,39 +54,10 @@ const day = (offset) =>
 const [startDate, endDate] = [day(days), day(1)]
 
 const query = (dimensions) =>
-  allRows((startRow) => queryPage(dimensions, startRow))
-
-async function queryPage(dimensions, startRow) {
-  const res = await fetch(
-    `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(GSC_SITE)}/searchAnalytics/query`,
-    {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${token}`,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        startDate,
-        endDate,
-        dimensions,
-        rowLimit: PAGE_SIZE,
-        startRow,
-      }),
-    }
-  )
-  if (res.status === 403)
-    throw new Error(
-      `403 from Search Console: add ${sa.client_email} as a user on ${GSC_SITE} (Settings > Users and permissions).`
-    )
-  if (!res.ok)
-    throw new Error(
-      `Search Console ${res.status}: ${(await res.text()).slice(0, 300)}`
-    )
-  return (await res.json()).rows ?? []
-}
+  readGscRows(token, GSC_SITE, { startDate, endDate, dimensions })
 
 const [totalsRows, queryRows, pageRows, originRows] = await Promise.all([
-  queryPage([], 0),
+  query([]),
   query(['query']),
   query(['page']),
   query(['query', 'country', 'device']),

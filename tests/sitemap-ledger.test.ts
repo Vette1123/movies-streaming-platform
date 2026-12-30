@@ -17,8 +17,8 @@ import {
 import {
   detailIds,
   dropDeleted,
-  exportedIds,
   mergeLedger,
+  readExport,
 } from '../scripts/lib/sitemap-ledger.mjs'
 
 const BASE = 'https://www.reely.space'
@@ -199,13 +199,18 @@ describe('titles TMDB has deleted', () => {
     expect((await without(2)).deleted).toEqual([1, 2])
   })
 
-  it('reads the ids of an export, one JSON object a line', () => {
+  it('reads an export: every id, and which titles are popular', () => {
     const lines = [
-      { adult: false, id: 3924, original_title: '"id":12' },
-      { id: 2 },
+      { adult: false, id: 3924, original_title: '"id":12', popularity: 2.9 },
+      { id: 2, original_name: 'a series', popularity: 3 },
+      { id: 5, popularity: 40, adult: true, video: false },
+      { id: 6, popularity: 40, adult: false, video: true },
+      { id: 7, popularity: 40, adult: false, video: false },
     ]
     const text = lines.map((line) => JSON.stringify(line) + '\n').join('')
-    expect([...exportedIds(text)]).toEqual([3924, 2])
+    const { ids, popular } = readExport(text)
+    expect([...ids]).toEqual([3924, 2, 5, 6, 7])
+    expect(popular).toEqual([2, 7])
   })
 })
 

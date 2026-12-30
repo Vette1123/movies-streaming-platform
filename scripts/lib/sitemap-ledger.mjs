@@ -36,6 +36,9 @@ export function detailIds(urls) {
 
 const KEYS = /** @type {const} */ (['movie', 'tv'])
 
+/** TMDB popularity from which a title is worth listing (see demand.mjs). */
+export const MIN_POPULARITY = 3
+
 const goneSet = (ledger, key) => new Set(ledger?.gone?.[key] ?? [])
 
 /**
@@ -55,14 +58,23 @@ export function mergeLedger(ledger, urls) {
   return { ...merged, gone }
 }
 
-/** The ids in one of TMDB's daily id exports: a JSON object per line. */
-export const exportedIds = (text) =>
-  new Set(
-    text
-      .split('\n')
-      .filter(Boolean)
-      .map((line) => JSON.parse(line).id)
-  )
+/**
+ * One of TMDB's daily id exports, a JSON object per line: every id in it, and
+ * its popular ones. Only the film export marks adult titles and loose videos.
+ * @returns {{ ids: Set<number>, popular: number[] }}
+ */
+export function readExport(text) {
+  const rows = text
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+  return {
+    ids: new Set(rows.map((row) => row.id)),
+    popular: rows
+      .filter((r) => r.popularity >= MIN_POPULARITY && !r.adult && !r.video)
+      .map((row) => row.id),
+  }
+}
 
 // More of the ledger absent than this means a broken export, not deleted
 // titles: 47 days of deletions were 0.05% of it.

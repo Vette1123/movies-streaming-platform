@@ -35,6 +35,7 @@ describe('new releases for the sitemap ledger', () => {
     expect(isListable(row(1, { overview: ' ' }))).toBe(false)
     expect(isListable(row(1, { poster_path: null }))).toBe(false)
     expect(isListable(row(1, { adult: true }))).toBe(false)
+    expect(isListable(row(1, { softcore: true }))).toBe(false)
   })
 
   it('returns detail URLs under the right section, once each', async () => {

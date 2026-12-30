@@ -1,6 +1,6 @@
 // Pure half of `pnpm seo:pending`: which sitemap URLs to inspect today, which inspected ones
-// are worth a Request Indexing, and the ledger that stops either repeating. Same file in Reely
-// and social-media-downloader; the IO half is scripts/seo-pending.mjs.
+// are worth a Request Indexing, and the ledger that stops either repeating. social-media-downloader
+// has the version from before 2026-12-31; the IO half is scripts/seo-pending.mjs.
 
 /** A URL logged as requested is not offered again for this many days. */
 export const REQUEST_COOLDOWN_DAYS = 14
@@ -67,6 +67,9 @@ function requestedRecently(ledger, url, today) {
  * order (the priority order). Requested URLs used to be skipped here, which kept pages Google had
  * indexed since on the not-indexed list for two weeks; in sitemap order alone a low-ranked one
  * waits behind hundreds of re-checks and is never reached.
+ * Half of what is left goes to re-checks, oldest first. In rank order alone the top pages come due
+ * again before the bottom ones are reached: 24 franchise pages Reely rewrote on 2026-12-22 still
+ * showed their verdict of 2026-11-23 on the 31st. Pages never inspected come next, by rank.
  * ponytail: no share cap. At DAILY_PICKS requests a day the cooldown holds 140 URLs, about 47
  * inspections a day; raise --inspect if requests ever run that high.
  */
@@ -76,7 +79,16 @@ export function toInspect(urls, ledger, today, limit) {
   )
   const requested = due.filter((url) => requestedRecently(ledger, url, today))
   const rest = due.filter((url) => !requestedRecently(ledger, url, today))
-  return [...requested, ...rest].slice(0, limit)
+  const checkedOn = (url) => ledger.inspected[url]?.date
+  const overdue = rest
+    .filter(checkedOn)
+    .sort((a, b) => checkedOn(a).localeCompare(checkedOn(b)))
+    .slice(0, Math.ceil(Math.max(0, limit - requested.length) / 2))
+  const unseen = rest.filter((url) => !checkedOn(url))
+  return [...new Set([...requested, ...overdue, ...unseen, ...rest])].slice(
+    0,
+    limit
+  )
 }
 
 /** One URL Inspection API answer, reduced to what the ledger keeps. */
@@ -100,16 +112,17 @@ export function isRequestable(state, crawled, today) {
   return movableState(state) || isStaleCrawl(crawled, today)
 }
 
-export const INSPECT_CONCURRENCY = 6
+export const INSPECT_CONCURRENCY = 14
 
 /**
  * `inspectOne(url)` over every URL, a few at a time. One call takes about seven
  * seconds, so 60 in a row ran past every command timeout; the API allows 600 a
- * minute. A null answer means the quota is spent and an error means the setup is
+ * minute, and 14 at once make about 120. A null answer means the quota is spent and an error means the setup is
  * wrong: both stop new calls, and the answers already paid for are returned.
+ * An undefined one is a URL Google could not answer for today: it is skipped.
  *
  * @param {string[]} urls
- * @param {(url: string) => Promise<object | null>} inspectOne
+ * @param {(url: string) => Promise<object | null | undefined>} inspectOne
  * @returns {Promise<{ results: [string, object][], quotaReached: boolean, error: unknown }>}
  */
 export async function inspectAll(
@@ -128,7 +141,7 @@ export async function inspectAll(
       try {
         const answer = await inspectOne(url)
         if (answer) results.push([url, answer])
-        else quotaReached = true
+        else if (answer === null) quotaReached = true
       } catch (err) {
         error ??= err
       }
@@ -168,11 +181,12 @@ export function picks(urls, ledger, today) {
 }
 
 /**
- * Sitemap URLs in the order worth spending a request on: shallow pages first (home, sections),
- * then paths under a `preferred` prefix (Reely's title pages), then the rest, each group keeping
+ * Sitemap URLs in the order worth spending a request on: the pages people are shown in another
+ * search engine (`shown`, URL to impressions), most shown first, since that is demand Google is
+ * missing; then shallow pages (home, sections), then paths under a `preferred` prefix (Reely's title pages), then the rest, each group keeping
  * sitemap order. Alphabetical sitemap order alone put 156 collection pages ahead of every title.
  */
-export function rankUrls(urls, preferred = []) {
+export function rankUrls(urls, preferred = [], shown = new Map()) {
   const score = (url) => {
     const path = new URL(url).pathname.replace(/\/+$/, '')
     const depth = path.split('/').filter(Boolean).length
@@ -180,7 +194,7 @@ export function rankUrls(urls, preferred = []) {
     return preferred.some((p) => path.startsWith(p)) ? 1 : 2
   }
   return urls
-    .map((url, i) => ({ url, i, s: score(url) }))
-    .sort((a, b) => a.s - b.s || a.i - b.i)
+    .map((url, i) => ({ url, i, s: score(url), n: shown.get(url) ?? 0 }))
+    .sort((a, b) => b.n - a.n || a.s - b.s || a.i - b.i)
     .map((r) => r.url)
 }

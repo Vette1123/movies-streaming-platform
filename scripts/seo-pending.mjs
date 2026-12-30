@@ -1,8 +1,9 @@
 // `pnpm seo:pending`: what Google has not indexed, and today's Request Indexing picks.
-// Same script as social-media-downloader; only the three imports below differ.
+// Began as social-media-downloader's script. Since 2026-12-31 this one also ranks by Bing's
+// impressions, re-checks the oldest verdicts and skips a page Google answers 5xx for.
 //
-//   pnpm seo:pending                      inspect the next 60 sitemap URLs, list not-indexed + picks
-//   pnpm seo:pending --inspect 200        spend more of the URL Inspection quota this run
+//   pnpm seo:pending                      inspect the next 200 sitemap URLs, list not-indexed + picks
+//   pnpm seo:pending --inspect 500        spend more of the URL Inspection quota this run
 //   pnpm seo:pending --requested <url>…   log URLs you requested in Search Console
 //   pnpm seo:pending --urls               only today's pick URLs on stdout (the daily GSC task reads this)
 //
@@ -11,12 +12,17 @@
 //
 // LIMITS. The URL Inspection API allows 2,000 calls a day per property; each URL is one call,
 // and the ledger skips URLs inspected recently (30 days if indexed, 3 if not). URLs are ranked
-// by rankUrls: top-level pages, then title pages, then the rest, each in sitemap order.
-// ponytail: a fixed rank, not traffic; feed GSC impressions in if the picks look random.
+// by rankUrls: the pages Bing showed people in the last 30 days, most shown first (with
+// BING_API_KEY; without it they rank like the rest), then top-level pages, title pages, others.
 import { readFileSync, writeFileSync } from 'node:fs'
 
 import { BASE_URL as baseUrl } from './lib/indexnow.mjs'
-import { googleAccessToken, sitemapFeeds } from './lib/search-engines.mjs'
+import {
+  googleAccessToken,
+  pageTotals,
+  readBingPages,
+  sitemapFeeds,
+} from './lib/search-engines.mjs'
 import {
   emptyLedger,
   inspectAll,
@@ -26,7 +32,7 @@ import {
   readInspection,
   toInspect,
 } from './lib/seo-pending.mjs'
-import { GSC_SITE } from './lib/submit-sitemaps.mjs'
+import { BING_SITE, GSC_SITE } from './lib/submit-sitemaps.mjs'
 import { loadLocalEnv } from './load-env.mjs'
 
 loadLocalEnv()
@@ -74,7 +80,7 @@ if (args[0] === '--requested') {
 }
 
 const inspectAt = args.indexOf('--inspect')
-const limit = inspectAt >= 0 ? Number(args[inspectAt + 1]) : 60
+const limit = inspectAt >= 0 ? Number(args[inspectAt + 1]) : 200
 if (!Number.isInteger(limit) || limit < 0 || limit > 2000) {
   console.error(
     `seo:pending: --inspect takes 0-2000, got ${args[inspectAt + 1]}`
@@ -98,8 +104,20 @@ async function sitemapUrls() {
   return [...new Set(urls)].filter((u) => !u.endsWith('.xml'))
 }
 
+/** Bing's impressions per page. Only the order depends on it, so a refusal is not an error. */
+async function shownInBing() {
+  try {
+    const rows = await readBingPages(process.env.BING_API_KEY, BING_SITE)
+    return pageTotals(rows, 'Impressions')
+  } catch (err) {
+    console.error(`seo:pending: ranked without Bing's numbers (${err.message})`)
+    return new Map()
+  }
+}
+
 // Title pages are what people search for; collection, person and genre pages wait.
-const urls = rankUrls(await sitemapUrls(), ['/movies/', '/tv-shows/'])
+const [sitemap, shown] = await Promise.all([sitemapUrls(), shownInBing()])
+const urls = rankUrls(sitemap, ['/movies/', '/tv-shows/'], shown)
 if (!urls.length)
   throw new Error(`seo:pending: 0 URLs read from ${baseUrl}/sitemap.xml`)
 
@@ -109,7 +127,8 @@ const token = await googleAccessToken(
   JSON.parse(process.env.GSC_SERVICE_ACCOUNT_JSON)
 )
 
-const inspectOne = async (url) => {
+/** null when the quota is spent, undefined when Google or the network failed twice. */
+const inspectOne = async (url, tries = 2) => {
   const res = await fetch(
     'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect',
     {
@@ -119,26 +138,32 @@ const inspectOne = async (url) => {
         'content-type': 'application/json',
       },
       body: JSON.stringify({ inspectionUrl: url, siteUrl: GSC_SITE }),
+      signal: AbortSignal.timeout(60_000),
     }
-  )
-  if (res.status === 429) return null
+  ).catch(() => null)
+  if (res?.status === 429) return null
+  const body = await res?.text().catch(() => null)
+  if (!body || res.status >= 500)
+    return tries > 1 ? inspectOne(url, tries - 1) : undefined
   if (!res.ok)
     throw new Error(
-      `seo:pending: inspect ${url} -> ${res.status} ${(await res.text()).slice(0, 200)}`
+      `seo:pending: inspect ${url} -> ${res.status} ${body.slice(0, 200)}`
     )
-  return readInspection(await res.json())
+  return readInspection(JSON.parse(body))
 }
 
-const { results, quotaReached, error } = await inspectAll(
-  toInspect(urls, ledger, today, limit),
-  inspectOne
-)
+const due = toInspect(urls, ledger, today, limit)
+const { results, quotaReached, error } = await inspectAll(due, inspectOne)
 const spent = results.length
 for (const [url, answer] of results)
   ledger.inspected[url] = { date: today, ...answer }
 // Written before anything is thrown: every answer cost a call from the day's quota.
 writeLedger(ledger)
 if (error) throw error
+if (!quotaReached && spent < due.length / 2)
+  throw new Error(
+    `seo:pending: Google failed on ${due.length - spent} of ${due.length} inspections`
+  )
 if (quotaReached)
   say(
     `seo:pending: inspection quota reached after ${spent} calls; the rest waits for tomorrow`

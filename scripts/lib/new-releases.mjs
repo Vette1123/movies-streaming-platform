@@ -25,9 +25,16 @@ export function releaseWindow(type, now) {
 /**
  * A row with no synopsis or no poster makes an empty page, the kind Google files
  * as "Crawled - currently not indexed". It is picked up on the day TMDB fills it in.
+ * `softcore` is TMDB's flag for what `adult` leaves out.
  */
 export const isListable = (row) =>
-  Boolean(row?.id && row.overview?.trim() && row.poster_path && !row.adult)
+  Boolean(
+    row?.id &&
+    row.overview?.trim() &&
+    row.poster_path &&
+    !row.adult &&
+    !row.softcore
+  )
 
 /**
  * Detail URLs of new releases from every country, in the shape mergeLedger reads.

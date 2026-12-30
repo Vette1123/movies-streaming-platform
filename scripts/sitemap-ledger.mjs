@@ -10,9 +10,21 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 
+import { demandIds, listableIds } from './lib/demand.mjs'
 import { liveSitemapUrls } from './lib/indexnow.mjs'
 import { newReleaseUrls } from './lib/new-releases.mjs'
-import { dropDeleted, exportedIds, mergeLedger } from './lib/sitemap-ledger.mjs'
+import {
+  googleAccessToken,
+  readBingPages,
+  readGscRows,
+} from './lib/search-engines.mjs'
+import {
+  detailIds,
+  dropDeleted,
+  mergeLedger,
+  readExport,
+} from './lib/sitemap-ledger.mjs'
+import { BING_SITE, GSC_SITE } from './lib/submit-sitemaps.mjs'
 import { loadLocalEnv } from './load-env.mjs'
 
 loadLocalEnv()
@@ -46,14 +58,22 @@ function requireTmdb(flag) {
   process.exit(1)
 }
 
-const tmdb = (pathname) =>
-  fetch(`${process.env.NEXT_PUBLIC_TMDB_BASEURL}${pathname}`, {
-    headers: {
-      Authorization: `Bearer ${process.env.TMDB_HEADER_KEY}`,
-      accept: 'application/json',
-    },
-    signal: AbortSignal.timeout(10_000),
-  })
+async function tmdb(pathname, tries = 3) {
+  const res = await fetch(
+    `${process.env.NEXT_PUBLIC_TMDB_BASEURL}${pathname}`,
+    {
+      headers: {
+        Authorization: `Bearer ${process.env.TMDB_HEADER_KEY}`,
+        accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(10_000),
+    }
+  )
+  if (res.status !== 429 || tries <= 1) return res
+  const wait = Number(res.headers.get('retry-after')) || 1
+  await new Promise((resolve) => setTimeout(resolve, wait * 1000))
+  return tmdb(pathname, tries - 1)
+}
 
 async function tmdbJson(pathname, params) {
   const res = await tmdb(`${pathname}?${new URLSearchParams(params)}`)
@@ -95,10 +115,6 @@ if (process.argv.includes('--new-releases')) {
   )
 }
 
-// --drop-deleted: hold the whole ledger against TMDB's daily id export, so a
-// title TMDB deleted leaves the sitemap within a day or two and one it restored
-// comes back. Until 2026-12-30 this asked about 1,500 ids of each type a day,
-// which the ledger outgrew: a full pass took 47 days.
 const EXPORTS = { movie: 'movie_ids', tv: 'tv_series_ids' }
 
 /** The newest export of `type`. Each day's is out by about 08:00 UTC. */
@@ -114,15 +130,103 @@ async function newestExport(type) {
     })
     if (!res.ok) continue
     const file = gunzipSync(Buffer.from(await res.arrayBuffer()))
-    return { name, ids: exportedIds(file.toString('utf8')) }
+    return { name, ...readExport(file.toString('utf8')) }
   }
   throw new Error(`no ${EXPORTS[type]} export in the last three days`)
 }
 
+const exports = {}
+/** Both flags below read the same 100 MB of JSON, so once. */
+const exportOf = (type) => (exports[type] ??= newestExport(type))
+
+const SEEN_DAYS = 90
+const isoDay = (daysBack) =>
+  new Date(Date.now() - daysBack * 86_400_000).toISOString().slice(0, 10)
+
+/** The page URLs Google (last SEEN_DAYS) and Bing have shown in results. */
+async function seenUrls() {
+  const engines = {
+    google: async () => {
+      const token = await googleAccessToken(
+        JSON.parse(process.env.GSC_SERVICE_ACCOUNT_JSON)
+      )
+      const rows = await readGscRows(token, GSC_SITE, {
+        startDate: isoDay(SEEN_DAYS),
+        endDate: isoDay(1),
+        dimensions: ['page'],
+      })
+      return rows.map((row) => row.keys[0])
+    },
+    bing: async () =>
+      (await readBingPages(process.env.BING_API_KEY, BING_SITE)).map(
+        (row) => row.Query
+      ),
+  }
+  const read = Object.entries(engines).map(([name, pages]) =>
+    pages().catch((error) => {
+      // Not a red run: a title stays in the window for weeks, and SEO daily
+      // reads both engines with the same keys and does fail on a dead one.
+      console.warn(
+        `::warning::[sitemap-ledger] ${name} pages not read: ${error.message}`
+      )
+      return []
+    })
+  )
+  return (await Promise.all(read)).flat()
+}
+
+// --demand: add titles search engines already show, and TMDB's popular ones a
+// seventh at a time. See scripts/lib/demand.mjs.
+if (process.argv.includes('--demand')) {
+  requireTmdb('--demand')
+  const seen = detailIds(await seenUrls())
+  const { origin } = new URL(urls[0])
+  for (const [type, section] of [
+    ['movie', 'movies'],
+    ['tv', 'tv-shows'],
+  ]) {
+    const { popular } = await exportOf(type).catch((error) => {
+      console.error(`[sitemap-ledger] ${error.message}`)
+      return { popular: [] }
+    })
+    const asked = demandIds({
+      seen: seen[type],
+      popular,
+      listed: after[type],
+      gone: after.gone[type],
+      now: Date.now(),
+    })
+    const { ids, failed } = await listableIds(asked, async (id) => {
+      const res = await tmdb(`${type}/${id}`)
+      if (res.status === 404) return null
+      if (!res.ok) throw new Error(`${type}/${id} answered ${res.status}`)
+      return res.json()
+    })
+    after = mergeLedger(
+      after,
+      ids.map((id) => `${origin}/${section}/${id}`)
+    )
+    console.log(
+      `[sitemap-ledger] demand: ${seen[type].size} ${type} titles seen in search, ${popular.length} popular; asked TMDB about ${asked.length}, ${ids.length} added, ${failed} failed`
+    )
+    if (failed > asked.length / 2 || !popular.length) {
+      console.error(
+        `[sitemap-ledger] ${type} demand incomplete: ${failed} of ${asked.length} TMDB requests failed, ${popular.length} popular titles read from the export`
+      )
+      process.exitCode = 1
+    }
+  }
+}
+
+// --drop-deleted: hold the whole ledger against TMDB's daily id export, so a
+// title TMDB deleted leaves the sitemap within a day or two and one it restored
+// comes back. Until 2026-12-30 this asked about 1,500 ids of each type a day,
+// which the ledger outgrew: a full pass took 47 days.
+
 if (process.argv.includes('--drop-deleted')) {
   requireTmdb('--drop-deleted')
   const check = async (type) => {
-    const { name, ids } = await newestExport(type)
+    const { name, ids } = await exportOf(type)
     const statusOf = (id) =>
       tmdb(`${type}/${id}`).then(
         (res) => res.status,
