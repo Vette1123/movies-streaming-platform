@@ -1,3 +1,8 @@
 # Its own root, so an install here never touches the site's lockfile.
 packages: []
 minimumReleaseAge: 0
+# Behind @remotion/cli. GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr (ws) and
+# GHSA-2xrw-5p2q-h55j (js-yaml). Drop each once Remotion asks for a fixed one.
+overrides:
+  "ws@>=8.0.0 <8.23.2": ^8.23.2
+  "js-yaml@>=4.0.0 <4.3.3": ^4.3.3

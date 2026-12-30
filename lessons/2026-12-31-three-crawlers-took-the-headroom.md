@@ -11,6 +11,7 @@
 
 - **I read 57% and 69% of the cap as fine and shipped 5,463 more listed pages the same night.** Both numbers were past the 50% alarm this repo set for itself. The alarm runs a few times a day, not hourly as its cron says, and its last run had passed.
 - I planned to report "watch the cap" and leave it there. Splitting the requests by user agent took one query and gave the answer.
+- **The `ws` advisory was fixed in one lockfile of two.** `video/` is its own package with its own lockfile, and `pnpm audit` at the root never reads it. Dependabot opened three alerts there the same evening (`ws` twice, `js-yaml`). Overridden in `video/pnpm-workspace.yaml`.
 
 ## What worked
 
@@ -21,3 +22,4 @@
 
 - Before listing thousands of new pages, read the quota alarm's own number (`pnpm cf:health 3 --quota`), then who is spending it.
 - A crawler is refused on three facts: its requests a day, its visits in PostHog, and what its own page says it does.
+- An advisory is fixed when `pnpm audit` is clean in the root and in `video/`.
