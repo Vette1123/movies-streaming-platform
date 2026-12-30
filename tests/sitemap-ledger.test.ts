@@ -15,11 +15,11 @@ import {
 } from '@/lib/sitemap-sections'
 
 import {
+  compareWithExport,
   detailIds,
-  markGone,
+  exportedIds,
   mergeLedger,
-  newestProbe,
-  nextProbe,
+  settleGone,
 } from '../scripts/lib/sitemap-ledger.mjs'
 
 const BASE = 'https://www.reely.space'
@@ -134,28 +134,47 @@ describe('titles TMDB has deleted', () => {
     expect(merged.gone).toEqual({ movie: [1821659], tv: [] })
   })
 
-  it('markGone moves ids out of the list and into gone', () => {
-    const next = markGone({ movie: [1, 2, 3], tv: [7] }, 'movie', [2])
-    expect(next.movie).toEqual([1, 3])
-    expect(next.gone).toEqual({ movie: [2], tv: [] })
-    expect(next.tv).toEqual([7])
+  // 2026-12-30: 48 deleted titles were still advertised. The ledger had grown
+  // to 69,789 films and a cursor of 1,500 a day needed 47 days to reach them.
+  it('checks every listed title at once, however long the ledger is', () => {
+    const movie = Array.from({ length: 70_000 }, (_, i) => i + 1)
+    const known = new Set(movie.filter((id) => id !== 3 && id !== 69_999))
+    const ledger = { movie, tv: [], gone: { movie: [], tv: [] } }
+    expect(compareWithExport(ledger, 'movie', known).missing).toEqual([
+      3, 69_999,
+    ])
   })
 
-  it('probes the next slice after the cursor and wraps', () => {
-    expect(nextProbe([1, 2, 3, 4, 5], 0, 2)).toEqual([1, 2])
-    expect(nextProbe([1, 2, 3, 4, 5], 2, 2)).toEqual([3, 4])
-    expect(nextProbe([1, 2, 3, 4, 5], 4, 3)).toEqual([5, 1, 2])
-    expect(nextProbe([1, 2, 3], 0, 10)).toEqual([1, 2, 3])
-    expect(nextProbe([], 0, 10)).toEqual([])
+  // /movies/1423191 and /movies/1797381, 2026-12-30: TMDB restored both, and
+  // `gone` had no way out, so two live pages stayed unlisted.
+  it('notices a gone title TMDB holds again', () => {
+    const ledger = { movie: [1], tv: [], gone: { movie: [2, 3], tv: [] } }
+    expect(compareWithExport(ledger, 'movie', new Set([1, 3]))).toEqual({
+      missing: [],
+      returned: [3],
+    })
   })
 
-  // /movies/1823449, 2026-11-30: deleted at #45,451 while the cursor was at
-  // #19,500, so it would have stayed advertised for 17 more days.
-  it('probes the newest ids whatever the cursor says, never one twice', () => {
-    expect(newestProbe([1, 2, 3, 4, 5], [1, 2], 2)).toEqual([4, 5])
-    expect(newestProbe([1, 2, 3, 4, 5], [5, 1], 2)).toEqual([4])
-    expect(newestProbe([1, 2], [], 10)).toEqual([1, 2])
-    expect(newestProbe([1, 2], [], 0)).toEqual([])
+  it('moves deleted ids out of the list and returned ones back in, sorted', () => {
+    const next = settleGone(
+      { movie: [1, 2, 9], tv: [7], gone: { movie: [4, 5], tv: [8] } },
+      'movie',
+      { deleted: [2], returned: [5] }
+    )
+    expect(next).toEqual({
+      movie: [1, 5, 9],
+      tv: [7],
+      gone: { movie: [2, 4], tv: [8] },
+    })
+  })
+
+  it('reads the ids of an export, one JSON object a line', () => {
+    const lines = [
+      { adult: false, id: 3924, original_title: '"id":12' },
+      { id: 2 },
+    ]
+    const text = lines.map((line) => JSON.stringify(line) + '\n').join('')
+    expect([...exportedIds(text)]).toEqual([3924, 2])
   })
 })
 

@@ -15,7 +15,7 @@ imports) — `process.env` reads only; nothing was guessed.
 | `imdb:ratings`         | Downloads IMDb's non-commercial ratings dataset and shards it into `.cache/`                 | none                 |
 | `people:refresh`       | Refreshes `data/people.json` (per-person pages)                                              | TMDB                 |
 | `ratings:refresh`      | Refreshes the committed media-ratings snapshot (RT/Metacritic via OMDb)                      | TMDB + OMDb          |
-| `sitemap:ledger`       | Folds the live sitemap's title URLs into `data/sitemap-ledger.json`                          | TMDB                 |
+| `sitemap:ledger`       | Folds the live sitemap's title URLs into `data/sitemap-ledger.json`; `--drop-deleted`        | TMDB                 |
 | `takedown`             | Disables playback for a title after a copyright notice                                       | TMDB                 |
 | `images:check`         | Self-checks the image CDN fallback chain URL shapes                                          | none                 |
 | `images:check:live`    | Same as `images:check`, plus fetches each URL live                                           | none                 |

@@ -26,12 +26,12 @@ export function detailIds(urls) {
 
 // The one exception to "never drop": a title TMDB itself has deleted. Its page
 // answers 404, so advertising it only feeds GSC's "Not found (404)" bucket
-// (/movies/1821659, 2026-11-16). Such ids move to `gone` and are never re-added,
-// even while a sitemap built before the probe still lists them.
+// (/movies/1821659, 2026-11-16). Such ids move to `gone`, and a sitemap built
+// before the check cannot bring them back. Only TMDB holding the title again can.
 
 /**
  * @typedef {{ movie: number[], tv: number[] }} Ids
- * @typedef {Ids & { gone: Ids, probe: { movie: number, tv: number } }} Ledger
+ * @typedef {Ids & { gone: Ids }} Ledger
  */
 
 const KEYS = /** @type {const} */ (['movie', 'tv'])
@@ -52,39 +52,41 @@ export function mergeLedger(ledger, urls) {
     merged[key] = [...all].filter((id) => !dead.has(id)).sort((a, b) => a - b)
     gone[key] = [...dead].sort((a, b) => a - b)
   }
-  return { ...merged, gone, probe: ledger?.probe ?? { movie: 0, tv: 0 } }
+  return { ...merged, gone }
 }
 
+/** The ids in one of TMDB's daily id exports: a JSON object per line. */
+export const exportedIds = (text) =>
+  new Set(
+    text
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line).id)
+  )
+
 /**
- * `ids` of `key` moved from the live list into `gone`.
+ * Where the ledger and an export disagree: `missing` are listed ids the export
+ * does not hold, `returned` are gone ids it does. The export is hours old and
+ * leaves some live titles out, so both are questions for the API, not answers.
+ */
+export const compareWithExport = (ledger, key, known) => ({
+  missing: ledger[key].filter((id) => !known.has(id)),
+  returned: [...goneSet(ledger, key)].filter((id) => known.has(id)),
+})
+
+const sorted = (ids) => [...ids].sort((a, b) => a - b)
+
+/**
+ * `deleted` ids of `key` moved from the list into `gone`, `returned` ids back.
  * @returns {Ledger}
  */
-export function markGone(ledger, key, ids) {
-  const dead = new Set([...goneSet(ledger, key), ...ids])
-  const gone = { movie: [], tv: [] }
-  for (const k of KEYS)
-    gone[k] =
-      k === key ? [...dead].sort((a, b) => a - b) : (ledger?.gone?.[k] ?? [])
+export function settleGone(ledger, key, { deleted, returned }) {
+  const gone = new Set([...goneSet(ledger, key), ...deleted])
+  for (const id of returned) gone.delete(id)
+  const listed = new Set([...ledger[key], ...returned])
   return {
     ...ledger,
-    [key]: (ledger[key] ?? []).filter((id) => !dead.has(id)),
-    gone,
+    [key]: sorted(listed).filter((id) => !gone.has(id)),
+    gone: { ...ledger.gone, [key]: sorted(gone) },
   }
-}
-
-/** Up to `n` ids starting at index `cursor`, wrapping, never repeating one. */
-export function nextProbe(ids, cursor, n) {
-  if (!ids.length) return []
-  const count = Math.min(n, ids.length)
-  return Array.from({ length: count }, (_, i) => ids[(cursor + i) % ids.length])
-}
-
-/**
- * The `n` newest ids, minus those already in `slice`. TMDB deletes young
- * entries (duplicates, spam), and they sit at the end of the sorted ledger,
- * where the rotating cursor comes round once a month.
- */
-export function newestProbe(ids, slice, n) {
-  const seen = new Set(slice)
-  return ids.slice(Math.max(ids.length - n, 0)).filter((id) => !seen.has(id))
 }

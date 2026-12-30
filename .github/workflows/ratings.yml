@@ -53,6 +53,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Fetch the ratings we are missing
+        id: ratings
         run: pnpm ratings:refresh
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
@@ -62,15 +63,18 @@ jobs:
 
       # The sitemap ledger rides the same daily commit: every title URL the
       # live sitemap has listed, kept forever (scripts/lib/sitemap-ledger.mjs).
-      # --probe: 1,500 ids of each type a day against TMDB (~44k ids, a full
-      # pass every ~15 days); titles TMDB deleted leave the sitemap.
+      # --drop-deleted: every id against TMDB's daily id export; titles TMDB
+      # deleted leave the sitemap, titles it restored come back.
       - name: Fold the live sitemap into the ledger
-        run: pnpm sitemap:ledger --new-releases --probe 1500
+        run: pnpm sitemap:ledger --new-releases --drop-deleted
         env:
           TMDB_HEADER_KEY: ${{ secrets.TMDB_HEADER_KEY }}
           NEXT_PUBLIC_TMDB_BASEURL: ${{ secrets.NEXT_PUBLIC_TMDB_BASEURL }}
 
+      # Also when the ledger step failed: it writes nothing then, and the day's
+      # OMDb quota is already spent. The run still ends red.
       - name: Commit what we learned
+        if: ${{ !cancelled() && steps.ratings.outcome == 'success' }}
         run: |
           if git diff --quiet -- data/media-ratings.json data/sitemap-ledger.json; then
             echo "nothing new — the file is already current"
