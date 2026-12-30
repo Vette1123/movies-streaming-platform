@@ -4,7 +4,7 @@
 
 `pnpm seo:pending` (same script in Reely and social-media-downloader) inspects the next 60
 sitemap URLs through the URL Inspection API, lists what Google hasn't indexed, and picks up to
-10 a day for Request Indexing. `--requested <url>…` logs them so they're skipped for 14 days.
+10 a day for Request Indexing. `--requested <url>…` logs them so they're not offered again for 14 days.
 The ledger is `scripts/seo-pending-ledger.json` (committed). Indexed URLs are rechecked after
 30 days, not-indexed ones after 3. The pure logic lives in `scripts/lib/seo-pending.mjs`.
 
