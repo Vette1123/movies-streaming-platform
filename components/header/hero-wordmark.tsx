@@ -16,9 +16,12 @@ import {
 // one, the plain title in the same type otherwise. It lived inline in the
 // homepage slide, and the detail page carried its own smaller, plain <h1> —
 // so the same film looked like two different products a click apart. Sizes,
-// shadow and the crossfade rule are written once here.
+// shadow and the crossfade rule are written once here. `wrap-anywhere` is for a
+// name with no place to break ("Llanfairpwllgwyngyll…" is a real film) and for
+// 200% text: the hero clips what leaves it, so the end could not be read. Every
+// title also carries dir="auto": TMDB hands over an Arabic name as it is.
 export const HERO_TITLE_TEXT =
-  'text-3xl font-bold tracking-tight text-balance text-white drop-shadow-md sm:text-4xl lg:text-6xl'
+  'text-3xl font-bold tracking-tight text-balance wrap-anywhere text-white drop-shadow-md sm:text-4xl lg:text-6xl'
 
 interface HeroWordmarkProps {
   /** h1 on a detail page, h2 inside the homepage carousel. */
@@ -29,6 +32,12 @@ interface HeroWordmarkProps {
   extrasReady: boolean
   /** The first-paint grace is over; a slow logo may be covered by text. */
   graceElapsed?: boolean
+  /**
+   * The plain title is on screen already (a tail page's loading screen wrote
+   * it), so it stays, in the same white, until the wordmark decodes. Without
+   * this the name the visitor is reading vanishes and comes back as a picture.
+   */
+  titleUp?: boolean
   loading: 'eager' | 'lazy'
   fetchPriority?: 'high' | 'auto'
   /** The wordmark decoded or failed — its fate is known. */
@@ -42,6 +51,7 @@ export function HeroWordmark({
   logoPath,
   extrasReady,
   graceElapsed,
+  titleUp = false,
   loading,
   fetchPriority = 'auto',
   onSettle,
@@ -87,15 +97,16 @@ export function HeroWordmark({
     logoLoaded: logoLoaded || imageShown(logoUrl),
     logoError,
     extrasReady,
-    graceElapsed: graceElapsed ?? true,
+    graceElapsed: titleUp || (graceElapsed ?? true),
   })
 
   if (!showLogo) {
     return (
       <Heading
+        dir="auto"
         className={cn(
           HERO_TITLE_TEXT,
-          'transition-opacity duration-300 ease-out',
+          'w-full transition-opacity duration-300 ease-out',
           showText ? 'opacity-100' : 'opacity-0',
           className
         )}
@@ -117,13 +128,18 @@ export function HeroWordmark({
       )}
     >
       <span
+        dir="auto"
         aria-hidden={logoLoaded}
         // Fades IN only (as a fallback); it leaves instantly when the wordmark
         // lands, so the two never overlap on screen.
         className={cn(
           HERO_TITLE_TEXT,
-          'transition-opacity duration-300 ease-out',
-          showText ? 'hero-gradient-text opacity-100' : 'opacity-0',
+          showText
+            ? 'opacity-100 transition-opacity duration-300 ease-out'
+            : 'opacity-0',
+          // Not both: the gradient runs across the box, so it hugs the words.
+          titleUp && 'w-full',
+          showText && !titleUp && 'hero-gradient-text',
           className
         )}
       >

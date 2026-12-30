@@ -14,13 +14,14 @@ import {
 } from '@/lib/analytics'
 import { isBackPending } from '@/lib/back-restore'
 import { canWarmHeroArt, heroArtReady } from '@/lib/hero-art'
+import { HERO_END, HERO_WHOLE } from '@/lib/hero-box'
 import { kenBurnsClass } from '@/lib/hero-motion'
 import { heroCopyEnters } from '@/lib/hero-title'
 import { onIdleAfterLoad } from '@/lib/idle'
 import { COVER_BACKDROP_SIZES, COVER_POSTER_SIZES } from '@/lib/image-sizes'
 import { mediaDetailHref, resolveMediaType } from '@/lib/media'
 import type { RatingTile } from '@/lib/ratings'
-import { getImageURL } from '@/lib/utils'
+import { cn, getImageURL } from '@/lib/utils'
 import { useHasHoverPointer, useLowPowerDevice } from '@/hooks/use-device-tier'
 import { useHeroAutoplay } from '@/hooks/use-hero-autoplay'
 import { useHeroExtras } from '@/hooks/use-hero-extras'
@@ -461,7 +462,12 @@ export function HeroSlide({
               viewports — so nothing is ever cut mid-glyph. The header is still
               safe regardless: this whole block is z-30, strictly below the
               header's z-40, so it can never paint over the nav. */}
-          <div className="mt-auto flex w-full min-w-0 grow-0 flex-col lg:mt-0 lg:flex-1">
+          <div
+            className={cn(
+              HERO_WHOLE,
+              'mt-auto flex w-full min-w-0 grow-0 flex-col lg:mt-0 lg:flex-1'
+            )}
+          >
             {/* Title, badge and rating stay put during the takeover so the movie
                 is always identifiable; only the long overview recedes (below) to
                 give the trailer more of the frame. */}
@@ -543,6 +549,7 @@ export function HeroSlide({
                   Clamped text always ends on an ellipsis, never a half-glyph. */}
               {/* Plain text, like the title: a press here swipes. */}
               <p
+                dir="auto"
                 className={`mt-2 line-clamp-2 max-w-xl text-sm leading-relaxed text-white/85 drop-shadow-sm transition-opacity duration-500 ease-out sm:line-clamp-3 lg:mt-3 lg:max-w-2xl lg:text-lg [@media(max-height:600px)]:line-clamp-1 ${
                   cinematic ? 'opacity-65' : 'opacity-100'
                 }`}
@@ -603,6 +610,7 @@ export function HeroSlide({
                 media={media as unknown as MovieDetails & SeriesDetails}
               />
             </motion.div>
+            <span {...HERO_END} />
           </div>
 
           <div

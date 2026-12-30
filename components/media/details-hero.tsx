@@ -15,11 +15,14 @@ export const MovieDetailsHero = ({
   movie,
   trailerKey,
   logoPath,
+  titleUp,
   blurDataURL,
 }: {
   movie: MovieDetails
   trailerKey?: string
   logoPath?: string | null
+  /** The title is on screen already: see HeroWordmark. */
+  titleUp?: boolean
   blurDataURL?: string
 }) => {
   // Whether play was pressed, not the URL it produced. The URL is derived, so
@@ -80,6 +83,7 @@ export const MovieDetailsHero = ({
       trailerKey={trailerKey}
       blurDataURL={blurDataURL}
       logoPath={logoPath}
+      titleUp={titleUp}
       sourceControl={sourceControl}
       onClosePlayback={closePlayback}
       onFinished={handleFinished}

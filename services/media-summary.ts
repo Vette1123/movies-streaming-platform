@@ -12,7 +12,7 @@ import { fetchClient } from '@/lib/fetch-client'
 // The handful of fields needed to describe a title, and nothing else.
 //
 // The tail-id fallback in cloudflare/worker.js writes a <title>, a description,
-// OG/Twitter tags, JSON-LD and a crawlable <h1>. That is six fields. It used to
+// OG/Twitter tags, JSON-LD, the first screen and a crawler block. It used to
 // get them from populateMovieDetailsPage, which fetches
 // `append_to_response=credits,similar,recommendations,videos` — 98KB for a
 // movie, ~49KB for a series — and then maps cast lists and two rails it throws

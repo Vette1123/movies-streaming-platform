@@ -88,6 +88,10 @@ export const longDate = (date?: string | null): string => {
   return `${Number(match[3])} ${month} ${match[1]}`
 }
 
+/** "2024-03-15" → "March 2024", as the hero prints it; '' for anything else. */
+export const monthYear = (date?: string | null): string =>
+  longDate(date).replace(/^\d+ /, '')
+
 /**
  * A season as plain text, "Episode 1: Winter Is Coming, 17 April 2011", for a
  * reader that runs no script. Shared by the Worker's crawler block and the

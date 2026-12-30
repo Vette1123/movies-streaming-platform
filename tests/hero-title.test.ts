@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { heroTitleState } from '@/lib/hero-title'
@@ -28,6 +29,18 @@ describe('heroTitleState', () => {
       logo: true,
       text: true,
     })
+  })
+
+  // A fade-out ran on top of a wordmark that was already solid, so the title
+  // read twice for 300ms on every page the Worker builds.
+  it('fades the text in only, never out over the wordmark', () => {
+    const source = readFileSync('components/header/hero-wordmark.tsx', 'utf8')
+    const text = source.slice(source.indexOf('aria-hidden={logoLoaded}'))
+    const classes = text.slice(0, text.indexOf('{title}'))
+    expect(classes).toMatch(
+      /showText\s*\?\s*'opacity-100 transition-opacity duration-300 ease-out'\s*:\s*'opacity-0'/
+    )
+    expect(classes.match(/transition-opacity/g)).toHaveLength(1)
   })
 
   it('falls back to text when the wordmark fails', () => {

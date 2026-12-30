@@ -14,6 +14,8 @@ import { readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { splitShell } from './lib/shell-template.mjs'
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const outfile = path.join(root, '.cloudflare', 'worker.mjs')
 
@@ -73,13 +75,8 @@ await (async () => {
  * It also drops an ASSETS subrequest per fallback, because the shell now travels
  * inside the bundle instead of being fetched.
  *
- * Emits, per shell, the four static pieces around the three dynamic insertions:
- *
- *   head … <title>│heading│</title> … │meta + JSON-LD│</head> … <body>│SEO div│…
- *
- * Every step asserts. A silently mis-split shell would serve a broken page for
- * every non-prerendered id, which is worse than a failed build by a wide margin;
- * if Next's output shape ever moves, this must stop the deploy, not survive it.
+ * scripts/lib/shell-template.mjs does the split and asserts every step of it: if
+ * Next's output shape ever moves, this must stop the deploy, not survive it.
  */
 async function shellTemplates() {
   const shells = {
@@ -105,57 +102,7 @@ async function shellTemplates() {
       return null
     }
 
-    // Strip the shell's own metadata. HTMLRewriter used to do this per request
-    // for one reason: it appends to <head>, so the generic site-level tags
-    // survived AHEAD of the injected ones, and an unfurler reads the first
-    // occurrence — every shared tail link showed "Reely — Movie & TV Show
-    // Tracker" with the default OG image.
-    const stripped = html
-      .replace(/<meta[^>]+property="og:[^"]*"[^>]*>/g, '')
-      .replace(/<meta[^>]+name="twitter:[^"]*"[^>]*>/g, '')
-      .replace(/<meta[^>]+name="description"[^>]*>/g, '')
-      .replace(/<link[^>]+rel="canonical"[^>]*>/g, '')
-      // The robots meta especially. app/media-fallback/layout.tsx sets
-      // `noindex, nofollow` so the bare /media-fallback URL stays out of the
-      // index — correct for that URL, and catastrophic for the pages built
-      // from it: the Worker serves this HTML as the REAL /movies/<id>, so
-      // every detail page outside the prerendered set was telling Google not
-      // to index it. That is Search Console's "Excluded by 'noindex' tag".
-      // The static asset keeps its own tag; only the Worker's copy loses it,
-      // and metaTags() puts `index, follow` back.
-      .replace(/<meta[^>]+name="robots"[^>]*>/g, '')
-
-    if (/property="og:|name="twitter:|name="robots"/.test(stripped)) {
-      throw new Error(`${file}: og/twitter/robots tags survived the strip`)
-    }
-
-    const title = stripped.match(/<title>.*?<\/title>/s)
-    const headEnd = stripped.indexOf('</head>')
-    const bodyOpen = stripped.match(/<body[^>]*>/)
-    if (!title || headEnd === -1 || !bodyOpen) {
-      throw new Error(
-        `${file}: expected <title>, </head> and <body> (title=${!!title} head=${headEnd !== -1} body=${!!bodyOpen})`
-      )
-    }
-
-    const titleStart = title.index
-    const titleEnd = titleStart + title[0].length
-    const bodyEnd = bodyOpen.index + bodyOpen[0].length
-
-    if (!(titleEnd <= headEnd && headEnd < bodyEnd)) {
-      throw new Error(`${file}: <title>, </head>, <body> are out of order`)
-    }
-
-    templates[route] = {
-      // …<title>
-      beforeTitle: stripped.slice(0, titleStart) + '<title>',
-      // </title>…(rest of head)
-      afterTitle: '</title>' + stripped.slice(titleEnd, headEnd),
-      // </head>…<body …>
-      afterHead: stripped.slice(headEnd, bodyEnd),
-      // (rest of document)
-      afterBody: stripped.slice(bodyEnd),
-    }
+    templates[route] = splitShell(file, html)
   }
 
   const bytes = JSON.stringify(templates).length

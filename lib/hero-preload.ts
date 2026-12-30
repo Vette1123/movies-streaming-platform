@@ -6,7 +6,12 @@ import {
   PORTRAIT_ART_MEDIA,
   PORTRAIT_ART_SIZES,
 } from '@/lib/image-sizes'
-import { getImageURL } from '@/lib/utils'
+import {
+  getImageURL,
+  getLogoImageSrcSet,
+  getLogoImageURL,
+  LOGO_SIZES,
+} from '@/lib/utils'
 
 // components/blurred-image.tsx HERO_QUALITY. Duplicated as a number because
 // that file is a client component this module (also imported by the Worker)
@@ -52,6 +57,19 @@ export function heroPreloads(
       imageSizes: PORTRAIT_ART_SIZES,
       media: PORTRAIT_ART_MEDIA,
     },
+  ]
+}
+
+/**
+ * The wordmark's preload, for a tail page that carries its payload: a prerendered
+ * page has the <img> in its HTML, a tail page draws it after hydration, and on
+ * a phone it is often the largest thing on the first screen.
+ */
+export function logoPreload(logoPath?: string | null): HeroPreload[] {
+  const imageSrcSet = getLogoImageSrcSet(logoPath)
+  if (!imageSrcSet) return []
+  return [
+    { href: getLogoImageURL(logoPath), imageSrcSet, imageSizes: LOGO_SIZES },
   ]
 }
 

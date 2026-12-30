@@ -53,8 +53,10 @@ import { blockedTitleEntry } from '@/lib/blocked-titles'
 import { CHALLENGE_HOP_PATH, safeReturnPath } from '@/lib/challenge-hop'
 import { byReleaseDate, collectionIntro } from '@/lib/collection-intro'
 import { loadDirectory } from '@/lib/community/routes'
+import { escapeHtml } from '@/lib/escape-html'
 import { smartQuery } from '@/lib/filter-query'
-import { heroBackingCss, heroPreloads } from '@/lib/hero-preload'
+import { firstScreen } from '@/lib/first-screen'
+import { heroBackingCss, heroPreloads, logoPreload } from '@/lib/hero-preload'
 import { isImdbId } from '@/lib/imdb-id'
 import {
   inlinesPayload,
@@ -507,6 +509,10 @@ async function inlineScript(path, answer) {
     return ''
   }
 }
+
+/** The wordmark an inlined payload names. Read as text: it can be 100KB. */
+const logoPathIn = (payload) =>
+  /"logoPath":"(\/[\w./-]+)"/.exec(payload)?.[1] ?? null
 
 /** Same contract as loadDetails, for a franchise id. */
 async function loadCollection(id) {
@@ -999,15 +1005,6 @@ async function handleApi(pathname, url, request, ctx, env) {
   return json({ error: 'not found' }, { status: 404 })
 }
 
-// One pass, not four. Identical output to the chained `.replace()` calls this
-// replaces — `&` is still handled first, because a single scan can never
-// re-escape an entity it just wrote. Every fallback page calls this on its
-// heading and description twice each, plus once per link in the directory, and
-// the fallback path is 96% of this Worker's invocations.
-const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
-const escapeHtml = (value) =>
-  String(value ?? '').replace(/[&<>"]/g, (char) => HTML_ESCAPES[char])
-
 /**
  * Metadata for a tail id, shaped like what the prerendered page's
  * `generateMetadata` would have produced — so an unfurler cannot tell the
@@ -1253,7 +1250,7 @@ const preloadLink = (path) =>
  * tests/fallback-preload.test.ts
  */
 const heroImageLinks = (art) =>
-  heroPreloads(art)
+  [...heroPreloads(art), ...logoPreload(art?.logoPath)]
     .map(({ href, imageSrcSet, imageSizes, media }) => {
       const mediaAttr = media ? ` media="${escapeHtml(media)}"` : ''
       return `<link rel="preload" as="image" href="${escapeHtml(href)}" imagesrcset="${escapeHtml(imageSrcSet)}" imagesizes="${escapeHtml(imageSizes)}" fetchpriority="high"${mediaAttr}>`
@@ -1316,7 +1313,7 @@ const breadcrumbJsonLd = (items) => ({
 // filed ~600 tail pages as duplicates of each other. tests/fallback-seo-block.test.ts
 const SEO_BLOCK_STYLE =
   'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0'
-// A shell that renders its own <h1> in the static HTML (the /lists directory)
+// A shell with its own <h1> on screen (the /lists directory, a tail title)
 // gets an <h2> here: two <h1>s with the same text is a duplicate-heading report.
 const seoHeadingTag = (meta) => (meta.shellHasH1 ? 'h2' : 'h1')
 const seoBlock = (meta) =>
@@ -1432,7 +1429,8 @@ function encodedShell(route) {
     beforeTitle: encoder.encode(parts.beforeTitle),
     afterTitle: encoder.encode(parts.afterTitle),
     afterHead: encoder.encode(parts.afterHead),
-    afterBody: encoder.encode(parts.afterBody),
+    slots: parts.slots,
+    body: parts.body.map((chunk) => encoder.encode(chunk)),
   }
   encodedShells.set(route, encoded)
   return encoded
@@ -1448,13 +1446,17 @@ function encodedShell(route) {
  */
 const shellTitle = (meta) => docTitle(meta.docHeading || meta.heading)
 
+/** One slot of a shell's loading screen, already escaped (lib/first-screen.ts). */
+const firstScreenHtml = (meta, slot) => meta.firstScreen?.[slot] ?? ''
+
 /**
  * Assemble a fallback page from the pre-split shell — the fast path.
  *
- * No HTML parse, no ASSETS subrequest: seven chunks queued onto a stream, four
- * of them already-encoded bytes shared by every request this isolate serves, so
- * the only per-request encoding is the title, the meta block and the SEO div.
- * Returns null when the build did not inline templates.
+ * No HTML parse, no ASSETS subrequest: a few chunks queued onto a stream, the
+ * long ones already-encoded bytes shared by every request this isolate serves,
+ * so the only per-request encoding is the title, the meta block, the SEO block
+ * and the words of the first screen. Returns null when the build did not inline
+ * templates.
  */
 function serveShellFromTemplate(shellPath, meta, ogType, jsonLd) {
   const parts = encodedShell(shellPath)
@@ -1467,8 +1469,12 @@ function serveShellFromTemplate(shellPath, meta, ogType, jsonLd) {
     encoder.encode(headBlock(meta, ogType, jsonLd)),
     parts.afterHead,
     encoder.encode(seoBlock(meta)),
-    parts.afterBody,
+    parts.body[0],
   ]
+  parts.slots.forEach((slot, i) => {
+    chunks.push(encoder.encode(firstScreenHtml(meta, slot)))
+    chunks.push(parts.body[i + 1])
+  })
 
   return new Response(
     new ReadableStream({
@@ -1490,7 +1496,8 @@ function serveShellFromTemplate(shellPath, meta, ogType, jsonLd) {
 /**
  * Take an exported client shell out of the asset store and stream it through
  * HTMLRewriter, replacing its generic head with the real title, description, OG
- * and Twitter tags, JSON-LD, and a crawlable <h1> + summary. Returns 200: these
+ * and Twitter tags, JSON-LD, a crawler block, and the words of the first screen
+ * where the shell has room for them (data-shell-text). Returns 200: these
  * are real pages, just ones the build did not have room to bake.
  *
  * The slow path, kept for worker-only rebuilds where no export was available to
@@ -1556,6 +1563,12 @@ async function serveShell(shellPath, meta, ogType, jsonLd, env, url) {
         el.prepend(seoBlock(meta), { html: true })
       },
     })
+    .on('[data-shell-text]', {
+      element(el) {
+        const slot = el.getAttribute('data-shell-text')
+        el.setInnerContent(firstScreenHtml(meta, slot), { html: true })
+      },
+    })
     .transform(shell)
 
   return new Response(rewritten.body, {
@@ -1572,7 +1585,8 @@ async function serveShell(shellPath, meta, ogType, jsonLd, env, url) {
  *
  * Fetch the id, take the exported client shell out of the asset store, and
  * stream it through HTMLRewriter injecting the real title, description, OG and
- * Twitter tags, JSON-LD and a crawlable <h1> + overview. Returns 200: these are
+ * Twitter tags, JSON-LD, the loading screen's words (its title is the page's
+ * <h1>) and a crawler block under an <h2>. Returns 200: these are
  * real pages, just ones the build did not have room to bake.
  */
 async function handleDetailFallback(match, request, env, ctx, url) {
@@ -1631,16 +1645,26 @@ async function handleDetailFallback(match, request, env, ctx, url) {
           JSON.stringify(season)
         )
       : ''
+  const base = buildMeta(type, id, details, siteUrlOf(url))
+  const { detail } = base
   const meta = {
-    ...buildMeta(type, id, details, siteUrlOf(url)),
+    ...base,
+    // The loading screen's title is the page's visible <h1>, so the crawler
+    // block's heading steps down to an <h2>.
+    shellHasH1: true,
+    firstScreen: firstScreen({
+      ...details,
+      title: base.title,
+      tagline: detail.tagline,
+      overview: detail.overview,
+    }),
     episodes: episodeLines(season?.episodes),
     // The path app/media-fallback fetches, byte for byte. None when the
     // payload is inlined: the shell will not ask.
     preload: payload ? null : `/api/media/${type}/${id}`,
     payload: payload + seasonScript,
-    heroArt: details,
+    heroArt: { ...details, logoPath: logoPathIn(payload) },
   }
-  const { detail } = meta
   // The same entity the prerendered pages describe, from the same fields. A
   // Movie with a genre, a date, a runtime and a rating is a thing Google can
   // file; a Movie with a name and a URL looks like a template.

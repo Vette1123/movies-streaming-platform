@@ -24,6 +24,7 @@ interface TrailerDialogProps {
   mediaId: number
   mediaType: MediaKind
   title?: string
+  className?: string
   // Notified whenever the dialog opens/closes (e.g. so a host carousel can
   // pause autoplay while the trailer is open).
   onOpenChange?: (open: boolean) => void
@@ -37,6 +38,7 @@ export const TrailerDialog = React.memo(function TrailerDialog({
   mediaId,
   mediaType,
   title,
+  className,
   onOpenChange,
 }: TrailerDialogProps) {
   const [open, setOpen] = React.useState(false)
@@ -59,7 +61,7 @@ export const TrailerDialog = React.memo(function TrailerDialog({
           // Label is hidden < sm (icon-only), so name the button for screen
           // readers at every width.
           aria-label="Watch trailer"
-          className={cn(heroActionButtonBase, heroActionButtonIdle)}
+          className={cn(heroActionButtonBase, heroActionButtonIdle, className)}
         >
           <Play className="size-5 fill-current text-primary drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
           <span className="hidden sm:inline">Trailer</span>

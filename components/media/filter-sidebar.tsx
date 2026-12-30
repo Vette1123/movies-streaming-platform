@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils'
 import { useGenres } from '@/hooks/use-genres'
 import { useWatchProviders } from '@/hooks/use-watch-providers'
 import { Button } from '@/components/ui/button'
-import { CHIP_INTERACTIVE_HOVER } from '@/components/ui/chip'
+import { CHIP_INTERACTIVE_HOVER } from '@/components/ui/chip-variants'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Select,
