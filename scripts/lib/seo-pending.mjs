@@ -112,12 +112,12 @@ export function isRequestable(state, crawled, today) {
   return movableState(state) || isStaleCrawl(crawled, today)
 }
 
-export const INSPECT_CONCURRENCY = 14
+export const INSPECT_CONCURRENCY = 28
 
 /**
  * `inspectOne(url)` over every URL, a few at a time. One call takes about seven
  * seconds, so 60 in a row ran past every command timeout; the API allows 600 a
- * minute, and 14 at once make about 120. A null answer means the quota is spent and an error means the setup is
+ * minute, and 28 at once make about 240. A null answer means the quota is spent and an error means the setup is
  * wrong: both stop new calls, and the answers already paid for are returned.
  * An undefined one is a URL Google could not answer for today: it is skipped.
  *

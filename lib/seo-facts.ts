@@ -160,7 +160,7 @@ export const episodesAnswer = (count: EpisodeCount): string => {
   const size = [counted(count.seasons, 'season'), episodes]
     .filter(Boolean)
     .join(' and ')
-  const lead = `How many episodes are there? ${count.title}`
+  const lead = `How many episodes are there in total? ${count.title}`
   if (!count.firstAired || isUpcoming(count.firstAired, count.today))
     return `${lead} is listed with ${size}.`
   if (/ended|cancel/i.test(count.status ?? ''))
@@ -320,7 +320,7 @@ const introOf = (
     : movieIntro(title, details, genres)
 
 const movieFacts = (details: MediaSummary, facts: SeoFact[]) => {
-  push(facts, 'Released', longDate(details.release_date))
+  push(facts, 'Release date', longDate(details.release_date))
   push(facts, 'Runtime', runtimeText(details.runtime))
   push(facts, 'Director', readable(details.directors ?? []))
   push(facts, 'Studio', readable(names(details.production_companies)))
@@ -342,7 +342,7 @@ const episodeFacts = (details: MediaSummary, facts: SeoFact[]) => {
 }
 
 const tvFacts = (details: MediaSummary, facts: SeoFact[]) => {
-  push(facts, 'First aired', longDate(details.first_air_date))
+  push(facts, 'Release date', longDate(details.first_air_date))
   push(facts, 'Last aired', longDate(details.last_air_date))
   const seasons = Number(details.number_of_seasons) || 0
   const episodes = Number(details.number_of_episodes) || 0

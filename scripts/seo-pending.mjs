@@ -152,12 +152,20 @@ const inspectOne = async (url, tries = 2) => {
   return readInspection(JSON.parse(body))
 }
 
-const due = toInspect(urls, ledger, today, limit)
-const { results, quotaReached, error } = await inspectAll(due, inspectOne)
-const spent = results.length
-for (const [url, answer] of results)
+// Every answer cost a call from the day's quota, so a run that is killed keeps what it read.
+const SAVE_EVERY = 25
+let saved = 0
+const inspectAndKeep = async (url) => {
+  const answer = await inspectOne(url)
+  if (!answer) return answer
   ledger.inspected[url] = { date: today, ...answer }
-// Written before anything is thrown: every answer cost a call from the day's quota.
+  if (++saved % SAVE_EVERY === 0) writeLedger(ledger)
+  return answer
+}
+
+const due = toInspect(urls, ledger, today, limit)
+const { results, quotaReached, error } = await inspectAll(due, inspectAndKeep)
+const spent = results.length
 writeLedger(ledger)
 if (error) throw error
 if (!quotaReached && spent < due.length / 2)

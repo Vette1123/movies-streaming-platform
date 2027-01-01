@@ -241,7 +241,7 @@ function returningSentence(i: TitleProseInput): string {
   const date = longDate(i.nextEpisode?.date)
   if (!i.nextEpisode || !date)
     return 'The series is still returning, so more episodes may follow.'
-  return `The next episode, ${i.nextEpisode.code}, is due on ${date}.`
+  return `The next episode is ${i.nextEpisode.code}, and its release date is ${date}.`
 }
 
 function standingSentence(i: TitleProseInput): string {

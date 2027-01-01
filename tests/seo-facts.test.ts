@@ -69,7 +69,7 @@ describe('what people type after a series name', () => {
     })
     expect(facts.intro).toContain('is a Chinese drama series (cdrama)')
     expect(facts.answer).toBe(
-      'How many episodes are there? Desire in Reverie ran for 1 season and 24 episodes, and ended on 8 December 2026.'
+      'How many episodes are there in total? Desire in Reverie ran for 1 season and 24 episodes, and ended on 8 December 2026.'
     )
   })
 
@@ -104,7 +104,7 @@ describe('mediaFacts', () => {
 
   it('lists the facts a detail page shows', () => {
     const { facts } = mediaFacts('movie', movie)
-    expect(factValue(facts, 'Released')).toBe('15 March 2024')
+    expect(factValue(facts, 'Release date')).toBe('15 March 2024')
     expect(factValue(facts, 'Runtime')).toBe('2h 3m')
     expect(factValue(facts, 'Genres')).toBe('Drama, Thriller')
     expect(factValue(facts, 'Language')).toBe('Japanese')
