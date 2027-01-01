@@ -155,6 +155,18 @@ describe('refused crawlers', () => {
       ]).toContain(userAgent)
     }
   )
+
+  // 2027-01-01: about 8,000 and 1,700 Worker answers a day, and no visitor from either.
+  it.each(['Epochal-Search', 'Reflectionbot'])(
+    'refuses %s in robots.txt and on the WAF block list',
+    (userAgent) => {
+      expect(allowedFor(userAgent, '/movies/16619')).toBe(false)
+      expect([
+        ...blockedCrawlers.noReferral,
+        ...blockedCrawlers.aiTraining,
+      ]).toContain(userAgent)
+    }
+  )
 })
 
 // 2026-12-04: Claude-SearchBot called ~4,000 distinct /api/media/ ids a day and

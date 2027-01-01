@@ -67,3 +67,6 @@ dev.vars.bak
 
 # Codex copy of CLAUDE.md, local only (it drifts, and once broke the deploy gate)
 AGENTS.md
+
+# a ledger save that was killed half way (scripts/lib/seo-pending.mjs)
+scripts/*.json.tmp

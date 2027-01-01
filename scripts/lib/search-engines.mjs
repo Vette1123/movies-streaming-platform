@@ -359,16 +359,23 @@ export function bingSummary({
 export const MIN_CLICKS = 5
 export const CLICK_DAYS = 30
 
-/** Bing's clicks per page and week. */
-export async function readBingPages(key, site, fetchImpl = fetch) {
+/** One Bing statistics call. Throws with Bing's reason on a refusal. */
+async function bingRows(call, params, fetchImpl) {
   const res = await fetchImpl(
-    `${BING_API}/GetPageStats?siteUrl=${encodeURIComponent(site)}&apikey=${encodeURIComponent(key)}`
+    `${BING_API}/${call}?${new URLSearchParams(params)}`
   )
   const text = await res.text()
-  if (!res.ok)
-    throw new Error(`bing GetPageStats ${res.status} ${bingReason(text)}`)
+  if (!res.ok) throw new Error(`bing ${call} ${res.status} ${bingReason(text)}`)
   return JSON.parse(text).d ?? []
 }
+
+/** Bing's clicks per page and week. */
+export const readBingPages = (key, site, fetchImpl = fetch) =>
+  bingRows('GetPageStats', { siteUrl: site, apikey: key }, fetchImpl)
+
+/** What people typed to be shown one page, per week, with the average position. */
+export const readBingPageQueries = (key, site, page, fetchImpl = fetch) =>
+  bingRows('GetPageQueryStats', { siteUrl: site, page, apikey: key }, fetchImpl)
 
 /**
  * `field` ('Clicks', 'Impressions') summed per page over the last CLICK_DAYS.

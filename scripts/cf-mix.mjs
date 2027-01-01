@@ -6,7 +6,8 @@
 // answers has `cacheStatus: none` (assets are hit/miss, a WAF refusal is none
 // with a 403), so the filter is none + status < 400. Counts come from sampled
 // adaptive groups, eyeball only: good for ranking, not for billing, and
-// `cf:health` stays the invocation number. Measured 2026-12-04: Claude-SearchBot
+// `cf:health` stays the invocation number. /cdn-cgi/ is left out: Cloudflare answers it
+// itself, and it was a quarter of the total on 2027-01-01. Measured 2026-12-04: Claude-SearchBot
 // was 3,864 /api/media/ calls a day, every id distinct, no page fetched.
 
 import { loadLocalEnv } from './load-env.mjs'
@@ -14,11 +15,27 @@ import { loadLocalEnv } from './load-env.mjs'
 const UA_NAMES =
   /googlebot|bingbot|claude-searchbot|claudebot|meta-webindexer|meta-externalagent|gptbot|oai-searchbot|chatgpt-user|perplexity\w*|applebot|duckduckbot|amazonbot|bytespider|ccbot|barkrowler|exabot|semrush\w*|ahrefs\w*|petalbot|yandex\w*|curl|python\S*|go-http\S*/i
 
+/**
+ * How a crawler nobody listed gives its name: "compatible; Name/1.0", or a word ending in
+ * bot, crawler or spider. CUBOT is a phone. Without this, Epochal-Search and its 8,000 a day
+ * read as "browser-ish" until somebody printed the raw strings (2027-01-01).
+ */
+const UNLISTED = [
+  /compatible;\s*(?!msie)([a-z][\w.-]*)/i,
+  /\b(?!cubot)([\w.-]{2,}(?:bot|crawler|spider))\b/i,
+]
+
 /** The crawler or client name inside a user-agent string. */
 export const uaName = (ua) => {
-  const named = (ua ?? '').match(UA_NAMES)
+  const text = ua ?? ''
+  const named = text.match(UA_NAMES)
   if (named) return named[0].toLowerCase()
-  return /mozilla/i.test(ua ?? '') ? 'browser-ish' : 'other'
+  for (const pattern of UNLISTED) {
+    const match = text.match(pattern)
+    if (match) return match[1].toLowerCase()
+  }
+  if (/mozilla/i.test(text)) return 'browser-ish'
+  return text.match(/^[a-z][\w.-]*/i)?.[0].toLowerCase() ?? 'other'
 }
 
 /** `/api/media/movie/550` -> `/api/media`, `/movies/550` -> `/movies/`. */
@@ -48,7 +65,8 @@ async function main() {
   const zone = zones.result[0].id
   const filter =
     `datetime_geq:"${iso(Date.now() - HOURS * 3600e3)}",datetime_leq:"${iso(Date.now())}"` +
-    `,requestSource:"eyeball",cacheStatus:"none",edgeResponseStatus_lt:400`
+    `,requestSource:"eyeball",cacheStatus:"none",edgeResponseStatus_lt:400` +
+    `,clientRequestPath_notlike:"/cdn-cgi/%"`
   const res = await fetch('https://api.cloudflare.com/client/v4/graphql', {
     method: 'POST',
     headers,

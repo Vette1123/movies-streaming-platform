@@ -36,6 +36,7 @@
     "seo:submit": "node scripts/seo-submit.mjs",
     "seo:daily": "node scripts/seo-daily.mjs",
     "seo:gsc": "node scripts/seo-gsc.mjs",
+    "seo:gaps": "node scripts/seo-gaps.mjs",
     "lighthouse": "node scripts/lighthouse.mjs",
     "og:build": "node scripts/build-og-image.mjs",
     "embed:probe": "node scripts/embed-probe.mjs",

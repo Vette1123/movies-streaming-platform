@@ -14,8 +14,6 @@
 // and the ledger skips URLs inspected recently (30 days if indexed, 3 if not). URLs are ranked
 // by rankUrls: the pages Bing showed people in the last 30 days, most shown first (with
 // BING_API_KEY; without it they rank like the rest), then top-level pages, title pages, others.
-import { readFileSync, writeFileSync } from 'node:fs'
-
 import { BASE_URL as baseUrl } from './lib/indexnow.mjs'
 import {
   googleAccessToken,
@@ -24,13 +22,14 @@ import {
   sitemapFeeds,
 } from './lib/search-engines.mjs'
 import {
-  emptyLedger,
   inspectAll,
   notIndexed,
   picks,
   rankUrls,
   readInspection,
+  readLedger,
   toInspect,
+  writeLedger,
 } from './lib/seo-pending.mjs'
 import { BING_SITE, GSC_SITE } from './lib/submit-sitemaps.mjs'
 import { loadLocalEnv } from './load-env.mjs'
@@ -44,23 +43,7 @@ const args = process.argv.slice(2)
 const urlsOnly = args.includes('--urls')
 const say = urlsOnly ? console.error : console.log
 
-const readLedger = () => {
-  try {
-    return { ...emptyLedger(), ...JSON.parse(readFileSync(LEDGER, 'utf8')) }
-  } catch {
-    return emptyLedger()
-  }
-}
-// Sorted keys, so a day's run diffs as the URLs it touched and nothing else.
-const sortKeys = (o) =>
-  Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)))
-const writeLedger = (l) =>
-  writeFileSync(
-    LEDGER,
-    `${JSON.stringify({ requested: sortKeys(l.requested), inspected: sortKeys(l.inspected) }, null, 2)}\n`
-  )
-
-const ledger = readLedger()
+const ledger = readLedger(LEDGER)
 
 if (args[0] === '--requested') {
   const urls = args.slice(1)
@@ -72,7 +55,7 @@ if (args[0] === '--requested') {
     process.exit(1)
   }
   for (const url of urls) ledger.requested[url] = today
-  writeLedger(ledger)
+  writeLedger(LEDGER, ledger)
   console.log(
     `seo:pending: logged ${urls.length} requested on ${today}; commit ${LEDGER}`
   )
@@ -152,13 +135,21 @@ const inspectOne = async (url, tries = 2) => {
   return readInspection(JSON.parse(body))
 }
 
-const due = toInspect(urls, ledger, today, limit)
-const { results, quotaReached, error } = await inspectAll(due, inspectOne)
-const spent = results.length
-for (const [url, answer] of results)
+// Every answer cost a call from the day's quota, so a run that is killed keeps what it read.
+const SAVE_EVERY = 25
+let saved = 0
+const inspectAndKeep = async (url) => {
+  const answer = await inspectOne(url)
+  if (!answer) return answer
   ledger.inspected[url] = { date: today, ...answer }
-// Written before anything is thrown: every answer cost a call from the day's quota.
-writeLedger(ledger)
+  if (++saved % SAVE_EVERY === 0) writeLedger(LEDGER, ledger)
+  return answer
+}
+
+const due = toInspect(urls, ledger, today, limit)
+const { results, quotaReached, error } = await inspectAll(due, inspectAndKeep)
+const spent = results.length
+writeLedger(LEDGER, ledger)
 if (error) throw error
 if (!quotaReached && spent < due.length / 2)
   throw new Error(

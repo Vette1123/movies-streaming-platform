@@ -155,7 +155,7 @@ function movieIdentity(i: TitleProseInput): string {
   const length = runtime ? ` It runs ${runtime}.` : ''
   if (!date) return `${i.title} is ${what}.${length}`
   if (isUpcoming(i.date, i.today))
-    return `${i.title} is ${what}. It is due out on ${date}.${length}`
+    return `${i.title} is ${what}. Its release date is ${date}.${length}`
   return pick(
     [
       `${i.title} is ${what}, released on ${date}.${length}`,
@@ -173,7 +173,7 @@ function tvIdentity(i: TitleProseInput): string {
   const when = `${date}${network ? ` on ${network}` : ''}`
   if (!date) return `${i.title} is ${what}.`
   if (isUpcoming(i.date, i.today))
-    return `${i.title} is ${what}. It premieres on ${when}.`
+    return `${i.title} is ${what}. Its release date is ${when}.`
   return pick(
     [
       `${i.title} is ${what}. It premiered on ${when}.`,
@@ -241,7 +241,7 @@ function returningSentence(i: TitleProseInput): string {
   const date = longDate(i.nextEpisode?.date)
   if (!i.nextEpisode || !date)
     return 'The series is still returning, so more episodes may follow.'
-  return `The next episode, ${i.nextEpisode.code}, is due on ${date}.`
+  return `The next episode is ${i.nextEpisode.code}, and its release date is ${date}.`
 }
 
 function standingSentence(i: TitleProseInput): string {

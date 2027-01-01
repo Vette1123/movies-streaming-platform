@@ -38,6 +38,7 @@ imports) — `process.env` reads only; nothing was guessed.
 | `seo:submit`           | Resubmits the live sitemap to Search Console and Bing                                        | GSC + Bing           |
 | `seo:daily`            | The daily search-engine run (submit + pending)                                               | GSC + Bing           |
 | `seo:gsc`              | What Google Search shows of the site                                                         | GSC                  |
+| `seo:gaps`             | Words people search that the page they are shown never says, by word and by page             | GSC, Bing            |
 | `lighthouse`           | Lighthouse median runs with score explanations                                               | none                 |
 | `og:build`             | Pre-renders the OG image to `public/opengraph-image.png`                                     | none                 |
 | `embed:probe`          | Screens a candidate embed provider (sandboxed iframe)                                        | none                 |

@@ -1,3 +1,6 @@
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -8,11 +11,37 @@ import {
   picks,
   rankUrls,
   readInspection,
+  readLedger,
   toInspect,
+  writeLedger,
 } from '../scripts/lib/seo-pending.mjs'
 
 const today = '2026-11-23'
 const U = (n: number) => `https://www.example.com/p/${n}`
+
+describe('the ledger on disk', () => {
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'ledger-')), 'l.json')
+
+  it('starts empty, comes back as written and leaves no part file', () => {
+    expect(readLedger(file)).toEqual(emptyLedger())
+    const ledger = {
+      requested: { [U(2)]: today, [U(1)]: today },
+      inspected: {},
+    }
+    writeLedger(file, ledger)
+    expect(readLedger(file)).toEqual(ledger)
+    expect(
+      Object.keys(JSON.parse(readFileSync(file, 'utf8')).requested)
+    ).toEqual([U(1), U(2)])
+    expect(readdirSync(path.dirname(file))).toEqual(['l.json'])
+  })
+
+  // An unreadable ledger used to read as an empty one, and the next save wiped the history.
+  it('refuses a damaged file instead of starting over', () => {
+    writeFileSync(file, '{"requested": {"https://www.ex')
+    expect(() => readLedger(file)).toThrow(/cannot be read/)
+  })
+})
 
 describe('toInspect', () => {
   it('skips URLs inspected recently, and re-inspects stale ones', () => {

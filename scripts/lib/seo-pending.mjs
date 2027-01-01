@@ -1,6 +1,7 @@
-// Pure half of `pnpm seo:pending`: which sitemap URLs to inspect today, which inspected ones
+// Logic half of `pnpm seo:pending`: which sitemap URLs to inspect today, which inspected ones
 // are worth a Request Indexing, and the ledger that stops either repeating. social-media-downloader
-// has the version from before 2026-12-31; the IO half is scripts/seo-pending.mjs.
+// has the version from before 2026-12-31; the calls to Google and Bing are in scripts/seo-pending.mjs.
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 
 /** A URL logged as requested is not offered again for this many days. */
 export const REQUEST_COOLDOWN_DAYS = 14
@@ -48,6 +49,30 @@ export function daysBetween(from, to) {
  */
 export function emptyLedger() {
   return { requested: {}, inspected: {} }
+}
+
+/** Only a missing file is an empty ledger: one that cannot be read must not be replaced. */
+export function readLedger(file) {
+  try {
+    return { ...emptyLedger(), ...JSON.parse(readFileSync(file, 'utf8')) }
+  } catch (err) {
+    if (err.code === 'ENOENT') return emptyLedger()
+    throw new Error(`${file} cannot be read: ${err.message}`, { cause: err })
+  }
+}
+
+// Sorted keys, so a day's run diffs as the URLs it touched and nothing else.
+const sortKeys = (o) =>
+  Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)))
+
+/** Written beside the ledger, then moved over it: a run killed in a save leaves the old one whole. */
+export function writeLedger(file, { requested, inspected }) {
+  const sorted = {
+    requested: sortKeys(requested),
+    inspected: sortKeys(inspected),
+  }
+  writeFileSync(`${file}.tmp`, `${JSON.stringify(sorted, null, 2)}\n`)
+  renameSync(`${file}.tmp`, file)
 }
 
 /** Whether an inspection result is still fresh enough to skip spending quota on. */
@@ -112,12 +137,12 @@ export function isRequestable(state, crawled, today) {
   return movableState(state) || isStaleCrawl(crawled, today)
 }
 
-export const INSPECT_CONCURRENCY = 14
+export const INSPECT_CONCURRENCY = 28
 
 /**
  * `inspectOne(url)` over every URL, a few at a time. One call takes about seven
  * seconds, so 60 in a row ran past every command timeout; the API allows 600 a
- * minute, and 14 at once make about 120. A null answer means the quota is spent and an error means the setup is
+ * minute, and 28 at once make about 240. A null answer means the quota is spent and an error means the setup is
  * wrong: both stop new calls, and the answers already paid for are returned.
  * An undefined one is a URL Google could not answer for today: it is skipped.
  *

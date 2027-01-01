@@ -116,7 +116,9 @@ describe('buildTitleProse', () => {
       nextEpisode: { code: 'S1 E9', date: '2026-12-28' },
     }
     const t = text(buildTitleProse(running))
-    expect(t).toContain('The next episode, S1 E9, is due on 28 December 2026.')
+    expect(t).toContain(
+      'The next episode is S1 E9, and its release date is 28 December 2026.'
+    )
     expect(t).not.toContain('more episodes may follow')
     expect(
       text(buildTitleProse({ ...running, status: 'Ended' }))
@@ -145,7 +147,7 @@ describe('buildTitleProse', () => {
     expect(t).toContain('a Chinese drama TV series (cdrama)')
     expect(t).toContain('1 December 2026 on Tencent Video')
     expect(t).toContain(
-      'How many episodes are there? Desire in Reverie ran for 1 season and 24 episodes, and ended on 8 December 2026.'
+      'How many episodes are there in total? Desire in Reverie ran for 1 season and 24 episodes, and ended on 8 December 2026.'
     )
     const thai = text(buildTitleProse({ ...cdrama, countries: ['TH'] }))
     expect(thai).toContain('a Thai drama TV series')
@@ -164,7 +166,7 @@ describe('buildTitleProse', () => {
       const film = text(
         buildTitleProse({ ...movie, id, date: '2027-01-05', today })
       )
-      expect(film).toContain('is due out on 5 January 2027')
+      expect(film).toContain('Its release date is 5 January 2027')
       expect(film).not.toMatch(/Released on|came out|released on/)
       const show = text(
         buildTitleProse({
@@ -178,7 +180,7 @@ describe('buildTitleProse', () => {
           today,
         })
       )
-      expect(show).toContain('premieres on 5 January 2027')
+      expect(show).toContain('Its release date is 5 January 2027')
       expect(show).toContain('is listed with 1 season and 12 episodes.')
       expect(show).not.toMatch(/First aired|premiered|so far|ran for/)
     }
