@@ -10,7 +10,8 @@
 // LIMITS. Matched by word and not by meaning, so read the query before writing anything, and
 // answer it only when it is true and belongs on that page. Google hides rare queries, and its
 // numbers are the last 90 days where Bing's are its last six months. Each page read may cost one
-// Worker invocation. Needs GSC_SERVICE_ACCOUNT_JSON and BING_API_KEY.
+// Worker invocation, and one call to Bing: five runs in ten minutes got the key throttled
+// ("ThrottleHost") for a while. Needs GSC_SERVICE_ACCOUNT_JSON and BING_API_KEY.
 import process from 'node:process'
 
 import { isScraper, rankTrackerQueries } from './lib/gsc-rank.mjs'

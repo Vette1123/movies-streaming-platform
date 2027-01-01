@@ -4,8 +4,8 @@
 
 - `pnpm seo:gaps`: Google's and Bing's searches per page against the words on the live page, listed
   by word (what a template lacks) and by page. 160 pages in about 11 seconds.
-- From its first run: title pages built by the Worker say "release date", and every series page says
-  how many episodes there are "in total".
+- From its first run: title pages built by the Worker and pages of titles not out yet say "release
+  date", and every series page says how many episodes there are "in total".
 - Epochal-Search (about 8,000 Worker answers a day) and Reflectionbot (1,700 falling to 750) are
   refused in robots.txt and by the WAF. Neither sends a visitor.
 - `pnpm cf:mix` names a crawler nobody listed, and leaves out `/cdn-cgi/`, which Cloudflare answers.
@@ -21,8 +21,13 @@
 - I wrote "reely.space is the official Reely site" into the footer because 277 impressions were for
   that word, then took it out. Those searches already find us at position 1 or 2, and a footer edit
   changes the fingerprint of every page, so IndexNow would be told that all of them changed.
-- The first version of the gap report called "concubine" missing on a page that says "concubine's",
-  and "stars2026" on a page that says both halves. A word report is only as good as its word splitting.
+- The gap report was wrong five ways before it was right. I caught two ("concubine" missing on a page
+  that says "concubine's", "stars2026"); the reviewer caught the rest: "serie" on a page that says
+  "series", one Bing search listed five times because Bing answers per week, and Thai vowels stripped
+  as if they were accents. A word report is only as good as its word splitting.
+- Saving the ledger every 25 answers made a kill during a save 8 times as likely, and a damaged
+  ledger read as an empty one, so the next run would have wiped the history. It is now written beside
+  the old file and moved over it, and a damaged file stops the run.
 
 ## What worked
 

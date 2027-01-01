@@ -166,7 +166,7 @@ describe('buildTitleProse', () => {
       const film = text(
         buildTitleProse({ ...movie, id, date: '2027-01-05', today })
       )
-      expect(film).toContain('is due out on 5 January 2027')
+      expect(film).toContain('Its release date is 5 January 2027')
       expect(film).not.toMatch(/Released on|came out|released on/)
       const show = text(
         buildTitleProse({
@@ -180,7 +180,7 @@ describe('buildTitleProse', () => {
           today,
         })
       )
-      expect(show).toContain('premieres on 5 January 2027')
+      expect(show).toContain('Its release date is 5 January 2027')
       expect(show).toContain('is listed with 1 season and 12 episodes.')
       expect(show).not.toMatch(/First aired|premiered|so far|ran for/)
     }

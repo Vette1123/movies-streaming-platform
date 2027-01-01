@@ -15,19 +15,33 @@ const STOP = new Set(
 /** Deeper than this the engine was only trying the page out. */
 export const MAX_POSITION = 40
 
+/** Lower case without Latin accents. A Thai vowel or a Japanese dakuten is part of its letter. */
 const fold = (text) =>
   text
     .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+    .normalize('NFC')
     .toLowerCase()
     .replace(/['’]/g, '')
 
 /** Digits and other scripts glued to a word are words of their own: "stars2026", "gunshot泰剧". */
 const words = (text) =>
-  fold(text).match(/\p{N}+|\p{Script=Latin}+|[^\P{L}\p{Script=Latin}]+/gu) ?? []
+  fold(text).match(
+    /\p{N}+|\p{Script=Latin}+|(?:(?!\p{Script=Latin})[\p{L}\p{M}])+/gu
+  ) ?? []
 
-/** Without the English plural and verb endings, so "concubine's" answers "concubine". */
-const stem = (word) => word.replace(/(?<=...)(?:ies|es|s|ing|ed|e)$/, '')
+/** "Spider-Man" is also searched as "spiderman", "K-drama" as "kdrama". */
+const hyphenated = (text) =>
+  (fold(text).match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu) ?? []).map((word) =>
+    word.replaceAll('-', '')
+  )
+
+/** One root for a word's English endings: movie and movies, comedy and comedies, concubine's. */
+const stem = (word) =>
+  word
+    .replace(/(?<=...)(?:es|s|ing|ed)$/, '')
+    .replace(/(?<=...)e$/, '')
+    .replace(/(?<=...)y$/, 'i')
 
 /** The word as written and its stem. */
 const forms = (word) => [word, stem(word)]
@@ -48,7 +62,8 @@ export function pageWords(html) {
   const text = html
     .replace(/<(script|style)\b[\s\S]*?<\/\1>/g, ' ')
     .replace(/<[^>]+>/g, ' ')
-  return new Set(words(decode(`${text} ${description}`)).flatMap(forms))
+  const said = decode(`${text} ${description}`)
+  return new Set([...words(said), ...hyphenated(said)].flatMap(forms))
 }
 
 /** Query words the page never says. Two words the page writes as one count as said. */
@@ -68,6 +83,31 @@ export function missingWords(query, page) {
 const bySeen = (a, b) => b.impressions - a.impressions
 
 /**
+ * One row per page and search. Bing answers one per week, which listed a single search five
+ * times; the position is the average over what was seen.
+ * @param {GapRow[]} rows
+ * @returns {GapRow[]}
+ */
+const perSearch = (rows) => {
+  /** @type {Map<string, GapRow>} */
+  const merged = new Map()
+  for (const row of rows) {
+    const key = `${row.page}\n${row.query}`
+    const seen = merged.get(key)
+    if (!seen) {
+      merged.set(key, { ...row })
+      continue
+    }
+    const impressions = seen.impressions + row.impressions
+    seen.position =
+      (seen.position * seen.impressions + row.position * row.impressions) /
+      (impressions || 1)
+    seen.impressions = impressions
+  }
+  return [...merged.values()]
+}
+
+/**
  * Pages with unanswered words, most seen first. A page whose text is unknown is left out.
  * @param {GapRow[]} rows
  * @param {Map<string, Set<string>>} text
@@ -76,7 +116,7 @@ const bySeen = (a, b) => b.impressions - a.impressions
 export function queryGaps(rows, text) {
   /** @type {Map<string, Gap>} */
   const gaps = new Map()
-  for (const row of rows) {
+  for (const row of perSearch(rows)) {
     const page = text.get(row.page)
     if (!page || row.position > MAX_POSITION) continue
     const missing = missingWords(row.query, page)
