@@ -17,6 +17,8 @@
 
 import type { PostHog } from 'posthog-js'
 
+import botFleets from '@/config/bot-fleets.json'
+
 // Hosts that are never a real visitor: the dev server, `pnpm preview`'s wrangler
 // runtime, and a phone testing over the LAN. Covers loopback, `.local` mDNS and
 // the three RFC1918 private ranges.
@@ -179,6 +181,49 @@ export function isSquareScreenFleet({
 }
 
 /**
+ * The fleets of config/bot-fleets.json, measured 2027-01-02 over 120 days.
+ *
+ *  - A frozen build: plain Windows Chrome that stopped updating, on one screen.
+ *    Chrome 146: 435 people through proxies in 62 countries, always straight to
+ *    `/`, and nobody pressed anything. Real Chrome updates itself: Chrome 154
+ *    had readers on this screen until `since`, and one in the 153 after it.
+ *  - The default headless screen, 800x600, on a server's clock or on ours: 131
+ *    people, and the 4 who pressed something were our own probes. The other
+ *    people at 800x600 played and clicked, so the size alone is no rule.
+ *
+ * ponytail: a real person whose Windows Chrome is pinned at 146 or 154 on a
+ * 1920x1080 screen is not counted (at most 1 of 588). Only analytics is off for
+ * them. Drop a row once its build stops showing up in `{humans}`-free queries.
+ *
+ * scripts/lib/posthog.mjs reads the same file to drop what they already sent.
+ * `pnpm posthog:usage` names the next one: add a row, nothing else.
+ */
+export function isMeasuredFleet({
+  ua,
+  timeZone,
+  screenWidth,
+  screenHeight,
+}: {
+  ua: string
+  timeZone: string
+  screenWidth: number
+  screenHeight: number
+}): boolean {
+  const onScreen = (fleet: { width: number; height: number }) =>
+    fleet.width === screenWidth && fleet.height === screenHeight
+
+  const { frozenBuilds, headlessScreen } = botFleets
+  if (onScreen(headlessScreen) && headlessScreen.timeZones.includes(timeZone))
+    return true
+
+  // Nothing after Safari/: Edge, Opera and the rest carry a Chrome number too.
+  const chrome = /Windows NT .*Chrome\/(\d+)\.[\d.]+ Safari\/[\d.]+$/.exec(ua)
+  return frozenBuilds.some(
+    (fleet) => fleet.chrome === Number(chrome?.[1]) && onScreen(fleet)
+  )
+}
+
+/**
  * Did the document this visit landed on answer with an error status?
  *
  * On 2026-11-17 a fleet showed up as 285 people in nine hours, each one a
@@ -221,6 +266,16 @@ const isAutomated = (): boolean => {
     if (
       isSquareScreenFleet({
         ua: navigator.userAgent,
+        screenWidth: screen.width,
+        screenHeight: screen.height,
+      })
+    ) {
+      return true
+    }
+    if (
+      isMeasuredFleet({
+        ua: navigator.userAgent,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         screenWidth: screen.width,
         screenHeight: screen.height,
       })

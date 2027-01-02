@@ -1,0 +1,21 @@
+{
+  "frozenBuilds": [
+    {
+      "chrome": 146,
+      "width": 1920,
+      "height": 1080,
+      "since": "2026-09-02"
+    },
+    {
+      "chrome": 154,
+      "width": 1920,
+      "height": 1080,
+      "since": "2026-11-08"
+    }
+  ],
+  "headlessScreen": {
+    "width": 800,
+    "height": 600,
+    "timeZones": ["UTC", "Asia/Shanghai", "Africa/Cairo"]
+  }
+}

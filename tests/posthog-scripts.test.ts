@@ -13,6 +13,8 @@ import {
   areaReach,
   areaTables,
   neverFired,
+  FLEET_MIN_PEOPLE,
+  silentFleets,
   serverFaults,
   whatToDo,
 } from '../scripts/lib/usage-report.mjs'
@@ -191,6 +193,63 @@ describe('usage report', () => {
       reach: [],
       activation: { new_people: 0, rate: 0 },
       player: [{ source: 'reely', plays: 11, failures: 13, no_stream: 10 }],
+      support: { cta: 0, checkout: 0 },
+      rage: [],
+    })
+    expect(todo).toEqual([])
+  })
+
+  // 2027-01-02: two farms had counted as people since September and November.
+  // A group with no press at all is named, before any area is blamed.
+  it('names a browser build that never pressed anything, first', () => {
+    const build = {
+      os: 'Windows',
+      browser: 'Chrome',
+      version: '146',
+      screen: '1920x1080',
+    }
+    const fleets = silentFleets([
+      { ...build, people: 211, acted: 0 },
+      { ...build, version: '158', people: 57, acted: 32 },
+      { ...build, version: '151', people: FLEET_MIN_PEOPLE - 1, acted: 0 },
+    ])
+    expect(fleets.map((fleet) => fleet.version)).toEqual(['146'])
+    const todo = whatToDo({
+      reach: [
+        {
+          area: 'search',
+          people: 20,
+          before: 60,
+          share_before: 0.21,
+          share: 0.09,
+        },
+      ],
+      activation: { new_people: 0, rate: 0 },
+      player: [],
+      support: { cta: 0, checkout: 0 },
+      rage: [],
+      fleets,
+    })
+    expect(todo[0]).toContain('211 "people" on Windows Chrome 146')
+    expect(todo[1]).toContain('"search" reach fell')
+    expect(todo).toHaveLength(2)
+  })
+
+  // 2027-01-02: Bing readers doubled the detail pages. Browse went from 17% to
+  // 10% of active people with 50 people before and 53 after.
+  it('does not call an area broken when as many people used it', () => {
+    const todo = whatToDo({
+      reach: [
+        {
+          area: 'browse',
+          people: 53,
+          before: 50,
+          share_before: 0.17,
+          share: 0.1,
+        },
+      ],
+      activation: { new_people: 0, rate: 0 },
+      player: [],
       support: { cta: 0, checkout: 0 },
       rage: [],
     })

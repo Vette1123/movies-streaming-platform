@@ -1,7 +1,13 @@
-import { NOT_FLEET } from '@/scripts/lib/posthog.mjs'
-import { describe, expect, it } from 'vitest'
+import {
+  NOT_FLEET,
+  NOT_MEASURED_FLEETS,
+  NOT_OWN_PROBES,
+} from '@/scripts/lib/posthog.mjs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  analyticsEnabled,
+  isMeasuredFleet,
   isShanghaiDesktopFleet,
   isSquareScreenFleet,
   landedOnErrorPage,
@@ -111,6 +117,109 @@ describe('NOT_FLEET', () => {
   it('drops history with the same band the client gate drops live', () => {
     const { min, max } = SQUARE_FLEET_RATIO
     expect(NOT_FLEET).toContain(`BETWEEN ${min} AND ${max})`)
+  })
+})
+
+const windowsChrome = (version: number) =>
+  `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version}.0.0.0 Safari/537.36`
+
+describe('isMeasuredFleet', () => {
+  const frozen = {
+    ua: windowsChrome(146),
+    timeZone: 'America/New_York',
+    screenWidth: 1920,
+    screenHeight: 1080,
+  }
+  const headless = {
+    ua: LINUX_CHROME,
+    timeZone: 'UTC',
+    screenWidth: 800,
+    screenHeight: 600,
+  }
+
+  it('catches both frozen builds, whatever clock the proxy shows', () => {
+    expect(isMeasuredFleet(frozen)).toBe(true)
+    expect(isMeasuredFleet({ ...frozen, ua: windowsChrome(154) })).toBe(true)
+    expect(isMeasuredFleet({ ...frozen, timeZone: 'Europe/Berlin' })).toBe(true)
+  })
+
+  it('keeps a build that is still updating, and another screen', () => {
+    expect(isMeasuredFleet({ ...frozen, ua: windowsChrome(159) })).toBe(false)
+    expect(
+      isMeasuredFleet({ ...frozen, screenWidth: 1536, screenHeight: 864 })
+    ).toBe(false)
+  })
+
+  it('keeps Edge, Opera and every other system on that Chrome number', () => {
+    for (const ua of [
+      `${windowsChrome(146)} Edg/146.0.0.0`,
+      `${windowsChrome(146)} OPR/131.0.0.0`,
+      LINUX_CHROME.replace('150', '146'),
+      ANDROID_CHROME.replace('144', '146'),
+      MAC_SAFARI,
+    ]) {
+      expect(isMeasuredFleet({ ...frozen, ua }), ua).toBe(false)
+    }
+  })
+
+  it('catches the headless screen only on a clock it was measured on', () => {
+    expect(isMeasuredFleet(headless)).toBe(true)
+    expect(isMeasuredFleet({ ...headless, timeZone: 'Africa/Cairo' })).toBe(
+      true
+    )
+    // Three people at 800x600 in Yekaterinburg pressed play 27 times.
+    expect(
+      isMeasuredFleet({ ...headless, timeZone: 'Asia/Yekaterinburg' })
+    ).toBe(false)
+    expect(
+      isMeasuredFleet({ ...headless, screenWidth: 1024, screenHeight: 768 })
+    ).toBe(false)
+  })
+})
+
+describe('analyticsEnabled', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  const visit = (userAgent: string) => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'phc_test')
+    vi.stubGlobal('window', {
+      innerWidth: 1905,
+      innerHeight: 911,
+      location: { hostname: 'www.reely.space' },
+    })
+    vi.stubGlobal('screen', { width: 1920, height: 1080 })
+    vi.stubGlobal('navigator', {
+      userAgent,
+      language: 'en-US',
+      webdriver: false,
+      plugins: { length: 5 },
+    })
+    return analyticsEnabled()
+  }
+
+  it('is off for a frozen build and on for the one that updates', () => {
+    expect(visit(windowsChrome(146))).toBe(false)
+    expect(visit(windowsChrome(159))).toBe(true)
+  })
+})
+
+describe('the history filters', () => {
+  it('drop each fleet from its own first day', () => {
+    expect(NOT_MEASURED_FLEETS).toContain(
+      "(toString(properties.$browser_version) = '154' AND properties.$screen_width = 1920 AND properties.$screen_height = 1080 AND timestamp >= toDateTime('2026-11-08'))"
+    )
+    expect(NOT_MEASURED_FLEETS).toContain(
+      "properties.$timezone IN ('UTC', 'Asia/Shanghai', 'Africa/Cairo')"
+    )
+  })
+
+  it('keep an event with no screen or country on it', () => {
+    for (const filter of [NOT_MEASURED_FLEETS, NOT_OWN_PROBES])
+      expect(filter).toMatch(/^NOT ifNull\(.*, 0\)$/)
   })
 })
 
