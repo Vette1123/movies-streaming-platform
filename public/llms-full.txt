@@ -44,6 +44,8 @@ Next.js 16 (App Router, RSC, Turbopack, static export) + React 19 + TypeScript 6
 | /tv-shows/genre/:slug | TV genre pages |
 | /movies/year/:year | Movies by year |
 | /tv-shows/year/:year | TV by year |
+| /movies/country/:slug | Movies by country of origin |
+| /tv-shows/country/:slug | TV by country of origin |
 | /movies/:id | Movie detail page |
 | /tv-shows/:id | TV series detail page |
 | /collection/:id | Franchise / collection pages |

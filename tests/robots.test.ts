@@ -192,3 +192,17 @@ describe('crawlers refused on /api/', () => {
     }
   )
 })
+
+// Bing sends most search visitors. The delay was set for 48,000 URLs and the
+// sitemap outgrew it: 14 days for one pass at 123,448 (2027-01-02). A number, not
+// the live ledger: that grows daily by itself, and a deploy runs these tests.
+it('lets Bing read a sitemap of 123,448 URLs within 12 days', () => {
+  const rule = robots().rules
+  const bing = (Array.isArray(rule) ? rule : [rule]).find((group) =>
+    ([] as string[]).concat(group.userAgent ?? []).includes('Bingbot')
+  )
+  const days = (123_448 * (bing?.crawlDelay ?? 0)) / 86_400
+
+  expect(days).toBeGreaterThan(0)
+  expect(days).toBeLessThan(12)
+})

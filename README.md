@@ -93,7 +93,7 @@ Reely is an installable PWA with a manifest and a working offline-resilient app 
 - **Offline-resilient** — a hand-written service worker (`public/sw.js`, no `next-pwa`/serwist/Workbox) with a per-request caching strategy:
   - immutable `/_next/static/*` assets → **cache-first**
   - RSC navigation payloads (`?_rsc=`) → **stale-while-revalidate**
-  - page navigations → **network-first**, falling back to the last cached page, then a custom `/offline.html`
+  - page navigations → **network-first**, falling back to the last cached page, then a custom offline page (`public/offline.html`, served at `/offline`)
   - icons, manifest, and images → **stale-while-revalidate**
   - never cached: the streaming player, `/api/*`, and any cross-origin request
 - **Native touches** — maskable icons (192 / 512), Apple touch icon, theme colors, `browserconfig.xml` / mstile, and a Safari pinned-tab icon.

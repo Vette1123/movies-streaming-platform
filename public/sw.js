@@ -28,7 +28,10 @@
 // It stays literal in `next dev` / a non-export build; the SW is not registered
 // in dev, and one stable cache name there is harmless.
 const CACHE = 'reely-__BUILD_ID__'
-const OFFLINE_URL = '/offline.html'
+// No `.html`: Workers Static Assets answers /offline.html with a 307 to
+// /offline, and a browser refuses a response that was redirected as the answer
+// to a page load. Every offline visit showed Chrome's own error page.
+const OFFLINE_URL = '/offline'
 const PRECACHE = [OFFLINE_URL]
 
 self.addEventListener('install', (event) => {
