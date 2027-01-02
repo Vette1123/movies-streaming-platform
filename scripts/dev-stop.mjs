@@ -49,7 +49,9 @@ const processTable = () => {
     [
       '-NoProfile',
       '-Command',
-      'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress',
+      // Without UTF-8 a curly quote in anyone's command line arrives as a plain
+      // one, unescaped, and the JSON does not parse.
+      '[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress',
     ],
     { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
   )

@@ -11,13 +11,14 @@ const launcher = (root: string) =>
   `node "${root}\\node_modules\\.bin\\\\..\\next\\dist\\bin\\next" dev`
 const owner = (
   processes: Record<number, { parent: number; command: string }>,
-  locks = new Map<number, string>()
+  locks = new Map<number, string>(),
+  known = checkouts
 ) =>
   serverOwner(1, {
     processes: new Map(
       Object.entries(processes).map(([pid, row]) => [Number(pid), row])
     ),
-    checkouts,
+    checkouts: known,
     locks,
   })
 
@@ -37,14 +38,20 @@ describe('whose dev server is it', () => {
   it('asks the lock file once the launcher is gone', () => {
     const orphan = { 1: { parent: 2, command: SERVER } }
     expect(owner(orphan, new Map([[1, TREE]]))).toBe(TREE)
-    expect(owner(orphan)).toBe(MAIN)
+  })
+
+  // wrangler keeps no lock, and runs from its real path in main.
+  it('does not guess when nothing says which checkout it was', () => {
+    const orphan = { 1: { parent: 2, command: SERVER } }
+    expect(owner(orphan)).toBeUndefined()
+    expect(owner(orphan, new Map(), [MAIN])).toBe(MAIN)
   })
 
   it('leaves another project alone, whatever started it', () => {
     expect(
       owner({
         1: { parent: 2, command: 'node D:\\other\\node_modules\\next\\x.js' },
-        2: { parent: 1, command: `code ${MAIN}` },
+        2: { parent: 1, command: launcher(MAIN) },
       })
     ).toBeUndefined()
   })
