@@ -200,6 +200,7 @@ const SNIPPET_PAGES = [
   '/movies/year/2020',
   '/tv-shows/year/2020',
   '/people',
+  '/collections',
   '/start',
   '/mood',
   '/reels',
@@ -540,6 +541,7 @@ const READ_LIMIT_KB = 2048
 for (const path of [
   '/',
   '/people',
+  '/collections',
   '/movies',
   '/tv-shows',
   '/movies/country/india',

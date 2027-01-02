@@ -76,10 +76,16 @@ describe('hub portrait', () => {
     ).toBeUndefined()
   })
 
-  it('is wired into the people hub through BlurredImage', () => {
-    const page = readFileSync('app/people/page.tsx', 'utf8')
-    expect(page).toContain('hubPortrait')
-    expect(page).toContain('HUB_PORTRAIT_SIZES')
+  it('is wired into both hubs through HubTile and BlurredImage', () => {
+    for (const hub of [
+      'app/people/page.tsx',
+      'components/collection/franchise-tile.tsx',
+    ]) {
+      expect(readFileSync(hub, 'utf8')).toContain('<HubTile')
+    }
+    const tile = readFileSync('components/media/hub-tile.tsx', 'utf8')
+    expect(tile).toMatch(/^\s+hubPortrait$/m)
+    expect(tile).toContain('sizes={HUB_PORTRAIT_SIZES}')
     const image = readFileSync('components/blurred-image.tsx', 'utf8')
     expect(image).toContain('hubPortraitSrcSet(effectiveSrc')
     expect(image).toContain('<source srcSet={hubSrcSet}')

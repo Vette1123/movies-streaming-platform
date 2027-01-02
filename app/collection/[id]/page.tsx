@@ -1,21 +1,12 @@
 import React from 'react'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import {
-  getAllTimeTopRatedMovies,
-  getCollectionById,
-  getLatestTrendingMovies,
-  getMovieDetailsById,
-  getPopularMovies,
-} from '@/services/movies'
+import { getFranchiseParams } from '@/services/franchises'
+import { getCollectionById } from '@/services/movies'
 
 import { PageDetailsProps } from '@/types/page-details'
 import { siteConfig } from '@/config/site'
 import { getMediaShareImage } from '@/lib/media'
-import {
-  buildCollectionStaticParams,
-  buildMediaStaticParams,
-} from '@/lib/media-page'
 import { notFoundOrThrow } from '@/lib/not-found'
 import { withSiteSocial } from '@/lib/page-metadata'
 import { collectionDescription } from '@/lib/seo-description'
@@ -38,15 +29,7 @@ export const dynamicParams = false
 // the top of the 503 list. The ids come from `belongs_to_collection` on movie
 // details — see buildCollectionStaticParams for why that costs almost nothing.
 export function generateStaticParams() {
-  return buildCollectionStaticParams(
-    () =>
-      buildMediaStaticParams({
-        popular: getPopularMovies,
-        topRated: getAllTimeTopRatedMovies,
-        trending: getLatestTrendingMovies,
-      }),
-    getMovieDetailsById
-  )
+  return getFranchiseParams()
 }
 
 export async function generateMetadata(

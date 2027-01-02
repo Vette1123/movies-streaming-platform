@@ -18,6 +18,7 @@ Pages:
 /tv-shows/country/<slug> — TV by country of origin (Korean, Chinese, Thai and 18 more)
 /movies/<id> — Movie detail page: cast, trailer, similar, recommendations, ratings (IMDb, Rotten Tomatoes, Metacritic, TMDB), where to watch
 /tv-shows/<id> — TV series detail page
+/collections — Movie franchises index, most popular first
 /collection/<id> — Franchise / collection pages
 /person/<id> — Actor / director filmography
 /people — Actors and directors index

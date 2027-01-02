@@ -31,6 +31,21 @@ function countPhrase(n: number): string {
   return `${n} ${n === 1 ? 'movie' : 'movies'}`
 }
 
+/**
+ * What /collections says under a franchise's name: "9 movies" and "1977–2019",
+ * apart, so a narrow tile never breaks a line inside the years.
+ */
+export function franchiseFacts(parts: IntroPart[]) {
+  const years = parts
+    .map(yearOf)
+    .filter((year) => /^\d{4}$/.test(year))
+    .sort()
+  return {
+    count: countPhrase(parts.length),
+    years: [...new Set([years[0], years.at(-1)])].filter(Boolean).join('–'),
+  }
+}
+
 function spanSentence(name: string, count: number, dated: IntroPart[]): string {
   const first = dated[0]
   const last = dated[dated.length - 1]
@@ -58,10 +73,10 @@ function bestRatedSentence(parts: IntroPart[]): string {
 
 function closingSentence(count: number, ordered: boolean): string {
   if (count === 1)
-    return 'It is listed below with its rating, cast and where to watch it.'
+    return 'It is listed below with its rating. Its own page has the cast and where to watch it.'
   if (!ordered)
-    return 'They are listed below, each with its rating, cast and where to watch it.'
-  return 'They are listed below in release order, each with its rating, cast and where to watch it.'
+    return "They are listed below with their ratings. Each movie's page has its cast and where to watch it."
+  return "They are listed below in release order with their ratings. Each movie's page has its cast and where to watch it."
 }
 
 export function collectionIntro(name: string, parts: IntroPart[]): string {

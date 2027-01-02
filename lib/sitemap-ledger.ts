@@ -12,8 +12,8 @@ export interface SitemapLedger {
 const PATHS = { movie: '/movies', tv: '/tv-shows' } as const
 
 /**
- * The day every title, person and franchise page last changed in a way a
- * reader or a crawler can see. A date typed by hand, NEVER the build time:
+ * The day every film and person page last changed in a way a reader or a
+ * crawler can see (series and franchises have their own, below). A date typed by hand, NEVER the build time:
  * bump it when their visible text, links or structured data change, and leave
  * it alone otherwise.
  *
@@ -33,6 +33,12 @@ export const DETAIL_PAGES_CHANGED_AT = '2026-12-27'
  * Same day (UTC): and names the episodes in text, for Bing, which runs no scripts.
  */
 export const SERIES_PAGES_CHANGED_AT = '2026-12-28'
+
+/**
+ * Franchise pages alone. 2027-01-02: each links to the /collections index, and
+ * the words above the films no longer promise a cast the page does not show.
+ */
+export const COLLECTION_PAGES_CHANGED_AT = '2027-01-02'
 
 /** The date a title page of this type last really changed. */
 export const titleChangedAt = (type: 'movie' | 'tv') =>

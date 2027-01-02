@@ -103,6 +103,8 @@
 # on every visit to a franchise page.
 /collection/*
   Cache-Control: public, max-age=0, s-maxage=21600, stale-while-revalidate=3600
+/collections
+  Cache-Control: public, max-age=0, s-maxage=21600, stale-while-revalidate=3600
 /disclaimer
   Cache-Control: public, max-age=0, s-maxage=21600, stale-while-revalidate=3600
 # Cast and crew pages and their index. Prerendered documents like every other

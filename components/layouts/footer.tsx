@@ -26,6 +26,7 @@ const SITE_LINKS = [
   { href: '/rss.xml', label: 'RSS feed' },
   { href: '/lists', label: 'Lists and people' },
   { href: '/people', label: 'Actors and directors' },
+  { href: '/collections', label: 'Movie franchises' },
   { href: '/support', label: 'Support Reely' },
   { href: '/tv', label: 'Reely on your TV' },
   { href: '/kodi', label: 'Reely on Kodi' },

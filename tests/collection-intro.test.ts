@@ -64,14 +64,14 @@ describe('collectionIntro', () => {
       'The Matrix Collection spans 4 movies from 1999 to 2021, ' +
         'starting with The Matrix and ending with The Matrix Resurrections. ' +
         'The best rated on TMDB is The Matrix at 8.2/10. ' +
-        'They are listed below in release order, each with its rating, cast and where to watch it.'
+        "They are listed below in release order with their ratings. Each movie's page has its cast and where to watch it."
     )
   })
 
   it('reads naturally for one film, or several in one year', () => {
     expect(collectionIntro('Solo Saga', [part('Solo', '2018-05-15')])).toBe(
       'Solo Saga holds 1 movie so far, Solo (2018). ' +
-        'It is listed below with its rating, cast and where to watch it.'
+        'It is listed below with its rating. Its own page has the cast and where to watch it.'
     )
     expect(
       collectionIntro('Twins', [
@@ -105,7 +105,7 @@ describe('collectionIntro', () => {
 
   it('falls back to a plain line when no part has a date or there are no parts', () => {
     expect(collectionIntro('Saga', [part('X', ''), part('Y', '')])).toBe(
-      'Saga holds 2 movies. They are listed below, each with its rating, cast and where to watch it.'
+      "Saga holds 2 movies. They are listed below with their ratings. Each movie's page has its cast and where to watch it."
     )
     expect(collectionIntro('Empty', [])).toBe('')
     expect(

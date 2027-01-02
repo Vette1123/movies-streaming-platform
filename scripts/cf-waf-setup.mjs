@@ -730,7 +730,7 @@ const REDIRECT_APEX_RULE = {
 // The public, cacheable page paths. `/watch-history` is intentionally excluded
 // (personal + noindex). Keep in sync with next.config.mjs `headers()`.
 const CACHEABLE_PATHS =
-  '(http.request.uri.path eq "/") or (http.request.uri.path eq "/disclaimer") or (http.request.uri.path eq "/support") or (http.request.uri.path eq "/privacy") or (http.request.uri.path eq "/terms") or (http.request.uri.path eq "/people") or (http.request.uri.path eq "/rss.xml") or (starts_with(http.request.uri.path, "/person/")) or (starts_with(http.request.uri.path, "/movies")) or (starts_with(http.request.uri.path, "/tv-shows"))'
+  '(http.request.uri.path eq "/") or (http.request.uri.path eq "/disclaimer") or (http.request.uri.path eq "/support") or (http.request.uri.path eq "/privacy") or (http.request.uri.path eq "/terms") or (http.request.uri.path eq "/people") or (http.request.uri.path eq "/collections") or (http.request.uri.path eq "/rss.xml") or (starts_with(http.request.uri.path, "/person/")) or (starts_with(http.request.uri.path, "/movies")) or (starts_with(http.request.uri.path, "/tv-shows"))'
 
 // Only full-document navigations/crawls are cached — NOT React Server Component
 // requests. App Router prefetch + client navigation send `RSC: 1`; those hit

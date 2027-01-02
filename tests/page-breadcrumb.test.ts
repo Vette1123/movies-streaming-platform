@@ -4,6 +4,7 @@ import { expect, it } from 'vitest'
 // Google shows the breadcrumb in place of the URL; these pages had none.
 it.each([
   ['advertise', 'page'],
+  ['collections', 'page'],
   ['kodi', 'page'],
   ['press', 'page'],
   ['start', 'page'],
