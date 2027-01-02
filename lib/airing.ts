@@ -7,6 +7,12 @@ export interface AiringLabel {
   urgent: boolean
 }
 
+/** An episode that is not out, by its own date or by an earlier one's. */
+export interface UnairedTarget extends AiringLabel {
+  /** `label` is about this episode, which has to air first. */
+  behind?: string
+}
+
 // Calendar days to the air date on the visitor's own wall, null with no date.
 const daysUntil = (
   airDate: string | null | undefined,
@@ -78,6 +84,47 @@ export function unairedEpisode(
   return { label: `Airs ${date}`, urgent: false }
 }
 
+interface DatedEpisode {
+  episode_number: number
+  season_number?: number | null
+  air_date?: string | null
+}
+
+/**
+ * The episodes of one season that cannot be played yet, by number.
+ *
+ * TMDB dates a season a few weeks ahead and lists the rest with no date. One of
+ * those after an episode still to come is not out either, and it looked ready:
+ * a tap opened an empty player and ticked everything before it. Not when a later
+ * one is already out: then the date still to come is the odd one. Specials keep
+ * the plain rule, because season 0 is not in airing order.
+ */
+export function unairedEpisodes(
+  episodes: readonly DatedEpisode[],
+  now: number = Date.now(),
+  offsetMinutes: number = new Date(now).getTimezoneOffset()
+): Map<number, AiringLabel> {
+  const unaired = new Map<number, AiringLabel>()
+  const dated = episodes.map((episode) =>
+    unairedEpisode(episode.air_date, now, offsetMinutes)
+  )
+  const newestOut = episodes.reduce(
+    (newest, { air_date }, index) =>
+      air_date && !dated[index] ? index : newest,
+    -1
+  )
+  let afterUnaired = false
+  episodes.forEach((episode, index) => {
+    const undated = afterUnaired && !episode.air_date && episode.season_number
+    const label = undated
+      ? { label: 'No date yet', urgent: false }
+      : dated[index]
+    if (label) unaired.set(episode.episode_number, label)
+    if (dated[index] && index > newestOut) afterUnaired = true
+  })
+  return unaired
+}
+
 /** The numbers the chip needs off TMDB's `next_episode_to_air`. */
 export interface NextEpisode {
   air_date?: string | null
@@ -107,6 +154,44 @@ export function withEpisode(label: string, code: string | null): string {
 // TMDB's terminal series statuses. An ended show can keep a stale future date
 // in `next_episode_to_air`, and a chip announcing it would be a false promise.
 const ENDED_STATUSES = new Set(['Ended', 'Canceled'])
+
+/**
+ * When the episode a play button is about to start airs, or null when it can
+ * be played. The season's own list answers when the page holds it: TMDB's
+ * "next episode" names today's until the day is over, and somebody who has just
+ * watched that one wants to know about the one behind it. Without the list, the
+ * next episode to air and everything after it are still to come.
+ *
+ * Progress counts a season's episodes whether or not they are out, so somebody
+ * caught up with a running show was offered next week's episode, pressed play
+ * and got an empty player (9 people in 60 days, PostHog, 2027-01-02).
+ */
+export function unairedTarget(
+  series: Parameters<typeof upcomingEpisode>[0],
+  target: { season: number; episode: number },
+  episodes: readonly DatedEpisode[] = [],
+  now: number = Date.now(),
+  offsetMinutes: number = new Date(now).getTimezoneOffset()
+): UnairedTarget | null {
+  const listed = episodes.some(
+    (episode) =>
+      episode.season_number === target.season &&
+      episode.episode_number === target.episode
+  )
+  if (listed)
+    return (
+      unairedEpisodes(episodes, now, offsetMinutes).get(target.episode) ?? null
+    )
+  const next = upcomingEpisode(series)
+  const code = episodeCode(next)
+  const airs = unairedEpisode(next?.air_date, now, offsetMinutes)
+  if (!next || !code || !airs) return null
+  const ahead =
+    target.season - (next.season_number as number) ||
+    target.episode - (next.episode_number as number)
+  if (ahead < 0) return null
+  return ahead === 0 ? airs : { ...airs, behind: code }
+}
 
 /** The episode an airing chip should announce, or null when there is none. */
 export function upcomingEpisode(series?: {

@@ -118,8 +118,9 @@ export function PlayerStage({
       {active && controls ? (
         // justify-end so the bar sits flush against the top of the picture and
         // anything that appears above it (the stall notice) grows upward into
-        // the band instead of pushing the video down.
-        <div className="player-stage-controls pointer-events-none z-50 flex shrink-0 flex-col justify-end pb-2 empty:hidden">
+        // the band instead of pushing the video down. With nothing but the
+        // notice's empty status line in it, the band takes no room.
+        <div className="player-stage-controls pointer-events-none z-50 flex shrink-0 flex-col justify-end pb-2 empty:hidden has-[[role=status]:empty:only-child]:pb-0">
           {controls}
         </div>
       ) : null}

@@ -241,7 +241,7 @@ export const visibleSourcesFor = (
 }
 
 /**
- * Where the one automatic hop after a boot stall may land.
+ * Where an automatic hop after a boot stall may land (MAX_STALL_HOPS of them).
  *
  * A stall is not a choice, so the rescue is not an account feature: anonymous
  * visitors hop along every embed slot too (65 of 67 stalls in Nov 2026 were

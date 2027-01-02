@@ -185,7 +185,7 @@ describe('visibleSourcesFor tiers', () => {
   })
 })
 
-// A stall is not a choice: the one automatic hop is a rescue, so it reaches
+// A stall is not a choice: an automatic hop is a rescue, so it reaches
 // anonymous visitors too. Choosing a server stays an account feature
 // (visibleSourcesFor above); this list is only where the hop may land.
 describe('rescueSourcesFor', () => {

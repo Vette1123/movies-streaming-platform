@@ -34,6 +34,20 @@ describe('playCue', () => {
     expect(cue.label).toMatch(/^Watch .*season 2 episode 4$/)
   })
 
+  it('says when an episode airs instead of offering to play it', () => {
+    const cue = playCue({
+      title: 'Lost',
+      target: { season: 1, episode: 6 },
+      isResume: true,
+      airs: 'Airs tomorrow',
+    })
+    expect(cue).toEqual({
+      text: 'S1 · E6 airs tomorrow',
+      // Starts with the visible text: speech control users say what they see.
+      label: 'S1 · E6 airs tomorrow, Lost',
+    })
+  })
+
   it('says Watch for an episode the URL named', () => {
     expect(
       playCue({ title: 'Lost', target: { season: 1, episode: 5 } }).text

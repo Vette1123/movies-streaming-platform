@@ -1048,11 +1048,13 @@ html[data-tv]
   .player-stage-controls:not(:focus-within):not(:has([aria-expanded='true'])) {
   animation: tv-bar-away 300ms ease-out 5s forwards;
 
-  /* A stalled-server notice mounts in here long after the bar has gone. Its own
+  /* A stalled-server notice fills in here long after the bar has gone. Its own
      keyframes, because a new name starts the clock again from the notice. Not
-     for good: an embed that never reports progress may be playing under it. */
-  &:has([role='status']) {
-    animation: tv-notice-away 300ms ease-out 30s forwards;
+     for good: an embed that never reports progress may be playing under it.
+     The line stays up through both moves, 18 s, so the clock starts at the
+     first: 48 s leaves the dead end and its buttons 30. */
+  &:has([role='status']:not(:empty)) {
+    animation: tv-notice-away 300ms ease-out 48s forwards;
   }
 }
 @keyframes tv-bar-away {
@@ -1115,6 +1117,15 @@ body:has(.shell-reserve) :is(footer, .sponsor-slot) {
    attribute is set by components/details-hero.tsx for the duration. */
 body[data-player-open] .pwa-install-prompt {
   display: none;
+}
+
+/* Below 1280px a toast lands on the install card, whose title stuck out over it
+   as if the two were one broken card. The toast is the answer to a tap, so the
+   card waits for it. */
+@media (max-width: 1279px) {
+  body:has([data-sonner-toast]) .pwa-install-prompt {
+    visibility: hidden;
+  }
 }
 
 /* The phone remote (components/together-remote.tsx) is a sheet on the bottom

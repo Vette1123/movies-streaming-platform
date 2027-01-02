@@ -20,6 +20,37 @@ export function embeddedHosts(html) {
   return hosts
 }
 
+/** The stream slots this environment configures, in order, and the default one. */
+export function configuredSlots(env) {
+  const read = (name) => env[name]?.trim() || ''
+  const configured = [1, 2, 3, 4, 5]
+    .map((slot) => {
+      const prefix =
+        slot === 1
+          ? 'NEXT_PUBLIC_STREAMING_MOVIES_API_URL'
+          : `NEXT_PUBLIC_STREAM_SOURCE_${slot}`
+      return {
+        slot,
+        base: read(prefix).replace(/\/$/, ''),
+        moviePath: read(`${prefix}_MOVIE_PATH`) || '/movie/{id}',
+      }
+    })
+    .filter((entry) => entry.base)
+  return {
+    configured,
+    defaultSlot: Number(read('NEXT_PUBLIC_STREAM_DEFAULT_SLOT') || 1),
+  }
+}
+
+/**
+ * The slots a stalled viewer is moved to, in order: the `hops` after the
+ * default. It ends with the list, as `sourceAfter` in use-stream-source does.
+ */
+export function rescueSlotsAfter(slots, defaultSlot, hops) {
+  const start = Math.max(0, slots.indexOf(defaultSlot))
+  return slots.slice(start + 1, start + 1 + hops)
+}
+
 /** `[{slot, host, embeds}]` → the slots that frame an EARLIER slot's host. */
 export function wrappedSlots(slots) {
   const found = []

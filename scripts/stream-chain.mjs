@@ -2,13 +2,19 @@
 // provider, or just the dead one in a frame?
 //
 // Fetches each configured slot's embed page for one movie, lists the hosts it
-// frames, and FAILS when the first slot after the default (where the one
-// automatic hop after a stall lands) frames an earlier slot. A wrap further
+// frames, and FAILS when a slot an automatic hop can land on (the next
+// MAX_STALL_HOPS after the default) frames an earlier slot. A wrap further
 // down the list only warns: a viewer reaches it by choosing, and sees it fail.
 // Limit: reads the HTML a plain fetch gets. A page that injects its iframe
 // from script is invisible here; the line prints "(own player or script)".
 
-import { embeddedHosts, wrappedSlots } from './lib/stream-chain.mjs'
+import { MAX_STALL_HOPS } from '../lib/player-hop.ts'
+import {
+  configuredSlots,
+  embeddedHosts,
+  rescueSlotsAfter,
+  wrappedSlots,
+} from './lib/stream-chain.mjs'
 import { loadLocalEnv } from './load-env.mjs'
 
 loadLocalEnv()
@@ -17,33 +23,25 @@ const MOVIE_ID = Number(process.argv[2] ?? 550)
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150 Safari/537.36'
 
-const env = (name) => process.env[name]?.trim() || ''
-
-const configured = [1, 2, 3, 4, 5]
-  .map((slot) => {
-    const prefix =
-      slot === 1
-        ? 'NEXT_PUBLIC_STREAMING_MOVIES_API_URL'
-        : `NEXT_PUBLIC_STREAM_SOURCE_${slot}`
-    return {
-      slot,
-      base: env(prefix).replace(/\/$/, ''),
-      moviePath: env(`${prefix}_MOVIE_PATH`) || '/movie/{id}',
-    }
-  })
-  .filter((entry) => entry.base)
+const { configured, defaultSlot } = configuredSlots(process.env)
 
 if (configured.length < 2) {
   console.error(`✗ ${configured.length} stream slot(s) configured; need 2+`)
   process.exit(1)
 }
 
-const defaultSlot = Number(env('NEXT_PUBLIC_STREAM_DEFAULT_SLOT') || 1)
-const defaultIndex = Math.max(
-  0,
-  configured.findIndex((entry) => entry.slot === defaultSlot)
+const rescueSlots = rescueSlotsAfter(
+  configured.map((entry) => entry.slot),
+  defaultSlot,
+  MAX_STALL_HOPS
 )
-const rescueSlot = configured[(defaultIndex + 1) % configured.length].slot
+
+if (rescueSlots.length === 0) {
+  console.error(
+    `✗ the default, slot ${defaultSlot}, is the last one: a stalled viewer is moved nowhere`
+  )
+  process.exit(1)
+}
 
 async function embedsOf(url) {
   try {
@@ -73,7 +71,7 @@ const slots = await Promise.all(
 )
 
 for (const entry of slots) {
-  const tag = entry.slot === rescueSlot ? ' (stall rescue)' : ''
+  const tag = rescueSlots.includes(entry.slot) ? ' (stall rescue)' : ''
   const frames = entry.embeds.join(', ') || '(own player or script)'
   console.log(
     `slot ${entry.slot}${tag}: ${entry.host} ${entry.status} → ${frames}`
@@ -82,16 +80,17 @@ for (const entry of slots) {
 
 const wraps = wrappedSlots(slots)
 for (const { slot, wraps: earlier } of wraps) {
-  const mark = slot === rescueSlot ? '✗' : '!'
+  const mark = rescueSlots.includes(slot) ? '✗' : '!'
   console.log(`${mark} slot ${slot} frames slot ${earlier}'s player`)
 }
 
-if (wraps.some(({ slot }) => slot === rescueSlot)) {
+const dependent = wraps.filter(({ slot }) => rescueSlots.includes(slot))
+if (dependent.length) {
   console.error(
-    `✗ the stall rescue (slot ${rescueSlot}) is not an independent server; reorder the slots`
+    `✗ stall rescue slot ${dependent.map(({ slot }) => slot).join(', ')} is not an independent server; reorder the slots`
   )
   process.exit(1)
 }
 console.log(
-  `✓ slot ${rescueSlot}, the stall rescue, is its own provider (${slots.length} slots checked)`
+  `✓ stall rescue slots ${rescueSlots.join(', ')} are their own providers (${slots.length} slots checked)`
 )

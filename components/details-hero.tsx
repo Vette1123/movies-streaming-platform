@@ -1,6 +1,7 @@
 import React, { useRef } from 'react'
 import { ListVideo } from 'lucide-react'
 
+import { EpisodeDetails } from '@/types/episode'
 import { MovieDetails } from '@/types/movie-details'
 import { SeriesDetails } from '@/types/series-details'
 import { REELY_SOURCE_ID } from '@/config/sources'
@@ -161,6 +162,7 @@ export const DetailsHero = ({
   playTarget,
   isResume,
   isNext,
+  seasonEpisodes,
   resumeSlot,
   sourceControl,
   selfHost,
@@ -208,6 +210,8 @@ export const DetailsHero = ({
   isResume?: boolean
   /** The resumed episode was finished; the target is the one after it. */
   isNext?: boolean
+  /** The target's season, once loaded (see unairedTarget). */
+  seasonEpisodes?: EpisodeDetails[]
   resumeSlot?: React.ReactNode
   /**
    * What the Reely Player would play. Title/year ride along for the
@@ -421,6 +425,9 @@ export const DetailsHero = ({
   // the layout instead of an assumption about two matching offsets.
   const controls = sourceControl ? (
     <SourceSwitcher
+      // A new episode is a new stream: its own stall clock and its own moves.
+      // Without this, "did not respond" was up before it had been tried.
+      key={key}
       control={sourceControl}
       loaded={shownLoaded}
       progressing={progressing}
@@ -569,6 +576,7 @@ export const DetailsHero = ({
                         target={playTarget}
                         isResume={isResume}
                         isNext={isNext}
+                        seasonEpisodes={seasonEpisodes}
                         // A full-width thumb target on a phone, where it is the
                         // one thing most people came to press.
                         className={HERO_PLAY}

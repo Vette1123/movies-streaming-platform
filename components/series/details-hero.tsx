@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 
 import { SeriesDetails } from '@/types/series-details'
 import { seriesStreamUrl } from '@/config/sources'
+import { unairedTarget } from '@/lib/airing'
 import {
   buildMediaEventBase,
   trackMediaDetailViewed,
@@ -107,18 +108,6 @@ export const SeriesDetailsHero = ({
 
   const progress = useSeriesProgress(series)
   const resume = progress.resume
-  // Same query key the season navigator uses, so naming the resume episode
-  // rides along on the season fetch the navigator makes anyway (see
-  // use-season-episodes). Idle until there is something to resume.
-  const { episodes: resumeSeasonEpisodes, isEpisodesLoading: nameLoading } =
-    useSeasonEpisodes(series?.id, resume?.season)
-  const resumeEpisodeName = React.useMemo(
-    () =>
-      resumeSeasonEpisodes?.find(
-        (episode) => episode.episode_number === resume?.episode
-      )?.name,
-    [resumeSeasonEpisodes, resume?.episode]
-  )
   const resumeTarget = React.useMemo(
     () => (resume ? { season: resume.season, episode: resume.episode } : null),
     [resume]
@@ -132,13 +121,26 @@ export const SeriesDetailsHero = ({
       !!series?.id &&
       isEpisodeCompleted(series.id, deepLink.season, deepLink.episode)
   )
+  // The season the button is aimed at, so it knows what that episode is called
+  // and whether it is out, for a shared link as much as for a resume. Same query
+  // key as the season navigator, which fetches it anyway (use-season-episodes).
+  // Idle until there is a target.
+  const { episodes: targetSeason, isEpisodesLoading: nameLoading } =
+    useSeasonEpisodes(series?.id, playTarget?.season)
+  const targetEpisodeName = React.useMemo(
+    () =>
+      targetSeason?.find(
+        (episode) => episode.episode_number === playTarget?.episode
+      )?.name,
+    [targetSeason, playTarget?.episode]
+  )
 
   const isResume = sameEpisode(playTarget, resumeTarget)
   // The caption names the episode only when the button is aimed at it, and
   // not when that name is still ahead of the viewer with spoiler-free on — the
   // episode list masks the same title (see maskedName in episodes.tsx).
   const showsName = isResume && !(spoilerFree && resume?.isNext)
-  const captionName = showsName ? resumeEpisodeName : undefined
+  const captionName = showsName ? targetEpisodeName : undefined
 
   // Stable identity, and a no-op when the values are unchanged, so the reader's
   // effect can't drive a setState → re-render loop.
@@ -237,6 +239,7 @@ export const SeriesDetailsHero = ({
     const next = playingTarget.episode + 1
     if (next > seasonCount) return
     const target = { season: playingTarget.season, episode: next }
+    if (unairedTarget(series, target, targetSeason)) return
     // The bookmark moves with it. Only the play button and the episode list
     // used to write history, so a night of autoplay left "continue" on the
     // episode it started from.
@@ -253,6 +256,7 @@ export const SeriesDetailsHero = ({
     seasonCount,
     series,
     startPlayback,
+    targetSeason,
   ])
 
   // Watched to the credits: tick it off, so "continue" moves past it instead
@@ -341,6 +345,7 @@ export const SeriesDetailsHero = ({
         playTarget={playTarget}
         isResume={isResume}
         isNext={isResume && resume?.isNext === true}
+        seasonEpisodes={targetSeason}
         onEnded={handleEnded}
         onFinished={handleFinished}
         selfHost={

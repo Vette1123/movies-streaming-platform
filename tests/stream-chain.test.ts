@@ -1,4 +1,8 @@
-import { embeddedHosts, wrappedSlots } from '@/scripts/lib/stream-chain.mjs'
+import {
+  embeddedHosts,
+  rescueSlotsAfter,
+  wrappedSlots,
+} from '@/scripts/lib/stream-chain.mjs'
 import { describe, expect, it } from 'vitest'
 
 /**
@@ -27,6 +31,18 @@ describe('embeddedHosts', () => {
 
   it('is empty for a page that is its own player', () => {
     expect(embeddedHosts(OWN_PLAYER)).toEqual([])
+  })
+})
+
+describe('rescueSlotsAfter', () => {
+  it('is the next slots after the default', () => {
+    expect(rescueSlotsAfter([1, 2, 3, 4, 5], 1, 2)).toEqual([2, 3])
+  })
+
+  // The site stops at the last server; this list used to start over.
+  it('ends with the list, as the site does', () => {
+    expect(rescueSlotsAfter([1, 2, 3, 4, 5], 4, 2)).toEqual([5])
+    expect(rescueSlotsAfter([1, 2], 2, 2)).toEqual([])
   })
 })
 
