@@ -402,7 +402,17 @@ export const SITEMAP_SECTIONS = {
       generateCollectionUrls(),
       generatePersonUrls(),
     ])
-    return [...staticRoutes(), ...collections, ...people].sort(byPriority)
+    const pastCollections = ledgerSitemapEntries(
+      { collection: LEDGER.collection, gone: LEDGER.gone },
+      new Set(collections.map(({ url }) => url)),
+      baseUrl
+    )
+    return [
+      ...staticRoutes(),
+      ...collections,
+      ...pastCollections,
+      ...people,
+    ].sort(byPriority)
   },
   movies: currentTitles.movie,
   tv: currentTitles.tv,

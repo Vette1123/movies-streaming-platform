@@ -5,11 +5,18 @@ import { isTitleBlocked } from '@/lib/blocked-titles'
 export interface SitemapLedger {
   movie?: number[]
   tv?: number[]
+  collection?: number[]
   /** Ids TMDB has deleted (scripts/lib/sitemap-ledger.mjs): never listed. */
-  gone?: { movie?: number[]; tv?: number[] }
+  gone?: { movie?: number[]; tv?: number[]; collection?: number[] }
 }
 
-const PATHS = { movie: '/movies', tv: '/tv-shows' } as const
+const PATHS = {
+  movie: '/movies',
+  tv: '/tv-shows',
+  collection: '/collection',
+} as const
+
+type LedgerType = keyof typeof PATHS
 
 /**
  * The day every film and person page last changed in a way a reader or a
@@ -40,9 +47,23 @@ export const SERIES_PAGES_CHANGED_AT = '2026-12-28'
  */
 export const COLLECTION_PAGES_CHANGED_AT = '2027-01-02'
 
-/** The date a title page of this type last really changed. */
-export const titleChangedAt = (type: 'movie' | 'tv') =>
-  type === 'tv' ? SERIES_PAGES_CHANGED_AT : DETAIL_PAGES_CHANGED_AT
+const CHANGED_AT = {
+  movie: DETAIL_PAGES_CHANGED_AT,
+  tv: SERIES_PAGES_CHANGED_AT,
+  collection: COLLECTION_PAGES_CHANGED_AT,
+}
+
+/** The date a page of this type last really changed. */
+export const titleChangedAt = (type: LedgerType) => CHANGED_AT[type]
+
+/** The ids of `type` still worth a link: not deleted by TMDB, not taken down. */
+export function ledgerIds(ledger: SitemapLedger, type: LedgerType): number[] {
+  const gone = new Set(ledger.gone?.[type] ?? [])
+  return (ledger[type] ?? []).filter(
+    (id) =>
+      !gone.has(id) && (type === 'collection' || !isTitleBlocked(type, id))
+  )
+}
 
 /**
  * The titles a past sitemap advertised that this build's lists no longer
@@ -54,10 +75,8 @@ export function ledgerSitemapEntries(
   listed: ReadonlySet<string>,
   baseUrl: string
 ): MetadataRoute.Sitemap {
-  return (['movie', 'tv'] as const).flatMap((type) => {
-    const gone = new Set(ledger.gone?.[type] ?? [])
-    return (ledger[type] ?? [])
-      .filter((id) => !gone.has(id) && !isTitleBlocked(type, id))
+  return (['movie', 'tv', 'collection'] as const).flatMap((type) =>
+    ledgerIds(ledger, type)
       .map((id) => `${baseUrl}${PATHS[type]}/${id}`)
       .filter((url) => !listed.has(url))
       .map((url) => ({
@@ -66,7 +85,7 @@ export function ledgerSitemapEntries(
         changeFrequency: 'monthly' as const,
         priority: 0.5,
       }))
-  })
+  )
 }
 
 /**

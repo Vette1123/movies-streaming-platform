@@ -21,6 +21,12 @@ vi.mock('@/services/movies', () => ({
   getPopularMovies: vi.fn(),
 }))
 
+const ledger = vi.hoisted(() => ({
+  collection: [] as number[],
+  gone: { collection: [] as number[] },
+}))
+vi.mock('@/data/sitemap-ledger.json', () => ({ default: ledger }))
+
 const film = (release_date?: string) => ({ title: 'A film', release_date })
 
 describe('the line under a franchise on /collections', () => {
@@ -93,6 +99,39 @@ describe('getFranchises', () => {
   it.each([0, 1])('stops the build when only %i of 4 load', async (loaded) => {
     await expect(load(loaded)).rejects.toThrow(`${loaded} of 4`)
   })
+
+  // 172 franchises a search engine had been shown were on no page and in no
+  // sitemap on 2027-01-02: the films that led to them had left today's lists.
+  it('keeps the ones today’s films no longer reach, most popular first', async () => {
+    Object.assign(ledger, {
+      collection: [20, 5, 6],
+      gone: { collection: [6] },
+    })
+    const popularity: Record<string, number[]> = {
+      5: [3, 25],
+      10: [1, 9],
+      20: [70],
+    }
+    await load(4)
+    vi.mocked(getCollectionById).mockImplementation(
+      async (id) =>
+        ({
+          id: Number(id),
+          parts: (popularity[id] ?? []).map((p) => ({ popularity: p })),
+        }) as never
+    )
+    expect((await getFranchises()).map(({ id }) => id)).toEqual([
+      20, 5, 10, 30, 40,
+    ])
+  })
+})
+
+// The index names only what the sitemap names, and the other way round.
+it('reads the same ledger for the index and the sitemap', () => {
+  const core = readFileSync('lib/sitemap-sections.ts', 'utf8')
+  expect(core).toMatch(
+    /ledgerSitemapEntries\(\s*\{ collection: LEDGER\.collection/
+  )
 })
 
 // The range `pnpm seo:verify` holds the live page to: 144 shipped first.

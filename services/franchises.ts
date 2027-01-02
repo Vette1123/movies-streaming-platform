@@ -1,3 +1,4 @@
+import SITEMAP_LEDGER from '@/data/sitemap-ledger.json'
 import {
   getAllTimeTopRatedMovies,
   getCollectionById,
@@ -11,12 +12,9 @@ import {
   buildCollectionStaticParams,
   buildMediaStaticParams,
 } from '@/lib/media-page'
+import { ledgerIds, type SitemapLedger } from '@/lib/sitemap-ledger'
 
-/**
- * The franchises the build bakes a page for, most popular first. Both
- * /collection/[id] and the /collections index read it, so the index lists the
- * pages the build makes.
- */
+/** The franchises the build bakes a page for: those of the films it bakes. */
 export const getFranchiseParams = () =>
   buildCollectionStaticParams(
     () =>
@@ -28,23 +26,32 @@ export const getFranchiseParams = () =>
     getMovieDetailsById
   )
 
+const topPopularity = ({ parts }: CollectionDetails) =>
+  Math.max(0, ...(parts ?? []).map(({ popularity }) => popularity ?? 0))
+
 /**
- * The same franchises with their films. Each request is the one that
- * franchise's own page makes, so the build's fetch cache answers it. One that
- * fails is left out; losing half throws, because a gutted index must not ship.
+ * Every franchise the sitemap lists, with its films, most popular first: the
+ * baked ones, and the ledger's, whose pages the Worker writes. Without those a
+ * franchise lost its only link the day its films left the popular lists. One
+ * that fails is left out; losing half throws, because a gutted index must not
+ * ship.
+ * ponytail: one page for all, 352 on 2027-01-02. Split it when Lighthouse says
+ * it is slow.
  */
 export async function getFranchises(): Promise<CollectionDetails[]> {
-  const params = await getFranchiseParams()
+  const baked = await getFranchiseParams()
+  const past = ledgerIds(SITEMAP_LEDGER as SitemapLedger, 'collection')
+  const ids = [...new Set([...baked.map(({ id }) => id), ...past.map(String)])]
   const settled = await Promise.allSettled(
-    params.map(({ id }) => getCollectionById(id))
+    ids.map((id) => getCollectionById(id))
   )
   const franchises = settled.flatMap((result) =>
     result.status === 'fulfilled' && result.value?.id ? [result.value] : []
   )
-  if (!franchises.length || franchises.length < params.length / 2) {
+  if (!franchises.length || franchises.length < ids.length / 2) {
     throw new Error(
-      `/collections: ${franchises.length} of ${params.length} franchises loaded`
+      `/collections: ${franchises.length} of ${ids.length} franchises loaded`
     )
   }
-  return franchises
+  return franchises.sort((a, b) => topPopularity(b) - topPopularity(a))
 }

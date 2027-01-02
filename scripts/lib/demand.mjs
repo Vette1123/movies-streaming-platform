@@ -42,8 +42,9 @@ export function demandIds({ seen, popular, listed, gone = [], now }) {
  *
  * @param {number[]} ids
  * @param {(id: number) => Promise<object | null>} get
+ * @param {(row: any) => boolean} [keep]
  */
-export async function listableIds(ids, get) {
+export async function listableIds(ids, get, keep = isListable) {
   let failed = 0
   const rows = await mapLimit(ids, CONCURRENCY, (id) =>
     get(id).catch(() => {
@@ -51,5 +52,5 @@ export async function listableIds(ids, get) {
       return null
     })
   )
-  return { ids: ids.filter((_, i) => isListable(rows[i])), failed }
+  return { ids: ids.filter((_, i) => keep(rows[i])), failed }
 }

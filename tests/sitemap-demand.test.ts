@@ -53,4 +53,18 @@ describe('titles the sitemap never learned', () => {
     })
     expect(result).toEqual({ ids: [1], failed: 1 })
   })
+
+  it('takes another rule for what is worth listing', async () => {
+    const rows: Record<number, object | null> = {
+      1: { id: 1, overview: '', parts: [{ id: 9 }] },
+      2: { id: 2, overview: 'A saga.', poster_path: '/a.jpg', parts: [] },
+      3: null,
+    }
+    const result = await listableIds(
+      [1, 2, 3],
+      async (id: number) => rows[id],
+      (row) => row?.parts?.length > 0
+    )
+    expect(result).toEqual({ ids: [1], failed: 0 })
+  })
 })

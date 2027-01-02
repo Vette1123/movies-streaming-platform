@@ -1,4 +1,4 @@
-// Every movie/series id the sitemap has ever advertised, so it never stops.
+// Every movie, series and franchise id the sitemap has ever advertised, so it never stops.
 //
 // The sitemap is built from TMDB lists that move: today's trending, and the
 // similar/recommended rails of whatever is popular this week. Each deploy
@@ -8,15 +8,18 @@
 // "important pages missing in sitemaps" (/tv-shows/321231, /movies/1229031,
 // /tv-shows/330613 on 2026-11-06). Same trap data/people.json fixes for people:
 // never advertise a set taken from a list that moves. Union, never replace.
+//
+// Franchises joined on 2027-01-02: the build finds them through the same films,
+// and Google had shown people 160 the sitemap no longer listed.
 
 /** Sitemap path segment → ledger key. */
-const SECTIONS = { movies: 'movie', 'tv-shows': 'tv' }
+const SECTIONS = { movies: 'movie', 'tv-shows': 'tv', collection: 'collection' }
 
-const DETAIL = /^https?:\/\/[^/]+\/(movies|tv-shows)\/(\d+)$/
+const DETAIL = /^https?:\/\/[^/]+\/(movies|tv-shows|collection)\/(\d+)$/
 
-/** `{ movie: number[], tv: number[] }` — the ids of the detail URLs in `urls`. */
+/** The ids of the detail URLs in `urls`, a set for each ledger key. */
 export function detailIds(urls) {
-  const ids = { movie: new Set(), tv: new Set() }
+  const ids = { movie: new Set(), tv: new Set(), collection: new Set() }
   for (const url of urls) {
     const match = DETAIL.exec(url)
     if (match) ids[SECTIONS[match[1]]].add(Number(match[2]))
@@ -30,11 +33,11 @@ export function detailIds(urls) {
 // before the check cannot bring them back. Only TMDB holding the title again can.
 
 /**
- * @typedef {{ movie: number[], tv: number[] }} Ids
+ * @typedef {{ movie: number[], tv: number[], collection: number[] }} Ids
  * @typedef {Ids & { gone: Ids }} Ledger
  */
 
-const KEYS = /** @type {const} */ (['movie', 'tv'])
+const KEYS = /** @type {const} */ (['movie', 'tv', 'collection'])
 
 /** TMDB popularity from which a title is worth listing (see demand.mjs). */
 export const MIN_POPULARITY = 3
@@ -47,8 +50,8 @@ const goneSet = (ledger, key) => new Set(ledger?.gone?.[key] ?? [])
  */
 export function mergeLedger(ledger, urls) {
   const found = detailIds(urls)
-  const merged = { movie: [], tv: [] }
-  const gone = { movie: [], tv: [] }
+  const merged = { movie: [], tv: [], collection: [] }
+  const gone = { movie: [], tv: [], collection: [] }
   for (const key of KEYS) {
     const dead = goneSet(ledger, key)
     const all = new Set([...(ledger?.[key] ?? []), ...found[key]])
@@ -77,8 +80,10 @@ export function readExport(text) {
 }
 
 // More of the ledger absent than this means a broken export, not deleted
-// titles: 47 days of deletions were 0.05% of it.
+// titles: 47 days of deletions were 0.05% of it. The floor is for franchises:
+// 1% of 352 is 3, and `statusOf` still decides each one.
 const MAX_MISSING_SHARE = 0.01
+const MIN_MISSING = 10
 
 const sorted = (ids) => [...ids].sort((a, b) => a - b)
 
@@ -92,9 +97,13 @@ const sorted = (ids) => [...ids].sort((a, b) => a - b)
  */
 export async function dropDeleted(ledger, key, known, statusOf) {
   const missing = ledger[key].filter((id) => !known.has(id))
-  if (missing.length > ledger[key].length * MAX_MISSING_SHARE)
+  const allowed = Math.max(
+    MIN_MISSING,
+    Math.floor(ledger[key].length * MAX_MISSING_SHARE)
+  )
+  if (missing.length > allowed)
     throw new Error(
-      `${missing.length} of ${ledger[key].length} ${key} ids are not in the export, past ${MAX_MISSING_SHARE * 100}%, so the export is suspect`
+      `${missing.length} of ${ledger[key].length} ${key} ids are not in the export, past the ${allowed} allowed, so the export is suspect`
     )
   const suspects = [...goneSet(ledger, key)].filter((id) => known.has(id))
   const answering = async (ids, status) => {
