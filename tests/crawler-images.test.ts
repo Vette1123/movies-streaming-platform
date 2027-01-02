@@ -1,4 +1,5 @@
 import { createElement } from 'react'
+import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -49,6 +50,13 @@ describe('crawler-facing images', () => {
       'https://image.tmdb.org/t/p/w500/p.jpg'
     )
     expect(getMediaCrawlerImageUrl(null, null)).toBeNull()
+  })
+
+  // Both hubs build their ItemList by hand, and both once named wsrv there.
+  it.each(['people', 'collections'])('/%s lists crawlable images', (hub) => {
+    const page = readFileSync(`app/${hub}/page.tsx`, 'utf8')
+    expect(page).toContain('apiConfig.crawlerImage(')
+    expect(page).not.toContain('getPosterImageURL')
   })
 
   it('a share image is crawlable: Googlebot and X obey robots.txt too', () => {

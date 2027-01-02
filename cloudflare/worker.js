@@ -1762,14 +1762,17 @@ async function handleCollectionFallback(match, request, env, ctx, url) {
     },
     // The films, as anchors in the first byte: without them a crawler that runs
     // no script sees a franchise page that names none of its films.
-    links: films.map((film) => ({
-      href: `/movies/${film.id}`,
-      text: mediaHeading({
-        title: film.title,
-        year: (film.release_date || '').slice(0, 4),
-        kind: 'movie',
-      }),
-    })),
+    links: [
+      ...films.map((film) => ({
+        href: `/movies/${film.id}`,
+        text: mediaHeading({
+          title: film.title,
+          year: (film.release_date || '').slice(0, 4),
+          kind: 'movie',
+        }),
+      })),
+      { href: '/collections', text: 'All movie franchises' },
+    ],
   }
   const page = {
     '@context': 'https://schema.org',
@@ -1785,7 +1788,7 @@ async function handleCollectionFallback(match, request, env, ctx, url) {
     page,
     breadcrumbJsonLd([
       { name: 'Home', url: `${siteUrl}/` },
-      { name: 'Movies', url: `${siteUrl}/movies` },
+      { name: 'Movie franchises', url: `${siteUrl}/collections` },
       { name: collection.name, url: meta.canonical },
     ]),
     {

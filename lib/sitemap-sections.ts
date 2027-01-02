@@ -23,6 +23,7 @@ import {
   buildMediaSitemapEntries,
 } from '@/lib/media-page'
 import {
+  COLLECTION_PAGES_CHANGED_AT,
   DETAIL_PAGES_CHANGED_AT,
   titleChangedAt,
   ledgerShards,
@@ -70,14 +71,20 @@ const sitemapImage = (path: string) => apiConfig.crawlerImage(path)
 // The poster IS worth advertising. These pages are one large image each and
 // Google Images is a discovery channel this site was not in; the URL comes free
 // with the list request the prerender already makes.
+const CHANGED_AT = {
+  '/movies': titleChangedAt('movie'),
+  '/tv-shows': titleChangedAt('tv'),
+  '/collection': COLLECTION_PAGES_CHANGED_AT,
+}
+
 const mediaSitemapUrls = async (
-  pathPrefix: string,
+  pathPrefix: keyof typeof CHANGED_AT,
   params: () => Promise<{ id: string; posterPath?: string }[]>
 ): Promise<MetadataRoute.Sitemap> => {
   try {
     return (await params()).map(({ id, posterPath }) => ({
       url: `${baseUrl}${pathPrefix}/${id}`,
-      lastModified: titleChangedAt(pathPrefix === '/tv-shows' ? 'tv' : 'movie'),
+      lastModified: CHANGED_AT[pathPrefix],
       changeFrequency: 'monthly' as const,
       priority: 0.7,
       ...(posterPath ? { images: [sitemapImage(posterPath)] } : {}),
@@ -115,7 +122,7 @@ const generateTVShowUrls = (): Promise<MetadataRoute.Sitemap> =>
 // priority than a baked page because that is the truth: these are the second
 // ring out. See buildLinkedMediaIds.
 const linkedMediaUrls = (
-  pathPrefix: string,
+  pathPrefix: keyof typeof CHANGED_AT,
   baseParams: () => Promise<{ id: string }[]>,
   getDetails: Parameters<typeof buildLinkedMediaIds>[1]
 ): Promise<MetadataRoute.Sitemap> =>
@@ -321,6 +328,12 @@ export function staticRoutes(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly' as const,
       priority: 0.7,
     })),
+    {
+      url: `${baseUrl}/collections`,
+      lastModified: CONTENT_REFRESHED_AT,
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
+    },
     {
       url: `${baseUrl}/people`,
       lastModified: CONTENT_REFRESHED_AT,

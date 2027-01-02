@@ -1,4 +1,5 @@
 import React from 'react'
+import Link from 'next/link'
 import { Layers } from 'lucide-react'
 
 import { CollectionDetails } from '@/types/collection'
@@ -72,7 +73,7 @@ export function CollectionView({
       <JsonLd
         data={breadcrumbJsonLd([
           { name: 'Home', url: '/' },
-          { name: 'Movies', url: '/movies' },
+          { name: 'Movie franchises', url: '/collections' },
           { name: collection.name, url: `/collection/${collection.id}` },
         ])}
       />
@@ -139,7 +140,7 @@ export function CollectionView({
             </p>
           )}
           <p className="mt-3 text-xs font-medium text-white/50">
-            {parts.length} {pluralize(parts.length, 'title')}
+            {parts.length} {pluralize(parts.length, 'movie')}
           </p>
         </div>
       </section>
@@ -164,6 +165,12 @@ export function CollectionView({
             </li>
           ))}
         </ol>
+        <Link
+          href="/collections"
+          className="mt-10 inline-block py-2 text-sm font-medium underline underline-offset-4 transition-colors hover:text-cyan-200"
+        >
+          All movie franchises
+        </Link>
       </section>
     </main>
   )

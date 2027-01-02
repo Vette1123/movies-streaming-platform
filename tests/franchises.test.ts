@@ -1,0 +1,108 @@
+import { getFranchises } from '@/services/franchises'
+import {
+  getAllTimeTopRatedMovies,
+  getCollectionById,
+  getLatestTrendingMovies,
+  getMovieDetailsById,
+  getPopularMovies,
+} from '@/services/movies'
+import { readFileSync } from 'node:fs'
+import { describe, expect, it, vi } from 'vitest'
+
+import { franchiseFacts } from '@/lib/collection-intro'
+import { buildCollectionStaticParams } from '@/lib/media-page'
+
+vi.mock('@/services/movies', () => ({
+  getAllTimeTopRatedMovies: vi.fn(),
+  getCollectionById: vi.fn(),
+  getLatestTrendingMovies: vi.fn(),
+  getMovieDetailsById: vi.fn(),
+  getPopularMovies: vi.fn(),
+}))
+
+const film = (release_date?: string) => ({ title: 'A film', release_date })
+
+describe('the line under a franchise on /collections', () => {
+  it.each([
+    [
+      '9 movies',
+      '1977–2019',
+      [...Array(7).fill(film('1999-05-19')), film('2019-12-18'), film('1977')],
+    ],
+    ['2 movies', '2026', [film('2026-01-01'), film('2026-09-01')]],
+    ['1 movie', '2024', [film('2024-03-01')]],
+    // A sequel nobody has dated yet, and a franchise with no date at all.
+    ['2 movies', '2024', [film('2024-03-01'), film('')]],
+    ['2 movies', '', [film(''), film(undefined)]],
+  ])('%s %s', (count, years, parts) => {
+    expect(franchiseFacts(parts)).toEqual({ count, years })
+  })
+
+  // Seen on a 390px phone as "6 movies, 2012–" over "2027", and under an
+  // Arabic name as "movies, 1954–1959 2".
+  it('keeps the years on one line and its words in order', () => {
+    const tile = readFileSync(
+      'components/collection/franchise-tile.tsx',
+      'utf8'
+    )
+    expect(tile).toContain('<span className="whitespace-nowrap">{years}</span>')
+    expect(tile).toMatch(/<bdi>\s+\{count\}/)
+  })
+})
+
+it('lists each franchise once, by its most popular film', async () => {
+  const details: Record<string, object> = {
+    1: { belongs_to_collection: { id: 10 }, popularity: 5 },
+    2: { belongs_to_collection: { id: 20 }, popularity: 40 },
+    3: { belongs_to_collection: { id: 10 }, popularity: 90 },
+    4: { belongs_to_collection: null, popularity: 500 },
+    5: { belongs_to_collection: { id: 30 } },
+  }
+  const params = await buildCollectionStaticParams(
+    async () => ['1', '2', '3', '4', '5', 'gone'].map((id) => ({ id })),
+    async (id) => {
+      if (!details[id]) throw new Error('404')
+      return details[id]
+    }
+  )
+  expect(params).toEqual([{ id: '10' }, { id: '20' }, { id: '30' }])
+})
+
+describe('getFranchises', () => {
+  const load = (loaded: number) => {
+    const films = { results: [1, 2, 3, 4].map((id) => ({ id })) }
+    vi.mocked(getPopularMovies).mockResolvedValue(films as never)
+    vi.mocked(getAllTimeTopRatedMovies).mockResolvedValue(films as never)
+    vi.mocked(getLatestTrendingMovies).mockResolvedValue(films as never)
+    vi.mocked(getMovieDetailsById).mockImplementation(
+      async (id) =>
+        ({ belongs_to_collection: { id: Number(id) * 10 } }) as never
+    )
+    vi.mocked(getCollectionById).mockImplementation(async (id) => {
+      if (Number(id) > loaded * 10) throw new Error('503')
+      return { id: Number(id), name: 'Saga', parts: [] } as never
+    })
+    return getFranchises()
+  }
+
+  it('leaves out one that fails', async () => {
+    expect((await load(3)).map(({ id }) => id)).toEqual([10, 20, 30])
+  })
+
+  it.each([0, 1])('stops the build when only %i of 4 load', async (loaded) => {
+    await expect(load(loaded)).rejects.toThrow(`${loaded} of 4`)
+  })
+})
+
+// Linked only from their own films and the sitemap, 35 of 57 franchise pages
+// were crawled and not indexed.
+it('links the index from every page and every franchise page', () => {
+  const has = (file: string, text: string) =>
+    expect(readFileSync(file, 'utf8')).toContain(text)
+  has('components/layouts/footer.tsx', "{ href: '/collections',")
+  has('components/collection/collection-view.tsx', 'href="/collections"')
+  has('cloudflare/worker.js', "{ href: '/collections', text:")
+  has('lib/sitemap-sections.ts', '${baseUrl}/collections`')
+  has('public/_headers', '\n/collections\n')
+  has('scripts/cf-waf-setup.mjs', 'path eq "/collections"')
+})

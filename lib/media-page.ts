@@ -296,24 +296,36 @@ export async function buildLinkedMediaIds(
 // the current ~827 prerendered movies yield roughly 227 collection pages.
 // Fetchers are injected rather than imported so this module stays free of
 // service imports, matching buildMediaStaticParams above.
+//
+// Most popular first, by each franchise's most popular film: /collections shows
+// them in this order.
 export async function buildCollectionStaticParams(
   movieParams: () => Promise<{ id: string }[]>,
-  getMovieDetails: (
-    id: string
-  ) => Promise<{ belongs_to_collection?: { id: number } | null } | undefined>
+  getMovieDetails: (id: string) => Promise<
+    | {
+        belongs_to_collection?: { id: number } | null
+        popularity?: number
+      }
+    | undefined
+  >
 ): Promise<{ id: string }[]> {
   try {
     const movies = await movieParams()
     const settled = await Promise.allSettled(
       movies.map((m) => getMovieDetails(m.id))
     )
-    const ids = new Set<string>()
+    const popularity = new Map<string, number>()
     for (const res of settled) {
       if (res.status !== 'fulfilled') continue
       const collectionId = res.value?.belongs_to_collection?.id
-      if (collectionId) ids.add(String(collectionId))
+      if (!collectionId) continue
+      const id = String(collectionId)
+      popularity.set(
+        id,
+        Math.max(popularity.get(id) ?? 0, res.value?.popularity ?? 0)
+      )
     }
-    return Array.from(ids, (id) => ({ id }))
+    return [...popularity].sort(([, a], [, b]) => b - a).map(([id]) => ({ id }))
   } catch {
     return []
   }
