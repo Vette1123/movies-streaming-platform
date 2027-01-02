@@ -35,6 +35,10 @@ export function demandIds({ seen, popular, listed, gone = [], now }) {
   return [...new Set([...seen, ...due])].filter((id) => !held.has(id))
 }
 
+/** A franchise page writes its own intro, so it needs no synopsis, only films. */
+export const isListableFranchise = (row) =>
+  Boolean(row?.parts?.length && !row.parts.some(({ adult }) => adult))
+
 /**
  * The ids whose page would have something on it. `get(id)` resolves to TMDB's
  * detail row, or null for a title it does not hold, and throws on anything else.

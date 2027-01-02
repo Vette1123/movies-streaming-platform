@@ -10,7 +10,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 
-import { demandIds, listableIds } from './lib/demand.mjs'
+import { demandIds, listableIds, isListableFranchise } from './lib/demand.mjs'
 import { liveSitemapUrls } from './lib/indexnow.mjs'
 import { newReleaseUrls } from './lib/new-releases.mjs'
 import {
@@ -21,6 +21,7 @@ import {
 import {
   detailIds,
   dropDeleted,
+  LEDGER_KEYS,
   mergeLedger,
   readExport,
 } from './lib/sitemap-ledger.mjs'
@@ -179,9 +180,6 @@ async function seenUrls() {
   return (await Promise.all(read)).flat()
 }
 
-// A franchise page writes its own intro, so it needs no synopsis, only a film.
-const hasFilms = (row) => row?.parts?.length > 0
-
 // --demand: add titles search engines already show, and TMDB's popular ones a
 // seventh at a time (its export ranks no franchise). See scripts/lib/demand.mjs.
 if (process.argv.includes('--demand')) {
@@ -191,7 +189,7 @@ if (process.argv.includes('--demand')) {
   for (const [type, section, keep] of [
     ['movie', 'movies'],
     ['tv', 'tv-shows'],
-    ['collection', 'collection', hasFilms],
+    ['collection', 'collection', isListableFranchise],
   ]) {
     const ranked = type !== 'collection'
     const { popular } = await exportOf(type).catch((error) => {
@@ -254,7 +252,7 @@ if (process.argv.includes('--drop-deleted')) {
       `[sitemap-ledger] checked all ${listed} ${type} ids against ${name} (${ids.size} titles); deleted: ${deleted.join(', ') || 'none'}; back: ${returned.join(', ') || 'none'}`
     )
   }
-  for (const type of ['movie', 'tv', 'collection']) {
+  for (const type of LEDGER_KEYS) {
     try {
       await check(type)
     } catch (error) {
@@ -267,7 +265,7 @@ if (process.argv.includes('--drop-deleted')) {
   }
 }
 const count = (l) =>
-  ['movie', 'tv', 'collection'].reduce((n, key) => n + (l[key]?.length ?? 0), 0)
+  LEDGER_KEYS.reduce((n, key) => n + (l[key]?.length ?? 0), 0)
 await writeFile(FILE, `${JSON.stringify(after)}\n`)
 console.log(
   `[sitemap-ledger] ${urls.length} live URLs; ledger ${count(before)} → ${count(after)} titles`

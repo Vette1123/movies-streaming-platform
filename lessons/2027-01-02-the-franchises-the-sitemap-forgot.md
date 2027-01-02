@@ -5,7 +5,8 @@
 - Franchises joined `data/sitemap-ledger.json`, next to movies and series. Once the sitemap has
   listed one, or a search engine has shown it, it stays listed until TMDB deletes it.
 - `/collections` lists the same set as `core.xml`: 353 on 2027-01-02, up from 182. The extra pages
-  are written by the Worker, so they cost no files against the 20,000 cap.
+  are written by the Worker, so they cost no files against the 20,000 cap. The page is 1.2 MB of
+  HTML at that size. Google reads 2 MB, so it has to be split before about 600 franchises.
 - Before, both were rebuilt on every deploy from the films in today's popular lists. Google had
   shown people 160 franchise pages that were in no sitemap and had no link from the index.
 - The daily Ratings job already ran the ledger script, so new and deleted franchises need no new job.

@@ -37,7 +37,7 @@ export function detailIds(urls) {
  * @typedef {Ids & { gone: Ids }} Ledger
  */
 
-const KEYS = /** @type {const} */ (['movie', 'tv', 'collection'])
+export const LEDGER_KEYS = /** @type {const} */ (['movie', 'tv', 'collection'])
 
 /** TMDB popularity from which a title is worth listing (see demand.mjs). */
 export const MIN_POPULARITY = 3
@@ -52,7 +52,7 @@ export function mergeLedger(ledger, urls) {
   const found = detailIds(urls)
   const merged = { movie: [], tv: [], collection: [] }
   const gone = { movie: [], tv: [], collection: [] }
-  for (const key of KEYS) {
+  for (const key of LEDGER_KEYS) {
     const dead = goneSet(ledger, key)
     const all = new Set([...(ledger?.[key] ?? []), ...found[key]])
     merged[key] = [...all].filter((id) => !dead.has(id)).sort((a, b) => a - b)

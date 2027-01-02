@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { franchiseFacts } from '@/lib/collection-intro'
 import { buildCollectionStaticParams } from '@/lib/media-page'
+import { SITEMAP_SECTIONS } from '@/lib/sitemap-sections'
 import { metadata } from '@/app/collections/page'
 
 vi.mock('@/services/movies', () => ({
@@ -100,8 +101,8 @@ describe('getFranchises', () => {
     await expect(load(loaded)).rejects.toThrow(`${loaded} of 4`)
   })
 
-  // 172 franchises a search engine had been shown were on no page and in no
-  // sitemap on 2027-01-02: the films that led to them had left today's lists.
+  // Google had shown 160 franchises that were on no page and in no sitemap on
+  // 2027-01-02: the films that led to them had left today's lists.
   it('keeps the ones today’s films no longer reach, most popular first', async () => {
     Object.assign(ledger, {
       collection: [20, 5, 6],
@@ -127,11 +128,31 @@ describe('getFranchises', () => {
 })
 
 // The index names only what the sitemap names, and the other way round.
-it('reads the same ledger for the index and the sitemap', () => {
-  const core = readFileSync('lib/sitemap-sections.ts', 'utf8')
-  expect(core).toMatch(
-    /ledgerSitemapEntries\(\s*\{ collection: LEDGER\.collection/
+it('lists the same franchises on the index and in the sitemap', async () => {
+  Object.assign(ledger, { collection: [20, 5, 6], gone: { collection: [6] } })
+  const films = { results: [1, 2].map((id) => ({ id })) }
+  for (const list of [
+    getPopularMovies,
+    getAllTimeTopRatedMovies,
+    getLatestTrendingMovies,
+  ])
+    vi.mocked(list).mockResolvedValue(films as never)
+  vi.mocked(getMovieDetailsById).mockImplementation(
+    async (id) => ({ belongs_to_collection: { id: Number(id) * 10 } }) as never
   )
+  vi.mocked(getCollectionById).mockImplementation(
+    async (id) => ({ id: Number(id), parts: [] }) as never
+  )
+  const index = (await getFranchises()).map(({ id }) => `/collection/${id}`)
+  const listed = (await SITEMAP_SECTIONS.core())
+    .map(({ url }) => new URL(url).pathname)
+    .filter((path) => path.startsWith('/collection/'))
+  expect(index.toSorted()).toEqual([
+    '/collection/10',
+    '/collection/20',
+    '/collection/5',
+  ])
+  expect(listed.toSorted()).toEqual(index.toSorted())
 })
 
 // The range `pnpm seo:verify` holds the live page to: 144 shipped first.

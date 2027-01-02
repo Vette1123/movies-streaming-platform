@@ -35,8 +35,8 @@ const topPopularity = ({ parts }: CollectionDetails) =>
  * franchise lost its only link the day its films left the popular lists. One
  * that fails is left out; losing half throws, because a gutted index must not
  * ship.
- * ponytail: one page for all, 352 on 2027-01-02. Split it when Lighthouse says
- * it is slow.
+ * ponytail: one page for all, 1.2 MB for 353 on 2027-01-02. Google reads 2 MB
+ * and `pnpm seo:verify` fails there, so split it before 600.
  */
 export async function getFranchises(): Promise<CollectionDetails[]> {
   const baked = await getFranchiseParams()

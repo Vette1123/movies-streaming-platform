@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { demandIds, listableIds, SLICES } from '../scripts/lib/demand.mjs'
+import {
+  demandIds,
+  isListableFranchise,
+  listableIds,
+  SLICES,
+} from '../scripts/lib/demand.mjs'
 
 const DAY = 86_400_000
 const now = Date.UTC(2026, 11, 31)
@@ -54,16 +59,23 @@ describe('titles the sitemap never learned', () => {
     expect(result).toEqual({ ids: [1], failed: 1 })
   })
 
-  it('takes another rule for what is worth listing', async () => {
+  it('lists a franchise for its films, none of them adult', async () => {
     const rows: Record<number, object | null> = {
-      1: { id: 1, overview: '', parts: [{ id: 9 }] },
+      1: { id: 1, overview: '', parts: [{ id: 9, adult: false }] },
       2: { id: 2, overview: 'A saga.', poster_path: '/a.jpg', parts: [] },
       3: null,
+      4: {
+        id: 4,
+        parts: [
+          { id: 9, adult: false },
+          { id: 10, adult: true },
+        ],
+      },
     }
     const result = await listableIds(
-      [1, 2, 3],
+      [1, 2, 3, 4],
       async (id: number) => rows[id],
-      (row) => row?.parts?.length > 0
+      isListableFranchise
     )
     expect(result).toEqual({ ids: [1], failed: 0 })
   })
