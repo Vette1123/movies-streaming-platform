@@ -14,6 +14,8 @@ Pages:
 /tv-shows/genre/<slug> — TV genre pages
 /movies/year/<year> — Movies by year
 /tv-shows/year/<year> — TV by year
+/movies/country/<slug> — Movies by country of origin
+/tv-shows/country/<slug> — TV by country of origin (Korean, Chinese, Thai and 18 more)
 /movies/<id> — Movie detail page: cast, trailer, similar, recommendations, ratings (IMDb, Rotten Tomatoes, Metacritic, TMDB), where to watch
 /tv-shows/<id> — TV series detail page
 /collection/<id> — Franchise / collection pages

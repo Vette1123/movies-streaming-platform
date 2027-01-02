@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 // public/sw.js caches the RSC payloads a client navigation fetches. Next's
@@ -91,6 +91,21 @@ function loadWorker(network: (url: string) => string) {
 
   return { request, entries }
 }
+
+// Static Assets redirects /offline.html to /offline (html_handling), and a
+// browser refuses a redirected response as the answer to a page load: offline
+// visitors got "This site can't be reached" until 2027-01-02.
+describe('sw.js offline page', () => {
+  it('is stored from the address that answers it, not one that redirects', () => {
+    const url = SOURCE.match(/const OFFLINE_URL = '([^']+)'/)?.[1]
+
+    expect(url).toBeDefined()
+    expect(url).not.toMatch(/\.html$|\/$/)
+    expect(existsSync(new URL(`../public${url}.html`, import.meta.url))).toBe(
+      true
+    )
+  })
+})
 
 describe('sw.js RSC payload cache', () => {
   it('never answers one URL with a response that names another', async () => {

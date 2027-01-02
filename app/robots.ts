@@ -104,14 +104,16 @@ export default function robots(): MetadataRoute.Robots {
         crawlDelay: 20,
       },
       // Bing feeds DuckDuckGo and Yahoo too, so it is the second search engine
-      // that matters, and it reported sitemap pages as missing. At 20 seconds a
-      // full pass over the ~48,000-URL sitemap took 11 days; at 10 it is under
-      // 6, and 8,640/day is still under 9% of the invocation cap.
+      // that matters, and it reported sitemap pages as missing. The number is
+      // a full pass over the sitemap: at 10 seconds (8,640/day) the 123,448
+      // URLs of 2027-01-02 need 14 days, and Bing already reached 8,185 on its
+      // busiest day. At 5 a pass is 7 days. Just over half of what it crawls is
+      // a Worker invocation, so a doubled crawl costs ~5% of the daily cap.
       {
         userAgent: ['Bingbot', 'DuckDuckBot'],
         allow: CRAWL_ALLOW,
         disallow: CRAWL_DISALLOW,
-        crawlDelay: 10,
+        crawlDelay: 5,
       },
       // Welcome on pages, refused on /api/: Claude-SearchBot called ~4,000
       // distinct /api/media/ ids a day and fetched no page. Same shape as the

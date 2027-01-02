@@ -149,6 +149,12 @@ describe('buildTitleProse', () => {
     expect(t).toContain(
       'How many episodes are there in total? Desire in Reverie ran for 1 season and 24 episodes, and ended on 8 December 2026.'
     )
+    // "this city never sleeps hkdrama": Bing, 2027-01-02.
+    expect(
+      text(
+        buildTitleProse({ ...cdrama, countries: ['HK'], network: 'TVB Jade' })
+      )
+    ).toContain('a Hong Kong drama TV series (hkdrama)')
     const thai = text(buildTitleProse({ ...cdrama, countries: ['TH'] }))
     expect(thai).toContain('a Thai drama TV series')
     expect(thai).not.toContain('(')
