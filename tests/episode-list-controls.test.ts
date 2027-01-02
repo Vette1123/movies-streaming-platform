@@ -89,10 +89,9 @@ describe('the episode list for a keyboard or a remote', () => {
   it('keeps its place when a pressed button leaves the page', () => {
     expect(list).toMatch(/const showAll = [\s\S]*?querySelector\('button'\)/)
     expect(list).toMatch(/const showFewer = [\s\S]*?tab\?\.focus\(/)
-    // An episode that has not aired has no button but the one that goes.
+    // Every card keeps a button under the mask, an unaired one included.
     expect(list).toMatch(
-      /button !== event\.currentTarget[\s\S]*?\(other \?\? card\)\?\.focus\(\)[\s\S]*?onReveal\(\)/
+      /button !== event\.currentTarget[\s\S]*?other\?\.focus\(\)[\s\S]*?onReveal\(\)/
     )
-    expect(list).toMatch(/<li\s+key=\{episode\.id\}\s+tabIndex=\{-1\}/)
   })
 })

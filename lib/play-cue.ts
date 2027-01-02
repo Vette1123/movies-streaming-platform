@@ -6,6 +6,8 @@
 // name are built together so they always start with the same verb — speech
 // control users say what they see.
 
+import { withEpisode } from '@/lib/airing'
+
 export interface PlayCueInput {
   title: string
   /** Series only: the episode a press will start. */
@@ -17,6 +19,8 @@ export interface PlayCueInput {
    * which starts from the top: "Watch", not "Resume".
    */
   isNext?: boolean
+  /** When the target airs ("Airs tomorrow"), if it is not out yet. */
+  airs?: string | null
 }
 
 export interface PlayCue {
@@ -29,8 +33,13 @@ export function playCue({
   target,
   isResume,
   isNext,
+  airs,
 }: PlayCueInput): PlayCue {
   if (!target) return { text: 'Watch Now', label: `Watch ${title}` }
+  if (airs) {
+    const text = withEpisode(airs, `S${target.season} · E${target.episode}`)
+    return { text, label: `${text}, ${title}` }
+  }
   const verb = isResume && !isNext ? 'Resume' : 'Watch'
   return {
     text: `${verb} S${target.season} · E${target.episode}`,

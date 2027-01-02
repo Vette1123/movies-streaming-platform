@@ -18,6 +18,8 @@ import {
 import { signInHref } from '@/lib/account'
 import { trackPlayerFailed, trackSupportCtaClicked } from '@/lib/analytics'
 import {
+  mayHopAfterStall,
+  rescueNoticeText,
   SILENT_REPORT_MS,
   silentIsFailure,
   silentNoticeText,
@@ -101,15 +103,26 @@ function Bar({
  * A caption, not a pill. It wore the same rounded shape as the two buttons
  * under it, so viewers tapped the sentence and nothing happened (PostHog, Dec
  * 2026). Only what can be pressed is shaped like a button here.
+ *
+ * Always mounted, and empty until there is something to say: a screen reader
+ * announces a change inside a status region, not one that arrives with its text.
  */
-function StallNotice({ children }: { children: React.ReactNode }) {
+function StallNotice({ children }: { children: string | null }) {
   return (
     <span
       role="status"
-      className="inline-flex max-w-full items-center gap-1.5 rounded-sm bg-black/70 px-2 py-0.5 text-xs font-medium text-amber-200"
+      className={
+        children
+          ? 'inline-flex max-w-full items-center gap-1.5 rounded-sm bg-black/70 px-2 py-0.5 text-xs font-medium text-amber-200'
+          : 'sr-only'
+      }
     >
-      <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
-      <span>{children}</span>
+      {children ? (
+        <>
+          <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
+          <span>{children}</span>
+        </>
+      ) : null}
     </span>
   )
 }
@@ -231,6 +244,29 @@ function triggerClass(onHouse: boolean, open: boolean): string {
   )
 }
 
+/** The line above the picture: a dead end, a rescue under way, or nothing. */
+function stallNotice(input: {
+  dead: boolean
+  rescuing: boolean
+  hops: number
+}): string | null {
+  if (input.dead) return stallNoticeText(input.hops)
+  return input.rescuing ? rescueNoticeText(input.hops) : null
+}
+
+/**
+ * Today's trial, where there is one to offer. A spent one is named at a dead
+ * end only: under a silent frame it would be a pill that leads nowhere.
+ */
+function trialOffer(
+  status: 'available' | 'active' | 'used' | 'none',
+  input: { reelyUp: boolean; dead: boolean }
+): 'available' | 'used' | null {
+  if (!input.reelyUp) return null
+  if (status === 'available') return status
+  return status === 'used' && input.dead ? status : null
+}
+
 /** What the house row says, by where this visitor stands with it. */
 function houseSubtitleFor(
   status: 'available' | 'active' | 'used' | 'none',
@@ -294,13 +330,18 @@ export function SourceSwitcher({
   className?: string
 }) {
   const { source, sources, select, next, advance } = control
-  const [autoHopped, setAutoHopped] = React.useState(false)
+  const [hops, setHops] = React.useState(0)
+  // WHERE the last automatic hop went, until that server paints or stalls. An
+  // id, like `stalledId`: a viewer who picks another server meanwhile must not
+  // read that their own pick did not answer.
+  const [rescueId, setRescueId] = React.useState<string | null>(null)
+  if (loaded && rescueId) setRescueId(null)
   // WHICH provider went quiet, not a boolean: comparing it to the current one
   // both derives `stalled` and clears it on a switch, with no second effect
   // resetting a flag — which is the version that raced.
   const [stalledId, setStalledId] = React.useState<string | null>(null)
   const [open, setOpen] = React.useState(false)
-  const hopped = React.useRef(false)
+  const hopped = React.useRef(0)
   const currentId = source?.id ?? null
 
   React.useEffect(() => {
@@ -310,12 +351,14 @@ export function SourceSwitcher({
     const timer = setTimeout(() => {
       setStalledId(currentId)
       if (currentId) trackPlayerFailed({ source: currentId, reason: 'stall' })
-      // The one automatic hop. The guard is a ref because it has to be read and
-      // written in the same tick as the call it protects — a state read here
-      // would still hold the previous value and hop twice.
-      if (hopped.current || !next) return
-      hopped.current = true
-      setAutoHopped(true)
+      // The automatic hop (MAX_STALL_HOPS). The count is a ref because it has
+      // to be read and written in the same tick as the call it protects — a
+      // state read here would still hold the previous value and hop too often.
+      const hop = mayHopAfterStall(hopped.current, next !== null)
+      setRescueId(hop && next ? next.id : null)
+      if (!hop) return
+      hopped.current += 1
+      setHops(hopped.current)
       advance()
     }, STALL_MS)
     return () => clearTimeout(timer)
@@ -323,6 +366,11 @@ export function SourceSwitcher({
 
   const stalled = !loaded && stalledId !== null && stalledId === currentId
   const showWarning = stalled && !loaded
+  const notice = stallNotice({
+    dead: showWarning,
+    rescuing: rescueId !== null && rescueId === currentId,
+    hops,
+  })
 
   // The OTHER failure: the frame painted and plays nothing. An embed that
   // publishes progress proves itself within this window; one that never does
@@ -410,30 +458,14 @@ export function SourceSwitcher({
         </div>
       )
     }
-    if (!showWarning && !silent) return null
-    // Painted but playing nothing, with no account to switch servers from:
-    // today's trial is the only way out, so this is where it shows. No hop
-    // behind the notice (see the silence clock); the pills clear themselves
-    // the moment the embed starts playing.
-    if (silent) {
-      return (
-        <div
-          className={cn(
-            'flex flex-col items-center gap-1.5 px-4 text-xs',
-            className
-          )}
-        >
-          <StallNotice>{silentNoticeText()}</StallNotice>
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
-            {control.reelyUp && trial.status === 'available' ? (
-              <TrialOffer status="available" onStart={trial.start} />
-            ) : (
-              <SignInServers />
-            )}
-          </div>
-        </div>
-      )
-    }
+    // `silent`: painted but playing nothing, with no account to switch servers
+    // from, so today's trial is the only way out and this is where it shows. No
+    // hop behind it (see the silence clock); the pills clear themselves the
+    // moment the embed starts playing.
+    const offer = trialOffer(trial.status, {
+      reelyUp: control.reelyUp,
+      dead: showWarning,
+    })
     return (
       <div
         className={cn(
@@ -441,14 +473,13 @@ export function SourceSwitcher({
           className
         )}
       >
-        <StallNotice>{stallNoticeText(autoHopped)}</StallNotice>
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {control.reelyUp &&
-          (trial.status === 'available' || trial.status === 'used') ? (
-            <TrialOffer status={trial.status} onStart={trial.start} />
-          ) : null}
-          <SignInServers />
-        </div>
+        <StallNotice>{silent ? silentNoticeText() : notice}</StallNotice>
+        {showWarning || silent ? (
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {offer ? <TrialOffer status={offer} onStart={trial.start} /> : null}
+            {showWarning || !offer ? <SignInServers /> : null}
+          </div>
+        ) : null}
       </div>
     )
   }
@@ -475,9 +506,7 @@ export function SourceSwitcher({
         className
       )}
     >
-      {showWarning ? (
-        <StallNotice>{stallNoticeText(autoHopped)}</StallNotice>
-      ) : null}
+      <StallNotice>{notice}</StallNotice>
       {showWarning &&
       !onHouse &&
       control.reelyUp &&

@@ -24,6 +24,7 @@ paths:
 pnpm share:probe        # a real list and profile unfurled through D1, the Worker and wsrv
 pnpm account:probe      # account sections when the server is down, then lapsed lists, alerts, import (mocked sign-in)
 pnpm hop:probe          # a played stream is never taken from the viewer (real page AND real player)
+pnpm stall:probe        # dead stream servers: two automatic moves, explained on screen, nothing saved (pnpm dev only)
 pnpm resume:probe       # resume + playback prefs through the real page AND real player
 pnpm pause:probe        # click, Space and K pause the film, also while it buffers (real player)
 pnpm tap:probe          # main-thread cost of search, menu, Watch Now and server taps on a slowed CPU

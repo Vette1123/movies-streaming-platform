@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
 
 import { EpisodeDetails } from '@/types/episode'
-import { unairedEpisode, type AiringLabel } from '@/lib/airing'
+import { unairedEpisodes, type AiringLabel } from '@/lib/airing'
 import {
   trackEpisodeToggled,
   trackWatchHistoryAdded,
@@ -22,6 +22,7 @@ import {
 import { noteReferralActivity } from '@/lib/referral-activity'
 import { episodesShownAtFirst, seasonPlaceholder } from '@/lib/season-tabs'
 import { startEpisode } from '@/lib/start-episode'
+import { sayWhenItAirs } from '@/lib/unaired-toast'
 import { cn, dateFormatter, getImageURL } from '@/lib/utils'
 import { useAccount } from '@/hooks/use-account'
 import { useCompletedMedia } from '@/hooks/use-completed-media'
@@ -318,6 +319,11 @@ export const Episodes = ({
   const total = episodes?.length ?? 0
   const openingCount = episodes ? initialCount(episodes, focusEpisode) : 0
   const shown = episodes?.slice(0, expanded ? total : openingCount) ?? []
+  // On mount, because "tomorrow" depends on the visitor's calendar.
+  const notOut = React.useMemo(
+    () => unairedEpisodes(isMounted ? (episodes ?? []) : []),
+    [isMounted, episodes]
+  )
   const foldable = total > openingCount
 
   // The button sits under the list, so growing or folding it moves the button by
@@ -396,10 +402,8 @@ export const Episodes = ({
           {shown.map((episode) => {
             const number = episode.episode_number
             const isActive = playingEpisode === number
-            // The one playing stays a normal card, however TMDB dates it. On
-            // mount, because "tomorrow" depends on the visitor's calendar.
-            const unaired =
-              isMounted && !isActive ? unairedEpisode(episode.air_date) : null
+            // The one playing stays a normal card, however TMDB dates it.
+            const unaired = isActive ? null : (notOut.get(number) ?? null)
             const isUpNext = isMounted && !isActive && upNextEpisode === number
             const completed =
               isMounted &&
@@ -433,11 +437,7 @@ export const Episodes = ({
               !revealed.has(number)
 
             return (
-              <li
-                key={episode.id}
-                tabIndex={-1}
-                className="rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-              >
+              <li key={episode.id}>
                 <EpisodeCard
                   episode={episode}
                   fallbackArt={backdrop_path}
@@ -527,9 +527,9 @@ interface EpisodeCardProps {
  * stacked above it. Nesting them inside the play button, as the rows did, is
  * invalid HTML that left the watched tick as a span pretending to be a button.
  *
- * An unaired episode has neither: there is nothing to start, and starting it
- * would tick every earlier episode as watched. It keeps its tick only if it was
- * ticked, so that can be undone.
+ * An unaired episode starts nothing, because starting it would tick every
+ * earlier episode as watched: its button says when it airs. It keeps its tick
+ * only if it was ticked, so that can be undone.
  */
 const EpisodeCard = React.memo(function EpisodeCard({
   episode,
@@ -558,15 +558,22 @@ const EpisodeCard = React.memo(function EpisodeCard({
           artwork and text paint over it but take no pointer events, so a
           click anywhere lands here; only the two controls on the still
           (watched, reveal) take their own. */}
-      {unaired ? null : (
-        <button
-          type="button"
-          onClick={onPlay}
-          aria-current={isActive ? 'true' : undefined}
-          aria-label={playLabel(episode, isActive, masked)}
-          className="absolute -inset-1.5 cursor-pointer rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-        />
-      )}
+      <button
+        type="button"
+        // Nothing to start before it airs, but a card that ignores the tap
+        // reads as broken, so it says when (17 dead taps, December 2026).
+        onClick={unaired ? () => sayWhenItAirs(number, unaired) : onPlay}
+        aria-current={isActive ? 'true' : undefined}
+        aria-label={
+          unaired
+            ? `Episode ${number}, not out yet. ${unaired.label}`
+            : playLabel(episode, isActive, masked)
+        }
+        className={cn(
+          'absolute -inset-1.5 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden',
+          !unaired && 'cursor-pointer'
+        )}
+      />
       <div
         className={cn(
           STILL_BOX,
@@ -703,14 +710,13 @@ const EpisodeCard = React.memo(function EpisodeCard({
           <button
             type="button"
             onClick={(event) => {
-              // This button goes with the mask. An episode that has not aired
-              // has no other one, so there the card itself takes the focus.
+              // This button goes with the mask, so the focus moves to the card.
               if (!event.detail) {
                 const card = event.currentTarget.closest('li')
                 const other = [
                   ...(card?.querySelectorAll('button') ?? []),
                 ].find((button) => button !== event.currentTarget)
-                ;(other ?? card)?.focus()
+                other?.focus()
               }
               onReveal()
             }}

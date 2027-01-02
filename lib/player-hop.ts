@@ -26,15 +26,44 @@ export function mayLeavePlayer({
 }
 
 /**
- * What the stall notice says. It only shows on a server that is still dead:
- * the first stall hops in the same tick, so after a hop it is the SECOND
- * server talking and nothing further will be tried. It used to promise
- * "Trying another" there, and then try nothing.
+ * How many times one visit is moved off a server that never answered.
+ *
+ * It was one. In the 60 days to 2027-01-02, 68 of the 188 visits it moved met
+ * a second dead server and stopped there, and most had no account to choose
+ * another with. Two, not "until the list ends": three dead servers in a row is
+ * the viewer's network, and each one costs them another 9 seconds.
  */
-export function stallNoticeText(autoHopped: boolean): string {
-  return autoHopped
-    ? 'Two servers did not respond'
-    : 'This server is not responding'
+export const MAX_STALL_HOPS = 2
+
+/** `hops` is how many automatic moves this visit has already made. */
+export function mayHopAfterStall(hops: number, hasNext: boolean): boolean {
+  return hasNext && hops < MAX_STALL_HOPS
+}
+
+const DEAD_ENDS = [
+  'This server is not responding',
+  'Two servers did not respond',
+  'Three servers did not respond',
+]
+
+/**
+ * What the stall notice says. It only shows on a server that is still dead: a
+ * stall that hops does so in the same tick, so by now nothing further will be
+ * tried. It used to promise "Trying another" there, and then try nothing.
+ */
+export function stallNoticeText(hops: number): string {
+  return DEAD_ENDS[Math.min(hops, MAX_STALL_HOPS)]
+}
+
+/**
+ * What is said while the next server loads. The frame just went blank again
+ * and nothing explained it: 25 of those 188 visits left within 9 seconds of
+ * the move. Only for a server that IS being tried, never for a dead end.
+ */
+export function rescueNoticeText(hops: number): string {
+  return hops > 1
+    ? 'No response. Trying a third server'
+    : 'No response. Trying another server'
 }
 
 /**

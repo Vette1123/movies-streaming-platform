@@ -10,8 +10,8 @@
  * the next deploy builds the same order. Values are never printed: only hosts.
  *
  * Slot order IS the picker order and the rescue order (config/sources.ts):
- * slot 2 is where the one automatic hop after a stall lands. Run
- * `pnpm stream:chain` afterwards; it fails when slot 2 frames slot 1.
+ * slots 2 and 3 are where the automatic hops after a stall land. Run
+ * `pnpm stream:chain` afterwards; it fails when one frames an earlier slot.
  *
  * Limit: the default stays NEXT_PUBLIC_STREAM_DEFAULT_SLOT (slot 1 unless
  * set), so moving slot 1 moves the public default with it.

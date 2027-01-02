@@ -5,8 +5,11 @@ import { describe, expect, it } from 'vitest'
 import {
   incidentFrom,
   isViewerChoice,
+  MAX_STALL_HOPS,
+  mayHopAfterStall,
   mayLeavePlayer,
   playbackAdvanced,
+  rescueNoticeText,
   SILENT_REPORT_MS,
   silentIsFailure,
   skipReportFrom,
@@ -136,16 +139,36 @@ describe('incident reports', () => {
   })
 })
 
-describe('stallNoticeText', () => {
-  // Shown only on a server that stays dead; after the one hop there is no
-  // further server to try, so the notice must not promise one.
-  it('never promises another try after the hop', () => {
-    expect(stallNoticeText(true)).not.toMatch(/trying/i)
-    expect(stallNoticeText(true)).toBe('Two servers did not respond')
+// One hop until 2027-01-02: 68 of 188 rescued visits met a second dead server
+// and stopped there, with other servers never tried.
+describe('mayHopAfterStall', () => {
+  it('moves a visit off a dead server twice, then stops', () => {
+    const made = [0, 1, 2, 3].filter((hops) => mayHopAfterStall(hops, true))
+    expect(made).toEqual([0, 1])
   })
 
-  it('names the one server before any hop', () => {
-    expect(stallNoticeText(false)).toBe('This server is not responding')
+  it('never moves past the last server', () => {
+    expect(mayHopAfterStall(0, false)).toBe(false)
+  })
+})
+
+describe('what the viewer reads above a dead player', () => {
+  // A dead end is shown only when nothing further will be tried.
+  it('never promises another try at a dead end', () => {
+    const ends = Array.from({ length: MAX_STALL_HOPS + 1 }, (_, hops) =>
+      stallNoticeText(hops)
+    )
+    expect(ends).toEqual([
+      'This server is not responding',
+      'Two servers did not respond',
+      'Three servers did not respond',
+    ])
+  })
+
+  it('says another server is being tried while one is', () => {
+    for (let hops = 1; hops <= MAX_STALL_HOPS; hops += 1)
+      expect(rescueNoticeText(hops)).toMatch(/trying/i)
+    expect(rescueNoticeText(1)).not.toBe(rescueNoticeText(2))
   })
 })
 
@@ -192,5 +215,38 @@ describe('silentIsFailure', () => {
 
   it('waits several stall windows, not one', () => {
     expect(SILENT_REPORT_MS).toBeGreaterThanOrEqual(30_000)
+  })
+})
+
+describe('the line above the picture', () => {
+  const read = (path: string) => readFileSync(path, 'utf8')
+  const switcher = read('components/player/source-switcher.tsx')
+
+  it('belongs to the server the move went to, not to a pick made meanwhile', () => {
+    expect(switcher).toContain('setRescueId(hop && next ? next.id : null)')
+    expect(switcher).toContain('rescueId === currentId')
+  })
+
+  it('starts again with each episode', () => {
+    expect(read('components/details-hero.tsx')).toMatch(
+      /<SourceSwitcher[^>]*?\skey=\{key\}/
+    )
+  })
+
+  // A status region that arrives with its text is often not read out.
+  it('is mounted before there is anything to say, and takes no room', () => {
+    expect(switcher).not.toMatch(/\? <StallNotice>/)
+    expect(switcher).toMatch(/role="status"[\s\S]{0,260}: 'sr-only'/)
+    expect(read('components/player/player-stage.tsx')).toContain(
+      'has-[[role=status]:empty:only-child]:pb-0'
+    )
+    // On a TV the bar hides after 5 s, unless the line says something.
+    const styles = read('styles/globals.css')
+    expect(styles).toContain("&:has([role='status']:not(:empty))")
+    // Its clock starts at the first move: two more stalls, then 30 s to choose.
+    const seconds = Number(
+      styles.match(/tv-notice-away 300ms ease-out (\d+)s/)?.[1]
+    )
+    expect(seconds).toBe(MAX_STALL_HOPS * 9 + 30)
   })
 })

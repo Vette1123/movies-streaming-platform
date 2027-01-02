@@ -130,7 +130,7 @@ export interface StreamSourceControl {
    * Requires a signed-in account — choice is an account feature, so anonymous
    * visitors start on the default server and get no chooser. The gate is
    * enforced HERE (in `select`) rather than in the component. What they DO get
-   * is the one automatic hop after a boot stall (`next`/`advance`, from
+   * is the automatic hop after a boot stall (`next`/`advance`, from
    * rescueSourcesFor): a rescue is not a choice, and it saves nothing.
    */
   canSwitch: boolean
@@ -210,7 +210,7 @@ export function useStreamSource(mediaKey: string): StreamSourceControl {
 
   const canSwitch = signedIn === true && sources.length > 1
 
-  // Where the one automatic hop may land. Wider than `sources` for anonymous
+  // Where an automatic hop may land. Wider than `sources` for anonymous
   // visitors: a stall is not a choice (config/sources.ts).
   const rescueSources = useMemo(
     () =>
