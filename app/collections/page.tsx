@@ -13,7 +13,7 @@ export const revalidate = 86400
 
 const TITLE = 'Movie franchises in order'
 const DESCRIPTION =
-  'Popular movie franchises on Reely: how many movies each one has, the years they span, and every movie in release order with its year and rating.'
+  'Movie franchises on Reely, most popular first: how many movies each one has, the years they span, and every movie in release order with its year and rating.'
 
 export const metadata: Metadata = withSiteSocial({
   title: TITLE,

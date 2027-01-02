@@ -128,16 +128,17 @@ check(
   `${count('/collection/')} urls`
 )
 // Without a date Google had no sign the title pages had changed, and kept
-// ranking copies two weeks old (2026-12-22). Both days are typed by hand
-// (lib/sitemap-ledger.ts), so series share one and the rest share one; a build
-// time here is the bug.
+// ranking copies two weeks old (2026-12-22). The days are typed by hand
+// (lib/sitemap-ledger.ts), one for each kind of page; a build time here is the
+// bug.
 check(
   'sitemap dates every title, person and franchise page, one day per kind',
   facts.titles > 0 &&
     facts.undated === 0 &&
-    facts.seriesDays.length === 1 &&
-    facts.otherDays.length === 1,
-  `${facts.titles} pages, ${facts.undated} undated, series: ${facts.seriesDays.slice(0, 3).join(', ')}, others: ${facts.otherDays.slice(0, 3).join(', ')}`
+    Object.values(facts.days).every((days) => days.length === 1),
+  `${facts.titles} pages, ${facts.undated} undated, ${Object.entries(facts.days)
+    .map(([kind, days]) => `${kind}: ${days.slice(0, 3).join(', ')}`)
+    .join('; ')}`
 )
 check('no duplicate sitemap entries', facts.dupes === 0, `${facts.dupes} dupes`)
 
