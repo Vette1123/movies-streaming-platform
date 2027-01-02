@@ -3,23 +3,30 @@
 // so `pnpm seo:verify` saw 6,193 undated pages and 965 duplicates (2026-12-22)
 // that were gone on the next run. Pure, so the rule is tested.
 
-const DATED_PAGE =
-  /<loc>[^<]+\/(?:movies|tv-shows|collection|person)\/\d+<\/loc>/
+/** The pages that share one hand-typed day (lib/sitemap-ledger.ts), by folder. */
+const KINDS = {
+  movies: 'films and people',
+  person: 'films and people',
+  'tv-shows': 'series',
+  collection: 'franchises',
+}
+const DATED_PAGE = new RegExp(
+  `<loc>[^<]+/(${Object.keys(KINDS).join('|')})/\\d+</loc>`
+)
 
 /** @param {string[]} files the XML of each section file */
 export function sitemapFacts(files) {
   const entries = files.flatMap(
     (part) => part.match(/<url>[\s\S]*?<\/url>/g) ?? []
   )
-  const dated = entries
-    .filter((entry) => DATED_PAGE.test(entry))
-    .map((entry) => ({
-      series: /<loc>[^<]+\/tv-shows\//.test(entry),
-      day: /<lastmod>([^<]+)</.exec(entry)?.[1],
-    }))
-  const daysOf = (series) => [
+  const dated = entries.flatMap((entry) => {
+    const folder = DATED_PAGE.exec(entry)?.[1]
+    if (!folder) return []
+    return { kind: KINDS[folder], day: /<lastmod>([^<]+)</.exec(entry)?.[1] }
+  })
+  const daysOf = (kind) => [
     ...new Set(
-      dated.filter((page) => page.series === series).map((page) => page.day)
+      dated.filter((page) => page.kind === kind).map((page) => page.day)
     ),
   ]
   const locs = files.flatMap((part) =>
@@ -29,13 +36,14 @@ export function sitemapFacts(files) {
     locs,
     titles: dated.length,
     undated: dated.filter((page) => !page.day).length,
-    // Series pages have a day of their own (SERIES_PAGES_CHANGED_AT).
-    seriesDays: daysOf(true),
-    otherDays: daysOf(false),
+    /** @type {Record<string, (string | undefined)[]>} */
+    days: Object.fromEntries(
+      [...new Set(Object.values(KINDS))].map((kind) => [kind, daysOf(kind)])
+    ),
     dupes: locs.length - new Set(locs).size,
   }
 }
 
 /** True when the files disagree with each other, as two builds do. */
-export const mixedBuilds = ({ undated, seriesDays, otherDays, dupes }) =>
-  undated > 0 || seriesDays.length > 1 || otherDays.length > 1 || dupes > 0
+export const mixedBuilds = ({ undated, days, dupes }) =>
+  undated > 0 || dupes > 0 || Object.values(days).some((day) => day.length > 1)

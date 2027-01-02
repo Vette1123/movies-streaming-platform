@@ -13,6 +13,7 @@
 - The facts line was one string, "6 movies, 2012–2027". On a 390px phone it broke inside the years, and under an Arabic name it read "movies, 1954–1959 2". All the widths passed the overflow check: nothing was too wide, it was only wrong. Looking at the picture found it.
 - Copied the structured data from `/people`, and with it a bug: its image links went to the image proxy, whose robots.txt keeps Google out. The reviewer found it. `tests/crawler-images.test.ts` now covers both pages.
 - Wrote "with its rating and cast" in the description because the franchise pages' own intro says so. Those pages show the year and the rating, no cast. Both texts are corrected.
+- Shipped two failures that only `pnpm seo:verify` on the live site could see: a description of 144 characters against a floor of 150, and a check that knew one shared day for films and franchises. The second is the same slip as 2026-12-28, when series got their own day. Both rules are unit tests now, and adding a date without adding its kind fails one.
 
 ## What worked
 
@@ -23,6 +24,7 @@
 
 - A page type that only the sitemap links to needs an index page. Check with a sample of live pages, not by reading the code.
 - A count and a date range are two values. Keep them apart until the component draws them, and wrap them in `<bdi>` beside a name that can be Arabic.
+- A new hub page: run its description through the 150 to 160 range before the deploy, not after.
 - Before copying a page as a pattern, hold it against the rules the repo has gained since it was written.
 - "Nothing overflows" is not "it reads right". Open the screenshots.
 - Judge franchise indexing on 2027-01-16, with the titles. Judge Android taps again only when there are 50 or more menu and search events after 2026-12-30.

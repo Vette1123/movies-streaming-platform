@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { franchiseFacts } from '@/lib/collection-intro'
 import { buildCollectionStaticParams } from '@/lib/media-page'
+import { metadata } from '@/app/collections/page'
 
 vi.mock('@/services/movies', () => ({
   getAllTimeTopRatedMovies: vi.fn(),
@@ -92,6 +93,13 @@ describe('getFranchises', () => {
   it.each([0, 1])('stops the build when only %i of 4 load', async (loaded) => {
     await expect(load(loaded)).rejects.toThrow(`${loaded} of 4`)
   })
+})
+
+// The range `pnpm seo:verify` holds the live page to: 144 shipped first.
+it('describes the index in 150 to 160 characters', () => {
+  const { length } = metadata.description ?? ''
+  expect(length).toBeGreaterThanOrEqual(150)
+  expect(length).toBeLessThanOrEqual(160)
 })
 
 // Linked only from their own films and the sitemap, 35 of 57 franchise pages
