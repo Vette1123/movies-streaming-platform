@@ -47,6 +47,38 @@ export const chromeArgs = ({ port, profile, args = [] }) => [
 ]
 
 /**
+ * Commands and events over one DevTools socket. `send('Page.navigate')` throws
+ * when the page does not open: Chrome only says so in the reply, and a probe
+ * would go on to grade a blank page.
+ */
+export function devtoolsSession(ws) {
+  let seq = 0
+  const pending = new Map()
+  const listeners = new Set()
+  const send = async (method, params = {}) => {
+    const reply = await new Promise((resolve) => {
+      const id = ++seq
+      pending.set(id, resolve)
+      ws.send(JSON.stringify({ id, method, params }))
+    })
+    const failed = reply.error?.message ?? reply.result?.errorText
+    if (method === 'Page.navigate' && failed)
+      throw new Error(`${params.url} did not open: ${failed}`)
+    return reply
+  }
+  ws.addEventListener('message', (event) => {
+    const msg = JSON.parse(event.data)
+    if (msg.id && pending.has(msg.id)) {
+      pending.get(msg.id)(msg)
+      pending.delete(msg.id)
+      return
+    }
+    if (msg.method) listeners.forEach((fn) => fn(msg))
+  })
+  return { send, onEvent: (fn) => listeners.add(fn) }
+}
+
+/**
  * Launch Chrome and attach to its first page.
  *
  * `onEvent(fn)` sees every protocol event (Fetch.requestPaused and friends);
@@ -91,24 +123,7 @@ export async function openHeadlessChrome({ port, label = 'probe', args = [] }) {
     throw error
   }
 
-  let seq = 0
-  const pending = new Map()
-  const listeners = new Set()
-  const send = (method, params = {}) =>
-    new Promise((resolve) => {
-      const id = ++seq
-      pending.set(id, resolve)
-      ws.send(JSON.stringify({ id, method, params }))
-    })
-  ws.addEventListener('message', (event) => {
-    const msg = JSON.parse(event.data)
-    if (msg.id && pending.has(msg.id)) {
-      pending.get(msg.id)(msg)
-      pending.delete(msg.id)
-      return
-    }
-    if (msg.method) listeners.forEach((fn) => fn(msg))
-  })
+  const { send, onEvent } = devtoolsSession(ws)
 
   const evaluate = async (expression, contextId) => {
     const r = await send('Runtime.evaluate', {
@@ -126,7 +141,7 @@ export async function openHeadlessChrome({ port, label = 'probe', args = [] }) {
   return {
     send,
     evaluate,
-    onEvent: (fn) => listeners.add(fn),
+    onEvent,
     close,
   }
 }
