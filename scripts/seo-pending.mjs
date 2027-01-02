@@ -12,8 +12,8 @@
 //
 // LIMITS. The URL Inspection API allows 2,000 calls a day per property; each URL is one call,
 // and the ledger skips URLs inspected recently (30 days if indexed, 3 if not). URLs are ranked
-// by rankUrls: the pages Bing showed people in the last 30 days, most shown first (with
-// BING_API_KEY; without it they rank like the rest), then top-level pages, title pages, others.
+// by rankUrls: top-level pages, then the pages Bing showed people in the last 30 days, most shown
+// first (with BING_API_KEY; without it they rank like the rest), then title pages, others.
 import { BASE_URL as baseUrl } from './lib/indexnow.mjs'
 import {
   googleAccessToken,

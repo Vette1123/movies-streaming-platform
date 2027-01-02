@@ -253,7 +253,7 @@ describe('rankUrls', () => {
 })
 
 describe('rankUrls with another engine’s impressions', () => {
-  it('puts the most shown pages first and leaves the rest in place', () => {
+  it('puts the most shown pages right after the sections and leaves the rest in place', () => {
     const urls = ['', '/movies/5', '/movies/6', '/tv-shows/7'].map(
       (path) => `https://www.example.com${path}`
     )
@@ -262,11 +262,22 @@ describe('rankUrls with another engine’s impressions', () => {
       [urls[3], 226],
     ])
     expect(rankUrls(urls, ['/movies/', '/tv-shows/'], shown)).toEqual([
+      urls[0],
       urls[3],
       urls[2],
-      urls[0],
       urls[1],
     ])
+  })
+
+  it('inspects a new section page before the titles another engine shows', () => {
+    const section = 'https://www.example.com/collections'
+    const titles = Array.from(
+      { length: 300 },
+      (_, i) => `https://www.example.com/movies/${i}`
+    )
+    const shown = new Map(titles.map((url, i) => [url, 300 - i]))
+    const ranked = rankUrls([...titles, section], ['/movies/'], shown)
+    expect(toInspect(ranked, emptyLedger(), today, 200)[0]).toBe(section)
   })
 })
 
