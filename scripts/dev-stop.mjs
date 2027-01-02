@@ -8,15 +8,18 @@
  * Exists because stopping the `pnpm dev` task is not enough: Next's
  * start-server.js child keeps listening after its parent is gone, and a server
  * left running on :3000 is what pushed the next session onto :3001. Only
- * processes whose command line is inside THIS checkout are killed, so another
- * project's server on the same port is left alone (and reported).
+ * servers THIS checkout started are killed (scripts/lib/dev-servers.mjs), so
+ * another worktree's or project's on the same port is left alone and reported.
  *
  * Windows-only (netstat + taskkill + CIM), which is where this repo is run.
  */
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+
+import { serverOwner } from './lib/dev-servers.mjs'
 
 const PORTS = [3000, 3001, 3002, 8787, 8788]
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -40,24 +43,54 @@ const listeners = () => {
   return found
 }
 
-const commandLine = (pid) =>
-  execFileSync(
+const processTable = () => {
+  const out = execFileSync(
     'powershell',
     [
       '-NoProfile',
       '-Command',
-      `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`,
+      'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress',
     ],
-    { encoding: 'utf8' }
-  ).trim()
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+  )
+  return new Map(
+    JSON.parse(out).map((row) => [
+      row.ProcessId,
+      { parent: row.ParentProcessId, command: row.CommandLine ?? '' },
+    ])
+  )
+}
+
+const worktrees = () =>
+  execFileSync('git', ['worktree', 'list', '--porcelain'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .filter((line) => line.startsWith('worktree '))
+    .map((line) => path.resolve(line.slice('worktree '.length).trim()))
+
+/** The pid in a checkout's `next dev` lock, which goes when the server does. */
+const lockPid = (checkout) => {
+  try {
+    const lock = path.join(checkout, '.next', 'dev', 'lock')
+    return JSON.parse(readFileSync(lock, 'utf8')).pid
+  } catch {
+    return undefined
+  }
+}
 
 const before = listeners()
 let killed = 0
 const foreign = []
+const processes = before.size ? processTable() : new Map()
+const checkouts = before.size ? worktrees() : []
+const locks = new Map(checkouts.map((dir) => [lockPid(dir), dir]))
 for (const [pid, port] of before) {
-  const cmd = commandLine(pid)
-  if (!cmd.toLowerCase().includes(root.toLowerCase())) {
-    foreign.push(`:${port} pid ${pid} (${cmd.slice(0, 90) || 'unknown'})`)
+  const owner = serverOwner(pid, { processes, checkouts, locks })
+  if (owner?.toLowerCase() !== root.toLowerCase()) {
+    const whose = owner ?? processes.get(pid)?.command.slice(0, 90)
+    foreign.push(`:${port} pid ${pid} (${whose || 'unknown'})`)
     continue
   }
   execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
