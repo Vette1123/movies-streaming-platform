@@ -184,11 +184,16 @@ export function isSquareScreenFleet({
  * The fleets of config/bot-fleets.json, measured 2027-01-02 over 120 days.
  *
  *  - A frozen build: plain Windows Chrome that stopped updating, on one screen.
- *    Chrome 146 came through proxies in 62 countries, always straight to `/`,
- *    and never pressed anything. Real Chrome updates itself: Chrome 154 had
- *    readers on this screen until `since`, and one in the 153 after it.
- *  - The default headless screen, 800x600, on a server's clock or on ours. The
- *    other people at 800x600 played and clicked, so the size alone is no rule.
+ *    Chrome 146: 435 people through proxies in 62 countries, always straight to
+ *    `/`, and nobody pressed anything. Real Chrome updates itself: Chrome 154
+ *    had readers on this screen until `since`, and one in the 153 after it.
+ *  - The default headless screen, 800x600, on a server's clock or on ours: 131
+ *    people, and the 4 who pressed something were our own probes. The other
+ *    people at 800x600 played and clicked, so the size alone is no rule.
+ *
+ * ponytail: a real person whose Windows Chrome is pinned at 146 or 154 on a
+ * 1920x1080 screen is not counted (at most 1 of 588). Only analytics is off for
+ * them. Drop a row once its build stops showing up in `{humans}`-free queries.
  *
  * scripts/lib/posthog.mjs reads the same file to drop what they already sent.
  * `pnpm posthog:usage` names the next one: add a row, nothing else.

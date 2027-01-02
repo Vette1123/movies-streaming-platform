@@ -199,8 +199,8 @@ describe('usage report', () => {
     expect(todo).toEqual([])
   })
 
-  // 2027-01-02: two fleets read as "+69% active people" and "search reach
-  // fell" for five weeks. A group with no press at all is named instead.
+  // 2027-01-02: two farms had counted as people since September and November.
+  // A group with no press at all is named, before any area is blamed.
   it('names a browser build that never pressed anything, first', () => {
     const build = {
       os: 'Windows',

@@ -3,9 +3,10 @@ import {
   NOT_MEASURED_FLEETS,
   NOT_OWN_PROBES,
 } from '@/scripts/lib/posthog.mjs'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  analyticsEnabled,
   isMeasuredFleet,
   isShanghaiDesktopFleet,
   isSquareScreenFleet,
@@ -173,6 +174,36 @@ describe('isMeasuredFleet', () => {
     expect(
       isMeasuredFleet({ ...headless, screenWidth: 1024, screenHeight: 768 })
     ).toBe(false)
+  })
+})
+
+describe('analyticsEnabled', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  const visit = (userAgent: string) => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'phc_test')
+    vi.stubGlobal('window', {
+      innerWidth: 1905,
+      innerHeight: 911,
+      location: { hostname: 'www.reely.space' },
+    })
+    vi.stubGlobal('screen', { width: 1920, height: 1080 })
+    vi.stubGlobal('navigator', {
+      userAgent,
+      language: 'en-US',
+      webdriver: false,
+      plugins: { length: 5 },
+    })
+    return analyticsEnabled()
+  }
+
+  it('is off for a frozen build and on for the one that updates', () => {
+    expect(visit(windowsChrome(146))).toBe(false)
+    expect(visit(windowsChrome(159))).toBe(true)
   })
 })
 

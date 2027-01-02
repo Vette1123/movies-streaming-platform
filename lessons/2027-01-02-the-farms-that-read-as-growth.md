@@ -3,8 +3,8 @@
 ## What
 
 Asked PostHog what is bad for people. The first answer was that almost a quarter
-of the last 14 days' "people" were not people (933, of whom 718 are left), so
-every share in the weekly report was too low. On top of that the report said
+of the last 14 days' "people" were not people: 215 of 933. So every share in the
+weekly report was too low. On top of that the report said
 search, browse and home "may have broken". None had.
 
 - **Two frozen Chrome builds.** Windows Chrome 146 on 1920x1080: 435 people over
@@ -29,7 +29,7 @@ DO. An area is called broken only when it also lost people, not just share.
 
 ## Mistakes
 
-- **The report ran for five weeks with a farm in it, and nothing asked.** The rule
+- **The report ran with a farm in it since September, and nothing asked.** The rule
   "check whether the cohort ever converts" was written down in October. It was a
   sentence for a reader, so it ran when somebody remembered it.
 - **I nearly shipped our own probes as a bot rule.** 28 people on Chrome 150 at

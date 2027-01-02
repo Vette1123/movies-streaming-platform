@@ -91,14 +91,19 @@ export function serverFaults(source) {
 export const fleetName = (row) =>
   `${row.os} ${row.browser} ${row.version}, screen ${row.screen}`
 
+/** Fewer silent people than this is ordinary chance, not a farm. */
+export const FLEET_MIN_PEOPLE = 12
+
 /**
  * Groups of "people" that are one browser build on one screen and never pressed
  * anything. A real group this size has somebody in it who plays, clicks or
- * searches; a farm never does. Two fleets read as "+69% active people" and
- * "search reach fell" for five weeks (2027-01-02), because nothing here asked.
+ * searches; a farm never does. Two farms counted as people from September and
+ * November until 2027-01-02, because nothing here asked.
+ *
+ * @template {{ people: number | string, acted: number | string }} T
+ * @param {T[]} rows
+ * @returns {T[]}
  */
-export const FLEET_MIN_PEOPLE = 12
-
 export function silentFleets(rows) {
   return rows.filter(
     (row) => Number(row.people) >= FLEET_MIN_PEOPLE && Number(row.acted) === 0
@@ -117,7 +122,7 @@ export function whatToDo({
   player,
   support,
   rage,
-  fleets = [],
+  fleets = /** @type {any[]} */ ([]),
 }) {
   const out = []
   // First, because every share below is divided by these people.

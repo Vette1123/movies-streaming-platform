@@ -4,21 +4,18 @@
       "chrome": 146,
       "width": 1920,
       "height": 1080,
-      "since": "2026-09-02",
-      "measured": "435 people, nobody pressed anything (2027-01-02)"
+      "since": "2026-09-02"
     },
     {
       "chrome": 154,
       "width": 1920,
       "height": 1080,
-      "since": "2026-11-08",
-      "measured": "153 people, 1 pressed something (2027-01-02)"
+      "since": "2026-11-08"
     }
   ],
   "headlessScreen": {
     "width": 800,
     "height": 600,
-    "timeZones": ["UTC", "Asia/Shanghai", "Africa/Cairo"],
-    "measured": "131 people; the 4 who pressed something were our own probes in Cairo (2027-01-02)"
+    "timeZones": ["UTC", "Asia/Shanghai", "Africa/Cairo"]
   }
 }
