@@ -36,6 +36,13 @@ const rescueSlots = rescueSlotsAfter(
   MAX_STALL_HOPS
 )
 
+if (rescueSlots.length === 0) {
+  console.error(
+    `✗ the default, slot ${defaultSlot}, is the last one: a stalled viewer is moved nowhere`
+  )
+  process.exit(1)
+}
+
 async function embedsOf(url) {
   try {
     const response = await fetch(url, {

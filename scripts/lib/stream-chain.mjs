@@ -42,10 +42,13 @@ export function configuredSlots(env) {
   }
 }
 
-/** The slots a stalled viewer is moved to, in order: the `hops` after the default. */
+/**
+ * The slots a stalled viewer is moved to, in order: the `hops` after the
+ * default. It ends with the list, as `sourceAfter` in use-stream-source does.
+ */
 export function rescueSlotsAfter(slots, defaultSlot, hops) {
   const start = Math.max(0, slots.indexOf(defaultSlot))
-  return [...slots.slice(start + 1), ...slots.slice(0, start)].slice(0, hops)
+  return slots.slice(start + 1, start + 1 + hops)
 }
 
 /** `[{slot, host, embeds}]` → the slots that frame an EARLIER slot's host. */

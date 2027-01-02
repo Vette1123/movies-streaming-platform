@@ -95,7 +95,8 @@ interface DatedEpisode {
  *
  * TMDB dates a season a few weeks ahead and lists the rest with no date. One of
  * those after an episode still to come is not out either, and it looked ready:
- * a tap opened an empty player and ticked everything before it. Specials keep
+ * a tap opened an empty player and ticked everything before it. Not when a later
+ * one is already out: then the date still to come is the odd one. Specials keep
  * the plain rule, because season 0 is not in airing order.
  */
 export function unairedEpisodes(
@@ -104,14 +105,23 @@ export function unairedEpisodes(
   offsetMinutes: number = new Date(now).getTimezoneOffset()
 ): Map<number, AiringLabel> {
   const unaired = new Map<number, AiringLabel>()
+  const dated = episodes.map((episode) =>
+    unairedEpisode(episode.air_date, now, offsetMinutes)
+  )
+  const newestOut = episodes.reduce(
+    (newest, { air_date }, index) =>
+      air_date && !dated[index] ? index : newest,
+    -1
+  )
   let afterUnaired = false
-  for (const episode of episodes) {
-    const dated = unairedEpisode(episode.air_date, now, offsetMinutes)
-    if (episode.air_date) afterUnaired = dated !== null
+  episodes.forEach((episode, index) => {
     const undated = afterUnaired && !episode.air_date && episode.season_number
-    const label = undated ? { label: 'No date yet', urgent: false } : dated
+    const label = undated
+      ? { label: 'No date yet', urgent: false }
+      : dated[index]
     if (label) unaired.set(episode.episode_number, label)
-  }
+    if (dated[index] && index > newestOut) afterUnaired = true
+  })
   return unaired
 }
 

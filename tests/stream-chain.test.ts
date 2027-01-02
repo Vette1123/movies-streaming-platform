@@ -35,13 +35,14 @@ describe('embeddedHosts', () => {
 })
 
 describe('rescueSlotsAfter', () => {
-  it('is the next slots after the default, around the end of the list', () => {
+  it('is the next slots after the default', () => {
     expect(rescueSlotsAfter([1, 2, 3, 4, 5], 1, 2)).toEqual([2, 3])
-    expect(rescueSlotsAfter([1, 2, 3, 4, 5], 5, 2)).toEqual([1, 2])
   })
 
-  it('never lists the default itself', () => {
-    expect(rescueSlotsAfter([1, 2], 2, 2)).toEqual([1])
+  // The site stops at the last server; this list used to start over.
+  it('ends with the list, as the site does', () => {
+    expect(rescueSlotsAfter([1, 2, 3, 4, 5], 4, 2)).toEqual([5])
+    expect(rescueSlotsAfter([1, 2], 2, 2)).toEqual([])
   })
 })
 

@@ -65,8 +65,9 @@ export function PlayButton({
     seasonQueryINT,
     episodeQueryINT,
   }: ReturnType<typeof readSeasonEpisodeParams>) => {
-    const season = target?.season || seasonQueryINT || 1
-    const episode = target?.episode || episodeQueryINT || 1
+    // `??`: a special is season 0, and read as season 1 it was held back.
+    const season = target?.season ?? (seasonQueryINT || 1)
+    const episode = target?.episode ?? (episodeQueryINT || 1)
     // The same answer as its card in the episode list, and as little started.
     const unaired = isMovie
       ? null

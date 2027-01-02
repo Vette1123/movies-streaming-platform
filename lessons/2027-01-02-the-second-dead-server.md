@@ -9,8 +9,8 @@ PostHog, people only, 60 days to 2027-01-02:
   visits (36%) met a second dead server and stopped there, and 25 more left
   within 9 seconds of the move, in front of a blank picture with nothing on
   screen to explain it. 203 of 225 had no account, so no list to choose from.
-  A visit now moves twice (`MAX_STALL_HOPS`), and the line above the picture
-  says so while the next server loads.
+  A film or an episode now moves twice (`MAX_STALL_HOPS`), and the line above
+  the picture says so while the next server loads.
 - **Episodes that are not out.** The card in the list started nothing and said
   nothing: 7 people tapped one 17 times in December. The hero's play button and
   the autoplay of the next episode never asked: 9 people started an episode
@@ -34,6 +34,13 @@ alone. `pnpm posthog:query --stalls` has two new columns, `third_server` and
   day is over, so the one behind it still played. The unit tests passed: I had
   written them from the same wrong idea. Driving a real show that airs daily
   found it in one press.
+- **The number meant to judge the change was wrong.** `dead_end` counted the
+  stalls of a whole session, while the limit is per film or episode: two titles
+  rescued in one sitting read as a dead end. The stall event now carries how
+  many moves its own stream had had (`hops`). Found by the code review.
+- **The two scripts and the site disagreed on the last server.** The scripts
+  went back to the start of the list, the site stops there. They agreed only
+  because the default is the first one.
 - **The hero asked the wrong season.** It loaded the season of the episode being
   resumed, so a shared link to tomorrow's episode, opened with no history, had no
   list to ask and played. Only a fourth browser case (link, no history) showed

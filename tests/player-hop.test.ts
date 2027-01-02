@@ -142,13 +142,20 @@ describe('incident reports', () => {
 // One hop until 2027-01-02: 68 of 188 rescued visits met a second dead server
 // and stopped there, with other servers never tried.
 describe('mayHopAfterStall', () => {
-  it('moves a visit off a dead server twice, then stops', () => {
-    const made = [0, 1, 2, 3].filter((hops) => mayHopAfterStall(hops, true))
-    expect(made).toEqual([0, 1])
+  const may = (over: Partial<Parameters<typeof mayHopAfterStall>[0]>) =>
+    mayHopAfterStall({ hops: 0, hasNext: true, painted: false, ...over })
+
+  it('moves a stream off a dead server twice, then stops', () => {
+    expect([0, 1, 2, 3].filter((hops) => may({ hops }))).toEqual([0, 1])
   })
 
   it('never moves past the last server', () => {
-    expect(mayHopAfterStall(0, false)).toBe(false)
+    expect(may({ hasNext: false })).toBe(false)
+  })
+
+  // A subtitle change reloads the house player; slow to return is not dead.
+  it('never leaves a server that had the stream on screen', () => {
+    expect(may({ painted: true })).toBe(false)
   })
 })
 
@@ -225,6 +232,14 @@ describe('the line above the picture', () => {
   it('belongs to the server the move went to, not to a pick made meanwhile', () => {
     expect(switcher).toContain('setRescueId(hop && next ? next.id : null)')
     expect(switcher).toContain('rescueId === currentId')
+  })
+
+  // --stalls counts a dead end from `hops`; a session's stalls mix two titles.
+  it('sends how many moves a stalled stream had, and remembers what painted', () => {
+    expect(switcher).toMatch(/reason: 'stall',\s+hops: hopped\.current/)
+    expect(switcher).toMatch(
+      /if \(loaded\) \{\s+paintedId\.current = currentId/
+    )
   })
 
   it('starts again with each episode', () => {

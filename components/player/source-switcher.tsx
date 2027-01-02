@@ -342,19 +342,33 @@ export function SourceSwitcher({
   const [stalledId, setStalledId] = React.useState<string | null>(null)
   const [open, setOpen] = React.useState(false)
   const hopped = React.useRef(0)
+  // The last server that had this stream on screen (see mayHopAfterStall).
+  const paintedId = React.useRef<string | null>(null)
   const currentId = source?.id ?? null
 
   React.useEffect(() => {
-    if (loaded) return
+    if (loaded) {
+      paintedId.current = currentId
+      return
+    }
     // Restarts on a switch, so a new provider gets the full window rather than
     // inheriting the last one's expired clock.
     const timer = setTimeout(() => {
       setStalledId(currentId)
-      if (currentId) trackPlayerFailed({ source: currentId, reason: 'stall' })
+      if (currentId)
+        trackPlayerFailed({
+          source: currentId,
+          reason: 'stall',
+          hops: hopped.current,
+        })
       // The automatic hop (MAX_STALL_HOPS). The count is a ref because it has
       // to be read and written in the same tick as the call it protects — a
       // state read here would still hold the previous value and hop too often.
-      const hop = mayHopAfterStall(hopped.current, next !== null)
+      const hop = mayHopAfterStall({
+        hops: hopped.current,
+        hasNext: next !== null,
+        painted: paintedId.current !== null && paintedId.current === currentId,
+      })
       setRescueId(hop && next ? next.id : null)
       if (!hop) return
       hopped.current += 1

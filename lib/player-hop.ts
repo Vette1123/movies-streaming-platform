@@ -26,7 +26,8 @@ export function mayLeavePlayer({
 }
 
 /**
- * How many times one visit is moved off a server that never answered.
+ * How many times one stream (a film, or one episode) is moved off a server that
+ * never answered.
  *
  * It was one. In the 60 days to 2027-01-02, 68 of the 188 visits it moved met
  * a second dead server and stopped there, and most had no account to choose
@@ -35,9 +36,21 @@ export function mayLeavePlayer({
  */
 export const MAX_STALL_HOPS = 2
 
-/** `hops` is how many automatic moves this visit has already made. */
-export function mayHopAfterStall(hops: number, hasNext: boolean): boolean {
-  return hasNext && hops < MAX_STALL_HOPS
+/**
+ * `hops` is how many automatic moves this stream has already had. `painted`:
+ * this server had it on screen, and is only slow to come back (a subtitle change
+ * reloads the house player). What has played is the viewer's: nothing leaves it.
+ */
+export function mayHopAfterStall({
+  hops,
+  hasNext,
+  painted,
+}: {
+  hops: number
+  hasNext: boolean
+  painted: boolean
+}): boolean {
+  return hasNext && !painted && hops < MAX_STALL_HOPS
 }
 
 const DEAD_ENDS = [

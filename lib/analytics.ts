@@ -744,6 +744,8 @@ export function trackPlayerFailed(props: {
   played?: boolean
   viewer_chose?: boolean
   moved?: boolean
+  /** On a `stall`: how many automatic moves this stream had already had. */
+  hops?: number
   /** The provider has no stream for this title (often: still in cinemas). Not a server fault. */
   no_stream?: boolean
 }): void {

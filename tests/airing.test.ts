@@ -166,6 +166,12 @@ describe('unairedEpisodes', () => {
     ])
   })
 
+  it('believes a later episode that is out over one odd date', () => {
+    expect(
+      labels(season(1, '2026-09-01', '2026-12-01', null, '2026-09-15'))
+    ).toEqual([[2, expect.any(String)]])
+  })
+
   it('keeps an undated episode playable when nothing says otherwise', () => {
     expect(labels(season(1, null, null))).toEqual([])
     expect(labels(season(1, '2026-09-21', null))).toEqual([])
@@ -246,6 +252,8 @@ describe('unairedTarget', () => {
   // before the play is counted or written to the watch history.
   it('guards the hero button and the autoplay of the next episode', () => {
     const button = readFileSync('components/play-button.tsx', 'utf8')
+    // Season 0 is a real season: `||` asked about season 1 instead.
+    expect(button).toContain('target?.season ?? (')
     const guard = button.indexOf('sayWhenItAirs(episode, unaired)')
     expect(guard).toBeGreaterThan(0)
     expect(guard).toBeLessThan(button.indexOf('trackMediaPlayed({'))

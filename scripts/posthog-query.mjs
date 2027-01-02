@@ -14,6 +14,7 @@
  */
 import process from 'node:process'
 
+import { MAX_STALL_HOPS } from '../lib/player-hop.ts'
 import {
   HUMAN_TRAFFIC_SINCE,
   posthogConfig,
@@ -60,12 +61,14 @@ const PRESETS = {
   // it, `auto_hopped` should track `anon`, and `stalled_again` is the share
   // the first hop did NOT save. It stayed at 36%, so 2027-01-02 added a second
   // hop: `third_server` is who got it, `dead_end` who stalled on that one too.
+  // The stall says how many moves its own stream had had: counting a session's
+  // stalls instead called two rescued titles in one sitting a dead end.
   '--stalls': {
     label:
       'boot stalls per session by day, since 2026-11-04 (#184 shipped 11-11)',
     sql: `SELECT day, count() AS stalled, countIf(anon) AS anon,
                  countIf(hopped) AS auto_hopped, countIf(stalls > 1) AS stalled_again,
-                 countIf(hops > 1) AS third_server, countIf(hops > 1 AND stalls > 2) AS dead_end,
+                 countIf(hops > 1) AS third_server, countIf(dead) AS dead_end,
                  countIf(trial) AS trial, countIf(signin) AS signed_in
           FROM (
             SELECT $session_id AS sid, min(toDate(timestamp)) AS day,
@@ -74,6 +77,8 @@ const PRESETS = {
                            AND toString(properties.signed_in) != 'true') > 0 AS anon,
                    uniqIf(toString(properties.source), event = 'stream_source_selected' AND properties.via = 'stall_auto') AS hops,
                    hops > 0 AS hopped,
+                   countIf(event = 'player_failed' AND properties.reason = 'stall'
+                           AND toFloat(properties.hops) >= ${MAX_STALL_HOPS}) > 0 AS dead,
                    countIf(event = 'player_trial_started') > 0 AS trial,
                    countIf(event = 'signed_in') > 0 AS signin
             FROM events
