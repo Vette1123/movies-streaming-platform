@@ -35,6 +35,10 @@ export function demandIds({ seen, popular, listed, gone = [], now }) {
   return [...new Set([...seen, ...due])].filter((id) => !held.has(id))
 }
 
+/** A franchise page writes its own intro, so it needs no synopsis, only films. */
+export const isListableFranchise = (row) =>
+  Boolean(row?.parts?.length && !row.parts.some(({ adult }) => adult))
+
 /**
  * The ids whose page would have something on it. `get(id)` resolves to TMDB's
  * detail row, or null for a title it does not hold, and throws on anything else.
@@ -42,8 +46,9 @@ export function demandIds({ seen, popular, listed, gone = [], now }) {
  *
  * @param {number[]} ids
  * @param {(id: number) => Promise<object | null>} get
+ * @param {(row: any) => boolean} [keep]
  */
-export async function listableIds(ids, get) {
+export async function listableIds(ids, get, keep = isListable) {
   let failed = 0
   const rows = await mapLimit(ids, CONCURRENCY, (id) =>
     get(id).catch(() => {
@@ -51,5 +56,5 @@ export async function listableIds(ids, get) {
       return null
     })
   )
-  return { ids: ids.filter((_, i) => isListable(rows[i])), failed }
+  return { ids: ids.filter((_, i) => keep(rows[i])), failed }
 }

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import {
+  COLLECTION_PAGES_CHANGED_AT,
   DETAIL_PAGES_CHANGED_AT,
   SERIES_PAGES_CHANGED_AT,
   ledgerShards,
@@ -50,7 +51,24 @@ describe('sitemap ledger', () => {
       `${BASE}/collection/10`,
       `${BASE}/tv-shows/year/2026`,
     ])
-    expect(merged).toMatchObject({ movie: [9, 550], tv: [1] })
+    expect(merged).toMatchObject({ movie: [9, 550], tv: [1], collection: [10] })
+  })
+
+  // 2027-01-02: Google had shown 160 franchise pages the sitemap no longer listed.
+  it('keeps a franchise listed, with the day franchise pages changed', () => {
+    const ledger = mergeLedger({ gone: { collection: [7] } }, [
+      `${BASE}/collection/1504252`,
+      `${BASE}/collection/7`,
+      `${BASE}/collections`,
+    ])
+    expect(ledgerSitemapEntries(ledger, new Set(), BASE)).toEqual([
+      {
+        url: `${BASE}/collection/1504252`,
+        lastModified: COLLECTION_PAGES_CHANGED_AT,
+        changeFrequency: 'monthly',
+        priority: 0.5,
+      },
+    ])
   })
 
   it('drops a title taken down since it was listed', () => {
@@ -130,7 +148,7 @@ describe('titles TMDB has deleted', () => {
       [`${BASE}/movies/1821659`, `${BASE}/movies/603`]
     )
     expect(merged.movie).toEqual([550, 603])
-    expect(merged.gone).toEqual({ movie: [1821659], tv: [] })
+    expect(merged.gone).toEqual({ movie: [1821659], tv: [], collection: [] })
   })
 
   // 2026-12-30: 48 deleted titles were still advertised. The ledger had grown
@@ -191,13 +209,22 @@ describe('titles TMDB has deleted', () => {
     }
   )
 
-  it('refuses an export that lacks more than 1% of the ledger', async () => {
-    const before = { movie: many, tv: [], gone: { movie: [], tv: [] } }
-    const without = (n: number) =>
-      dropDeleted(before, 'movie', new Set(many.slice(n)), async () => 404)
-    await expect(without(3)).rejects.toThrow('3 of 200 movie ids')
-    expect((await without(2)).deleted).toEqual([1, 2])
-  })
+  // 352 franchises on 2027-01-02: 1% of them is 3, a normal month of deletions.
+  it.each([
+    ['movie', 2000, 20],
+    ['collection', 352, 10],
+  ])(
+    'refuses a %s export that lacks too many of %i ids',
+    async (key, size, allowed) => {
+      const ids = Array.from({ length: size }, (_, i) => i + 1)
+      const without = (n: number) =>
+        dropDeleted({ [key]: ids }, key, new Set(ids.slice(n)), async () => 404)
+      await expect(without(allowed + 1)).rejects.toThrow(
+        `${allowed + 1} of ${size} ${key} ids`
+      )
+      expect((await without(allowed)).deleted).toHaveLength(allowed)
+    }
+  )
 
   it('reads an export: every id, and which titles are popular', () => {
     const lines = [

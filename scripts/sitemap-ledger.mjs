@@ -10,7 +10,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 
-import { demandIds, listableIds } from './lib/demand.mjs'
+import { demandIds, listableIds, isListableFranchise } from './lib/demand.mjs'
 import { liveSitemapUrls } from './lib/indexnow.mjs'
 import { newReleaseUrls } from './lib/new-releases.mjs'
 import {
@@ -21,6 +21,7 @@ import {
 import {
   detailIds,
   dropDeleted,
+  LEDGER_KEYS,
   mergeLedger,
   readExport,
 } from './lib/sitemap-ledger.mjs'
@@ -115,7 +116,11 @@ if (process.argv.includes('--new-releases')) {
   )
 }
 
-const EXPORTS = { movie: 'movie_ids', tv: 'tv_series_ids' }
+const EXPORTS = {
+  movie: 'movie_ids',
+  tv: 'tv_series_ids',
+  collection: 'collection_ids',
+}
 
 /** The newest export of `type`. Each day's is out by about 08:00 UTC. */
 async function newestExport(type) {
@@ -176,15 +181,17 @@ async function seenUrls() {
 }
 
 // --demand: add titles search engines already show, and TMDB's popular ones a
-// seventh at a time. See scripts/lib/demand.mjs.
+// seventh at a time (its export ranks no franchise). See scripts/lib/demand.mjs.
 if (process.argv.includes('--demand')) {
   requireTmdb('--demand')
   const seen = detailIds(await seenUrls())
   const { origin } = new URL(urls[0])
-  for (const [type, section] of [
+  for (const [type, section, keep] of [
     ['movie', 'movies'],
     ['tv', 'tv-shows'],
+    ['collection', 'collection', isListableFranchise],
   ]) {
+    const ranked = type !== 'collection'
     const { popular } = await exportOf(type).catch((error) => {
       console.error(`[sitemap-ledger] ${error.message}`)
       return { popular: [] }
@@ -196,12 +203,13 @@ if (process.argv.includes('--demand')) {
       gone: after.gone[type],
       now: Date.now(),
     })
-    const { ids, failed } = await listableIds(asked, async (id) => {
+    const ask = async (id) => {
       const res = await tmdb(`${type}/${id}`)
       if (res.status === 404) return null
       if (!res.ok) throw new Error(`${type}/${id} answered ${res.status}`)
       return res.json()
-    })
+    }
+    const { ids, failed } = await listableIds(asked, ask, keep)
     after = mergeLedger(
       after,
       ids.map((id) => `${origin}/${section}/${id}`)
@@ -209,7 +217,7 @@ if (process.argv.includes('--demand')) {
     console.log(
       `[sitemap-ledger] demand: ${seen[type].size} ${type} titles seen in search, ${popular.length} popular; asked TMDB about ${asked.length}, ${ids.length} added, ${failed} failed`
     )
-    if (failed > asked.length / 2 || !popular.length) {
+    if (failed > asked.length / 2 || (ranked && !popular.length)) {
       console.error(
         `[sitemap-ledger] ${type} demand incomplete: ${failed} of ${asked.length} TMDB requests failed, ${popular.length} popular titles read from the export`
       )
@@ -244,7 +252,7 @@ if (process.argv.includes('--drop-deleted')) {
       `[sitemap-ledger] checked all ${listed} ${type} ids against ${name} (${ids.size} titles); deleted: ${deleted.join(', ') || 'none'}; back: ${returned.join(', ') || 'none'}`
     )
   }
-  for (const type of ['movie', 'tv']) {
+  for (const type of LEDGER_KEYS) {
     try {
       await check(type)
     } catch (error) {
@@ -256,7 +264,8 @@ if (process.argv.includes('--drop-deleted')) {
     }
   }
 }
-const count = (l) => (l.movie?.length ?? 0) + (l.tv?.length ?? 0)
+const count = (l) =>
+  LEDGER_KEYS.reduce((n, key) => n + (l[key]?.length ?? 0), 0)
 await writeFile(FILE, `${JSON.stringify(after)}\n`)
 console.log(
   `[sitemap-ledger] ${urls.length} live URLs; ledger ${count(before)} → ${count(after)} titles`
