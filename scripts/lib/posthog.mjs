@@ -5,6 +5,7 @@
 // async handshake this project needs (a synchronous POST to /query/ 504s for any
 // window wider than ~3 days), and refuses a truncated result: HogQL silently
 // cuts at 100 rows without a LIMIT, and a cut table reads like "never fired".
+import { readFileSync } from 'node:fs'
 import process from 'node:process'
 
 import { loadLocalEnv } from '../load-env.mjs'
@@ -47,11 +48,35 @@ export const NOT_FLEET = `NOT (properties.$os IN ('Windows', 'Mac OS X', 'Linux'
  */
 export const NOT_ERROR_LANDING_FLEET = `NOT (timestamp >= toDateTime('2026-11-17 04:00:00') AND timestamp < toDateTime('2026-11-17 14:00:00') AND properties.$browser = 'Chrome' AND properties.$referring_domain = '$direct' AND ((properties.$os = 'Linux' AND properties.$screen_width = 1536 AND properties.$screen_height = 960) OR (properties.$os = 'Windows' AND properties.$screen_width = 1920 AND properties.$screen_height = 1080)))`
 
+const { frozenBuilds, headlessScreen } = JSON.parse(
+  readFileSync(new URL('../../config/bot-fleets.json', import.meta.url), 'utf8')
+)
+const onScreen = ({ width, height }) =>
+  `properties.$screen_width = ${width} AND properties.$screen_height = ${height}`
+const frozenBuild = (fleet) =>
+  `(toString(properties.$browser_version) = '${fleet.chrome}' AND ${onScreen(fleet)} AND timestamp >= toDateTime('${fleet.since}'))`
+
+/**
+ * What the fleets of config/bot-fleets.json sent before the client dropped
+ * them (lib/posthog-client isMeasuredFleet). `ifNull(..., 0)` is load-bearing:
+ * an event with no screen on it compares to NULL, and NOT NULL would drop it.
+ * TRUE for an event to KEEP.
+ */
+export const NOT_MEASURED_FLEETS = `NOT ifNull((properties.$os = 'Windows' AND properties.$browser = 'Chrome' AND (${frozenBuilds.map(frozenBuild).join(' OR ')})) OR (${onScreen(headlessScreen)} AND properties.$timezone IN (${headlessScreen.timeZones.map((zone) => `'${zone}'`).join(', ')})), 0)`
+
+/**
+ * Our own probes, run against the live site on 22 and 23 Dec 2026, before
+ * scripts/lib/headless-chrome.mjs blocked PostHog: 25 "people" on a 390px wide
+ * Android or Windows screen in Egypt, 7 of whom opened search and never typed.
+ * iOS stays: a real iPhone is 390 wide. TRUE for an event to KEEP.
+ */
+export const NOT_OWN_PROBES = `NOT ifNull(timestamp >= toDateTime('2026-12-22') AND timestamp < toDateTime('2026-12-24') AND properties.$geoip_country_code = 'EG' AND properties.$screen_width = 390 AND properties.$os IN ('Android', 'Windows'), 0)`
+
 /**
  * Drop-in WHERE clause for "people, not us and not a bot fleet".
  * Expand `{humans}` in any query with it.
  */
-export const HUMANS = `${AFTER_BOT_BLOCK} AND (person_id IS NULL OR person_id NOT IN COHORT ${TEST_COHORT_ID}) AND ${NOT_FLEET} AND ${NOT_ERROR_LANDING_FLEET}`
+export const HUMANS = `${AFTER_BOT_BLOCK} AND (person_id IS NULL OR person_id NOT IN COHORT ${TEST_COHORT_ID}) AND ${NOT_FLEET} AND ${NOT_ERROR_LANDING_FLEET} AND ${NOT_MEASURED_FLEETS} AND ${NOT_OWN_PROBES}`
 
 const POLL_MS = 2000
 const POLL_LIMIT = 90

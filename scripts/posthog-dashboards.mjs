@@ -17,7 +17,7 @@
 //
 // HogQL tiles use HUMANS (after the bot block, outside the test cohort, not the
 // fleet). Trends/Funnels/Retention/Lifecycle use filterTestAccounts, which is
-// the same three filters (PROJECT_SETTINGS.test_account_filters). Edit here,
+// the same filters (PROJECT_SETTINGS.test_account_filters). Edit here,
 // `pnpm posthog:setup --check`, then `pnpm posthog:setup`.
 import {
   funnel,
@@ -32,6 +32,8 @@ import {
   HUMANS,
   NOT_ERROR_LANDING_FLEET,
   NOT_FLEET,
+  NOT_MEASURED_FLEETS,
+  NOT_OWN_PROBES,
   TEST_COHORT_ID,
 } from './lib/posthog.mjs'
 import { COMPARISON_TILES, SCOREBOARD_TILE } from './posthog-comparisons.mjs'
@@ -66,12 +68,14 @@ export const PROJECT_SETTINGS = {
     'Reely (reely.space) — a free web app to discover, track and stream movies and TV shows, built on TMDB. Visitors browse and search titles, open a detail page, press play on an embedded or house player, keep a watchlist and watch history in the browser, and can sign in and become supporters (paid on GitHub Sponsors, granted by hand). Global audience, mostly mobile. Core conversion: media_played. Activation: first_play. Every custom event carries `area`; pageviews carry a `route` template.',
   // What "filter out internal and test users" means on every Trends/Funnel
   // tile: our own browsers, the near-square desktop bot fleet, the 17 Nov
-  // 404-landing fleet, and anything
+  // 404-landing fleet, the fleets of config/bot-fleets.json, and anything
   // before the bot block (a 90-day window otherwise draws the August fleet).
   test_account_filters: [
     { key: 'id', type: 'cohort', value: TEST_COHORT_ID, operator: 'not_in' },
     { key: NOT_FLEET, type: 'hogql', value: null },
     { key: NOT_ERROR_LANDING_FLEET, type: 'hogql', value: null },
+    { key: NOT_MEASURED_FLEETS, type: 'hogql', value: null },
+    { key: NOT_OWN_PROBES, type: 'hogql', value: null },
     { key: AFTER_BOT_BLOCK, type: 'hogql', value: null },
   ],
 }

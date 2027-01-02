@@ -11,6 +11,8 @@ import {
   AFTER_BOT_BLOCK,
   HUMANS,
   NOT_ERROR_LANDING_FLEET,
+  NOT_MEASURED_FLEETS,
+  NOT_OWN_PROBES,
 } from '../scripts/lib/posthog.mjs'
 import { pct, unpivot } from '../scripts/posthog-comparisons.mjs'
 import {
@@ -139,6 +141,14 @@ describe('the dashboard spec', () => {
     const keys = PROJECT_SETTINGS.test_account_filters.map((f) => f.key)
     expect(keys).toContain(NOT_ERROR_LANDING_FLEET)
     expect(HUMANS).toContain(NOT_ERROR_LANDING_FLEET)
+  })
+
+  it('drops the measured fleets and our own probes from both too', () => {
+    const keys = PROJECT_SETTINGS.test_account_filters.map((f) => f.key)
+    for (const filter of [NOT_MEASURED_FLEETS, NOT_OWN_PROBES]) {
+      expect(keys).toContain(filter)
+      expect(HUMANS).toContain(filter)
+    }
   })
 
   it('puts every alert tile on a board', () => {

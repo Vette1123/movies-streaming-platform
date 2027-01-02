@@ -21,6 +21,7 @@ import {
   areaTables,
   neverFired,
   serverFaults,
+  silentFleets,
   whatToDo,
 } from './lib/usage-report.mjs'
 
@@ -85,6 +86,16 @@ const queries = {
   rage: `SELECT ${ROUTE} AS route, count() AS c, uniq(person_id) AS people
          FROM events WHERE {humans} AND ${now} AND event IN ('$rageclick', '$dead_click')
          GROUP BY route ORDER BY people DESC, c DESC LIMIT 10`,
+  // Desktop only: millions of phones share one screen size, so a group there
+  // is a model, not a farm.
+  builds: `SELECT os, browser, version, screen, count() AS people, countIf(acts > 0) AS acted
+           FROM (SELECT person_id, any(properties.$os) AS os, any(properties.$browser) AS browser,
+                        any(toString(properties.$browser_version)) AS version,
+                        any(concat(toString(properties.$screen_width), 'x', toString(properties.$screen_height))) AS screen,
+                        countIf(event IN ('media_played', 'search_performed', '$autocapture')) AS acts
+                 FROM events WHERE {humans} AND ${now} AND properties.$os IN ('Windows', 'Mac OS X', 'Linux')
+                 GROUP BY person_id)
+           GROUP BY os, browser, version, screen ORDER BY people DESC LIMIT 200`,
   errors: `SELECT event, coalesce(nullIf(toString(properties.source), ''), toString(properties.$exception_types)) AS kind,
                   count() AS c, uniq(person_id) AS people
            FROM events WHERE {humans} AND ${now} AND event IN ('$exception', 'api_error')
@@ -126,6 +137,7 @@ try {
     player: r.player,
     support,
     rage: r.rage,
+    fleets: silentFleets(r.builds),
   })
   const unseen = neverFired(r.events, tables)
 

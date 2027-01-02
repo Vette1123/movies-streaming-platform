@@ -87,14 +87,45 @@ export function serverFaults(source) {
   return { faults, loads, rate: loads ? faults / loads : 0 }
 }
 
+/** One browser build on one screen, as the report prints it. */
+export const fleetName = (row) =>
+  `${row.os} ${row.browser} ${row.version}, screen ${row.screen}`
+
+/**
+ * Groups of "people" that are one browser build on one screen and never pressed
+ * anything. A real group this size has somebody in it who plays, clicks or
+ * searches; a farm never does. Two fleets read as "+69% active people" and
+ * "search reach fell" for five weeks (2027-01-02), because nothing here asked.
+ */
+export const FLEET_MIN_PEOPLE = 12
+
+export function silentFleets(rows) {
+  return rows.filter(
+    (row) => Number(row.people) >= FLEET_MIN_PEOPLE && Number(row.acted) === 0
+  )
+}
+
 const pct = (n) => `${Math.round(n * 100)}%`
 
 /**
  * Rule-of-thumb actions, ranked. Each one names the number that tripped it so
  * the line can be checked instead of trusted.
  */
-export function whatToDo({ reach, activation, player, support, rage }) {
+export function whatToDo({
+  reach,
+  activation,
+  player,
+  support,
+  rage,
+  fleets = [],
+}) {
   const out = []
+  // First, because every share below is divided by these people.
+  for (const fleet of fleets) {
+    out.push(
+      `${fleet.people} "people" on ${fleetName(fleet)} never clicked, searched or played: probably one bot fleet, and it lowers every share in this report. Check it, then add a row to config/bot-fleets.json.`
+    )
+  }
   if (activation.new_people >= 20 && activation.rate < 0.25) {
     out.push(
       `Only ${pct(activation.rate)} of ${activation.new_people} new visitors played something — the landing → play path is the biggest lever (first_play).`
@@ -113,6 +144,11 @@ export function whatToDo({ reach, activation, player, support, rage }) {
     // the funnel. The activation-rate rule above measures that. And `health`
     // is failures (image fallbacks, security checks): it falling is good news.
     if (area.area === 'activation' || area.area === 'health') continue
+    // A share also falls when more people arrive who came for something else:
+    // Bing readers doubled the detail pages and "broke" home and browse, which
+    // as many people used as before. A broken thing loses people too, and by
+    // more than a week's noise (70 people against 53 is noise).
+    if (area.people >= area.before * 0.7) continue
     if (area.share_before > 0.05 && area.share < area.share_before * 0.7) {
       out.push(
         `"${area.area}" reach fell from ${pct(area.share_before)} to ${pct(area.share)} of active people — something in it may have broken.`
