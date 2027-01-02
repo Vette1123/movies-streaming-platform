@@ -17,6 +17,8 @@
   answered 504: half of any batch goes to re-checks, so without a limit all of them come first. I
   wrote that number into the code comment. At the real 200 a day the page was inspected the next day
   under either order. The queue that was long was the request queue, which I had not measured.
+- The first new test checked inspections, the queue that was never slow. The reviewer caught it; the
+  test now runs the ranking into `picks`, with a server error still going first.
 
 ## What worked
 

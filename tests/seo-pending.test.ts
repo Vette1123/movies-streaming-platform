@@ -269,15 +269,33 @@ describe('rankUrls with another engine’s impressions', () => {
     ])
   })
 
-  it('inspects a new section page before the titles another engine shows', () => {
+  it('requests a new section page before the titles another engine shows, after a server error', () => {
     const section = 'https://www.example.com/collections'
     const titles = Array.from(
-      { length: 300 },
+      { length: 30 },
       (_, i) => `https://www.example.com/movies/${i}`
     )
-    const shown = new Map(titles.map((url, i) => [url, 300 - i]))
+    const shown = new Map(titles.map((url, i) => [url, 30 - i]))
+    const unknown = {
+      date: today,
+      indexed: false,
+      state: 'URL is unknown to Google',
+    }
+    const ledger = {
+      requested: {},
+      inspected: {
+        ...Object.fromEntries(
+          [...titles, section].map((url) => [url, unknown])
+        ),
+        [titles[29]]: { ...unknown, state: 'Server error (5xx)' },
+      },
+    }
     const ranked = rankUrls([...titles, section], ['/movies/'], shown)
-    expect(toInspect(ranked, emptyLedger(), today, 200)[0]).toBe(section)
+    expect(
+      picks(ranked, ledger, today)
+        .map((p: { url: string }) => p.url)
+        .slice(0, 3)
+    ).toEqual([titles[29], section, titles[0]])
   })
 })
 
