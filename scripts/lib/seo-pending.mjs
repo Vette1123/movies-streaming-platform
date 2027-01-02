@@ -206,10 +206,12 @@ export function picks(urls, ledger, today) {
 }
 
 /**
- * Sitemap URLs in the order worth spending a request on: the pages people are shown in another
+ * Sitemap URLs in the order worth spending a request on: shallow pages (home, sections), a few
+ * dozen at most and the way in to all the others; then the pages people are shown in another
  * search engine (`shown`, URL to impressions), most shown first, since that is demand Google is
- * missing; then shallow pages (home, sections), then paths under a `preferred` prefix (Reely's title pages), then the rest, each group keeping
- * sitemap order. Alphabetical sitemap order alone put 156 collection pages ahead of every title.
+ * missing; then paths under a `preferred` prefix (Reely's title pages), then the rest. Impressions
+ * order the shallow pages among themselves too; ties keep sitemap order. Alphabetical sitemap order alone put 156 collection pages ahead of every
+ * title, and `shown` ahead of sections put the new /collections 146th in line for a request, at 2 a day.
  */
 export function rankUrls(urls, preferred = [], shown = new Map()) {
   const score = (url) => {
@@ -220,6 +222,12 @@ export function rankUrls(urls, preferred = [], shown = new Map()) {
   }
   return urls
     .map((url, i) => ({ url, i, s: score(url), n: shown.get(url) ?? 0 }))
-    .sort((a, b) => b.n - a.n || a.s - b.s || a.i - b.i)
+    .sort(
+      (a, b) =>
+        Math.min(a.s, 1) - Math.min(b.s, 1) ||
+        b.n - a.n ||
+        a.s - b.s ||
+        a.i - b.i
+    )
     .map((r) => r.url)
 }

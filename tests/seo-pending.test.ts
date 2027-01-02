@@ -253,7 +253,7 @@ describe('rankUrls', () => {
 })
 
 describe('rankUrls with another engine’s impressions', () => {
-  it('puts the most shown pages first and leaves the rest in place', () => {
+  it('puts the most shown pages right after the sections and leaves the rest in place', () => {
     const urls = ['', '/movies/5', '/movies/6', '/tv-shows/7'].map(
       (path) => `https://www.example.com${path}`
     )
@@ -262,11 +262,40 @@ describe('rankUrls with another engine’s impressions', () => {
       [urls[3], 226],
     ])
     expect(rankUrls(urls, ['/movies/', '/tv-shows/'], shown)).toEqual([
+      urls[0],
       urls[3],
       urls[2],
-      urls[0],
       urls[1],
     ])
+  })
+
+  it('requests a new section page before the titles another engine shows, after a server error', () => {
+    const section = 'https://www.example.com/collections'
+    const titles = Array.from(
+      { length: 30 },
+      (_, i) => `https://www.example.com/movies/${i}`
+    )
+    const shown = new Map(titles.map((url, i) => [url, 30 - i]))
+    const unknown = {
+      date: today,
+      indexed: false,
+      state: 'URL is unknown to Google',
+    }
+    const ledger = {
+      requested: {},
+      inspected: {
+        ...Object.fromEntries(
+          [...titles, section].map((url) => [url, unknown])
+        ),
+        [titles[29]]: { ...unknown, state: 'Server error (5xx)' },
+      },
+    }
+    const ranked = rankUrls([...titles, section], ['/movies/'], shown)
+    expect(
+      picks(ranked, ledger, today)
+        .map((p: { url: string }) => p.url)
+        .slice(0, 3)
+    ).toEqual([titles[29], section, titles[0]])
   })
 })
 
